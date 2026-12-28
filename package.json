@@ -1,0 +1,83 @@
+{
+  "name": "dsh-story-lab",
+  "version": "0.5.3",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Boredlittlenan/dsh-story-studio-public.git"
+  },
+  "description": "DSH 原生会话中的故事导演 · 多人接话、人物关系、记忆与世界书",
+  "private": true,
+  "type": "module",
+  "main": "host.mjs",
+  "bin": {
+    "dsh-story-data": "./story-data.mjs"
+  },
+  "exports": {
+    ".": "./host.mjs",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "host.mjs",
+    "actor-runtime.mjs",
+    "LICENSE",
+    "openings.mjs",
+    "story-data.mjs",
+    "docs",
+    "client.js",
+    "stage.mjs",
+    "staging.mjs",
+    "script.mjs",
+    "continuity.mjs",
+    "scene.mjs",
+    "voices.mjs",
+    "director.mjs",
+    "memory.mjs",
+    "story-store.mjs",
+    "pack.mjs",
+    "address.mjs",
+    "cordis.patch.yml",
+    "native.mjs",
+    "native-stream.mjs",
+    "offstage.mjs",
+    "journal.mjs",
+    "tavern.mjs",
+    "lexicon.json",
+    "lexicon.mjs"
+  ],
+  "engines": {
+    "node": ">=24",
+    "dsh": "0.3.0-rc.5 || 0.4.0-rc.1"
+  },
+  "scripts": {
+    "data": "node story-data.mjs",
+    "preview": "node preview.mjs",
+    "test": "node --test *.test.mjs",
+    "check:release": "node verify-release.mjs",
+    "export:public": "node export-public.mjs",
+    "build": "node build.mjs",
+    "prepack": "node build.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-api-session-controller",
+        "@deepseek-ai/dsh-client-ui-commands",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-client-ui-chat",
+        "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "@deepseek-ai/dsh-client-ui-workspace"
+      ],
+      "platform": "web"
+    }
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

@@ -1,0 +1,62 @@
+name: Test and release
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'Boredlittlenan/dsh-story-studio-public'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run build && git diff --exit-code --quiet
+      - run: npm run check:release -- --public
+      - run: npm test
+      - run: node verify-long.mjs
+      - name: Check release tag and build installer
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+          mkdir out
+          npm pack --ignore-scripts --pack-destination out
+          cd out
+          sha256sum *.tgz > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: installer
+          path: out/
+          if-no-files-found: error
+          retention-days: 2
+  publish:
+    needs: verify
+    if: startsWith(github.ref, 'refs/tags/v') && github.repository == 'Boredlittlenan/dsh-story-studio-public'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: installer
+      - name: Publish verified files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum --check SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "DSH 故事模式 $GITHUB_REF_NAME" \
+            --notes "下载下方的 .tgz 安装包和 SHA256SUMS。支持 DSH 0.3.0-rc.5、0.4.0-rc.1。升级前请备份资料和自定义词表。[安装及回滚](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/docs/install.md) · [更新记录](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/CHANGELOG.md)" \
+            *.tgz SHA256SUMS

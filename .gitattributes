@@ -1,0 +1,6 @@
+* text=auto eol=lf
+handoff export-ignore
+handoff/** export-ignore
+internal export-ignore
+internal/** export-ignore
+assets/*.png binary

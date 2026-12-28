@@ -1,0 +1,359 @@
+import React,{useState,useEffect} from 'react';
+import {Btn,Icon} from './icon.jsx';
+import {Panel} from './panel.jsx';
+import css from './story.css';
+import layout from './workspace.css';
+import {Cast,Pager,Projection} from './chat.jsx';
+import {createReader,watchTurns} from './reading.mjs';
+export const name='dsh-story-lab';
+export const inject=['slots','workspaces','sessions','uiWorkspace','commandUi','sidebarRight','sidebarRightTabs','remote','remote.agentPresets'];
+const tab='story-lab';
+async function api(sessionId,op,data={},attempt=0){
+  const r=await fetch('./api/dsh-story-lab/v1/stage',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({sessionId,op,...data})});
+  const a=await r.json();
+  // The native view can mount before DSH attaches its session after a reload.
+  // Only repeat idempotent reads while the binding becomes available.
+  if(r.status===403&&a.error==='请先打开一个 DSH 本地会话'&&['status','panel','extras'].includes(op)&&attempt<4){
+    await new Promise(resolve=>setTimeout(resolve,120*(2**attempt)));
+    return api(sessionId,op,data,attempt+1);
+  }
+  if(!a.value)throw Error(a.error||'无法读取当前故事');
+  return a.value;
+}
+export function apply(ctx){
+  const style=document.createElement('style');style.textContent=css+'\n'+layout;
+  ctx.effect(()=>{document.head.append(style);return ()=>style.remove()},'story styles');
+  const revisions=new EventTarget();
+  const crewRows=new Map(),crewEvents=new EventTarget(),emptyCrew=[];
+  const publishCrew=(id,rows)=>{
+    if(rows.length)crewRows.set(id,rows);else crewRows.delete(id);
+    crewEvents.dispatchEvent(new Event(id));
+  };
+  // These are isolated model requests, not DSH child sessions. Register a
+  // separate native activity so "go to" opens the right version and request.
+  ctx.inject(['sessionPanelActivities'],scope=>{
+    scope.effect(()=>scope.sessionPanelActivities.register({
+      id:name,order:205,title:()=>'故事编队',
+      observe:id=>({
+        getSnapshot:()=>crewRows.get(id)??emptyCrew,
+        subscribe:cb=>{crewEvents.addEventListener(id,cb);return ()=>crewEvents.removeEventListener(id,cb)}
+      })
+    }),'story cast activity');
+  });
+  const refresh=id=>{
+    if(!id.endsWith('-turn'))reader.stop(id);
+    revisions.dispatchEvent(new Event(id));
+  };
+  function useRefresh(id){
+    const [tick,set]=useState(0);
+    useEffect(()=>{if(!id)return;const run=()=>set(v=>v+1);revisions.addEventListener(id,run);return ()=>revisions.removeEventListener(id,run)},[id]);
+    return tick;
+  }
+  const focus=new Map();
+  const side=(id,target)=>{
+    if(target)focus.set(id,target);
+    ctx.sidebarRight.openTabIn(id,tab);
+    if(target)window.dispatchEvent(new Event('story-lab-focus'));
+  };
+  const audioEvents=new EventTarget();
+  const audioErrors=new Map(),preferences=new Map();
+  const notify=id=>audioEvents.dispatchEvent(new Event(id));
+  const reader=createReader({api,notify});
+  const preference=id=>{
+    if(!preferences.has(id)){
+      let value;
+      try{value=sessionStorage.getItem('dsh-story-lab.read.'+id)}catch{}
+      preferences.set(id,['reply','dialogue'].includes(value)?value:'off');
+    }
+    return preferences.get(id);
+  };
+  function useAudio(id){
+    const [,tick]=useState(0);
+    useEffect(()=>{
+      const changed=()=>tick(n=>n+1);
+      audioEvents.addEventListener(id,changed);
+      return ()=>audioEvents.removeEventListener(id,changed);
+    },[id]);
+    return {mode:preference(id),error:audioErrors.get(id),playing:reader.current()?.id===id,
+      preview:reader.current()?.id===id?reader.current().preview:null,
+      audition:voice=>{
+        if(reader.current()?.preview===voice)return reader.stop(id);
+        audioErrors.delete(id);
+        reader.play(id,{preview:voice}).catch(err=>{audioErrors.set(id,err.message);notify(id)});
+      },
+      stop:()=>reader.stop(id),change:mode=>{
+        reader.stop(id);audioErrors.delete(id);preferences.set(id,mode);
+        try{sessionStorage.setItem('dsh-story-lab.read.'+id,mode)}catch{}
+        notify(id);
+      }};
+  }
+  ctx.effect(()=>{
+    let attached,unwatch;
+    const follow=()=>{
+      const main=Object.values(ctx.sessions.list.getSnapshot().byId).find(s=>s.retainedBy?.mainView>0);
+      const binding=main&&ctx.sessions.binding(main.id);
+      if(attached===binding)return;
+      unwatch?.();reader.stop();attached=binding;
+      if(!binding)return;
+      const id=main.id;
+      unwatch=watchTurns(binding.eventSource,{
+        preset:()=>refresh(id),
+        start:()=>{reader.stop();audioErrors.delete(id);notify(id);refresh(id+'-turn');return preference(id)!=='off'&&!document.hidden},
+        finish:(seq,armed)=>{
+          if(attached!==binding)return;
+          refresh(id+'-turn');
+          const kind=preference(id);
+          if(armed&&kind!=='off'&&!document.hidden)
+            reader.play(id,{seq,kind}).catch(err=>{audioErrors.set(id,err.message);notify(id)});
+        }
+      });
+    };
+    const hide=()=>{if(document.hidden)reader.stop()};
+    document.addEventListener('visibilitychange',hide);
+    const off=ctx.sessions.list.subscribe(follow);
+    follow();
+    return ()=>{off();unwatch?.();reader.stop();document.removeEventListener('visibilitychange',hide)};
+  },'story foreground audio');
+  const register=(slot,meta,component)=>ctx.effect(()=>ctx.slots.inject(slot,()=>ctx.slots.register({
+    name:slot,inject:id=>({storySid:id}),...meta
+  },component)),'story '+slot);
+  const open=id=>ctx.uiWorkspace.openSession(id);
+  const priorModes=new Map();
+  async function selectMode(id,enabled){
+    const summary=ctx.sessions.list.getSnapshot().byId[id];
+    if(!summary)throw Error('请等待会话连接');
+    if(!summary.blank||summary.projectionValues?.agentPresetSelectable===false)return;
+    const current=summary.projectionValues?.agentPreset;
+    if(current===name&&!enabled||current!==name&&enabled){
+      const target=enabled?name:priorModes.get(id)||'standard';
+      const result=await ctx.remote.agentPresets.select(id,target);
+      if(!result.ok||result.value!==target)throw Error('DSH 未能切换模式，请重新选择');
+      if(enabled&&current)priorModes.set(id,current);
+    }
+  }
+  const panelApi=async(id,op,p)=>{
+    if(op==='configure'&&p.intent==='toggle')await selectMode(id,p.active);
+    const result=await api(id,op,p);
+    if(op==='azure'&&p.clear||op==='configure'&&!p.active){
+      reader.stop();
+      preferences.set(id,'off');audioErrors.delete(id);notify(id);
+      try{sessionStorage.removeItem('dsh-story-lab.read.'+id)}catch{}
+    }
+    return result;
+  };
+  async function newProject(id,name,config){
+    if(!name.trim()||/[\\/:*?"<>|]/.test(name)||/^\.+$/.test(name))throw Error('请填写有效项目名称');
+    const {path}=await api(id,'createProject',{name});
+    const workspace=await ctx.workspaces.create({path});
+    const child=await ctx.uiWorkspace.connectWorkspace(workspace.workspaceId);
+    open(child);
+    for(let i=0;i<60;i++){
+      try{await selectMode(child,true);await api(child,'configure',{...config,player:config.mode.startsWith('book:')?config.player:'',project:true,active:true});refresh(child);return}
+      catch(e){if(!/请先打开|等待会话连接/.test(e.message))throw e}
+      await wait();
+    }
+    throw Error('已创建项目，请在新会话中启用故事');
+  }
+  function View({storySid:id,docked}){
+    const tick=useRefresh(id)+useRefresh(id+'-turn');
+    const audio=useAudio(id);
+    return <Panel key={id} api={panelApi} {...{id,side,open,newProject,tick,refresh,docked,focus,audio,branch}}/>;
+  }
+  register('conversation.view',{id:tab,order:18,label:()=>'故事'},View);
+  ctx.effect(()=>ctx.sidebarRightTabs.register({id:name,kind:tab,title:()=>'故事',guide:[
+    {id:'story',order:25,title:()=>'故事',description:()=>'人物、关系、记忆与世界书',icon:()=> <Icon i="book"/>}
+  ]}),'story notebook');
+  register('sidebar.right.pane.tab',{key:name},props=><View {...props} docked/>);
+  register('sidebar.right.pane.tab.title',{key:name},()=> <span className="sl-inline"><Icon i="book"/>故事</span>);
+  ctx.effect(()=>ctx.commandUi.register({name:'story',label:()=>'故事',description:()=>'在右侧查看人物、关系与记忆',
+    available:s=>!!s.sessionId,ui:{kind:'action',run:s=>side(s.sessionId)}}),'story command');
+  const introduced=new Set();
+  function Launch({storySid:id}){
+    const [info,set]=useState(null);
+    const tick=useRefresh(id),turn=useRefresh(id+'-turn'),audio=useAudio(id);
+    useEffect(()=>{
+      if(!info?.active)return;
+      let off=false,timer;
+      async function update(){
+        let result;
+        try{result=await api(id,'crew')}catch{if(!off)publishCrew(id,[]);return}
+        if(off)return;
+        publishCrew(id,result.calls.map((call,index)=>{
+          const {status,name,started,ms,tokens,model}=call;
+          const label={running:'生成中',waiting:'等待接话',done:'已完成'}[status];
+          return {
+            id:'story-'+index,text:name,status,time:started==null?null:started+(ms??0),
+            ...status==='waiting'?{}:{action:{kind:'goto',onClick:()=>side(id,{tab:'inspect',index,messageId:result.messageId})}},
+            details:{title:name,statusText:label,description:model?[model]:[],
+              ...ms!=null?{usage:{durationMs:ms,tokens}}:{}}
+          };
+        }));
+        if(result.busy)timer=setTimeout(update,700);
+      }
+      update();
+      return ()=>{off=true;clearTimeout(timer);publishCrew(id,[])};
+    },[id,info?.active,tick,turn]);
+    useEffect(()=>{
+      let alive=true;
+      api(id,'status').then(x=>{
+        if(!alive)return;
+        set(x);
+        if(!x.preset)introduced.delete(id);
+        if(x.active&&!x.preset&&!x.started&&ctx.sessions.list.getSnapshot().byId[id]?.blank)
+          selectMode(id,true).catch(()=>{});
+        if(x.active&&x.preset&&!x.started&&!introduced.has(id)&&ctx.sessions.retainInfo(id).getSnapshot().retainedBy.mainView){
+          introduced.add(id);side(id,{tab:'start'});
+        }
+      }).catch(()=>{});
+      return ()=>{alive=false};
+    },[id,tick]);
+    const on=audio.mode!=='off';
+    return <span className="sl-inline">
+      <Btn i="book" label="打开故事侧栏" cls={info?.active?'sl-live':''} onClick={()=>side(id)}/>
+      {info?.active&&info.speech&&<Btn i={audio.playing?'stop':on?'speaker':'muted'} aria-pressed={on}
+        label={audio.playing?'停止本次朗读':on?'关闭自动朗读':'开启自动朗读'} cls={on?'sl-live':''}
+        onClick={()=>audio.playing?audio.stop():audio.change(on?'off':'reply')}/>}
+      {audio.error&&<button className="sl-read-error" title={audio.error} onClick={()=>side(id,{tab:'voice'})}>朗读受阻</button>}
+    </span>;
+  }
+  register('conversation.input.left',{id:name,order:16},Launch);
+  const wait=()=>new Promise(r=>setTimeout(r,120));
+  async function branch(id,messageId,rev,retry,edited){
+    reader.stop();
+    if(!retry){
+      await api(id,'rollback',{messageId,rev});
+      refresh(id);return;
+    }
+    const session=ctx.sessions.binding(id)?.session;
+    if(!session)throw Error('当前会话没有连接');
+    const {key,prompt}=Array.isArray(edited)?await api(id,'rewrite',{messageId,rev,edits:edited}):
+      await api(id,edited===undefined?'retry':'edit',{messageId,rev,prompt:edited});
+    try{
+      const result=await session.prompt([{type:'text',text:prompt}],'queue');
+      if(!result.ok)throw Error('消息未发出，请重试');
+    }catch(e){
+      await api(id,'cancelRetry',{key}).catch(()=>{});
+      throw e;
+    }
+  }
+  const pictures=new Map();
+  function portraits(id,tick){
+    const cache=pictures.get(id);
+    if(cache?.tick===tick)return cache.loading;
+    const loading=api(id,'faces').then(v=>v.faces);
+    if(pictures.size>=10)pictures.delete(pictures.keys().next().value);
+    pictures.set(id,{tick,loading});return loading;
+  }
+  async function lineAudio(id,part,rev){
+    if(!part)return reader.stop(id);
+    audioErrors.delete(id);
+    return reader.play(id,{part,rev});
+  }
+  const statuses=new Map();
+  function status(id){
+    if(!statuses.has(id))statuses.set(id,api(id,'status').finally(()=>statuses.delete(id)));
+    return statuses.get(id);
+  }
+  const pending=new Map();
+  // Group visible rows of a session and request private monologues only on demand.
+  function lookup(id,item){
+    return new Promise((resolve,reject)=>{
+      let requests=pending.get(id);
+      if(!requests){
+        pending.set(id,requests=[]);
+        setTimeout(async()=>{
+          pending.delete(id);
+          while(requests.length){
+            const batch=requests.splice(0,64);
+            try{
+              const values=await api(id,'extras',{items:batch.map(r=>r.item)});
+              batch.forEach((r,i)=>r.resolve(values[i]));
+            }catch(err){batch.forEach(r=>r.reject(err))}
+          }
+        },16);
+      }
+      requests.push({item,resolve,reject});
+    });
+  }
+  function Transcript({storySid:id,seq}){
+    const [info,set]=useState(),[photos,show]=useState({});
+    const tick=useRefresh(id),turn=useRefresh(id+'-turn');
+    useEffect(()=>{
+      let current=true;
+      status(id).then(async v=>{
+        const x=v.active?await lookup(id,{seq,script:true}):null;
+        if(!current)return;
+        set(x);
+        if(x?.active&&!x.hidden)portraits(id,tick).then(p=>{if(current)show(p)}).catch(()=>{});
+      }).catch(()=>{if(current)set(null)});
+      return ()=>{current=false};
+    },[id,seq,tick,turn]);
+    return <Cast info={info} photos={photos} play={info?.speech?p=>lineAudio(id,p,info.rev):null}
+      onOpen={actor=>side(id,{tab:'actors',actor})}/>;
+  }
+  register('conversation.chat.turnTail',{id:name,order:10},Transcript);
+  function Actions({storySid:id,messageId,user}){
+    const [info,set]=useState(null),[error,report]=useState(''),[busy,lock]=useState(false);
+    const [edit,change]=useState(null);
+    const tick=useRefresh(id);
+    const turn=useRefresh(id+'-turn');
+    useEffect(()=>{
+      if(!user)refresh(id+'-turn');
+    },[id,messageId]);
+    useEffect(()=>{
+      let live=true;
+      status(id).then(v=>v.active&&lookup(id,{messageId,user})).then(v=>{if(live)set(v?.active?v:null)}).catch(()=>{});
+      return ()=>{live=false};
+    },[id,messageId,tick,turn]);
+    if(!info)return null;
+    if(info.hidden)return <Projection hidden/>;
+    function choose(version){
+      run(async()=>{
+        await api(id,'choosePath',{branch:version,rev:info.rev});refresh(id);
+      });
+    }
+    async function run(fn){
+      if(busy)return;
+      report('');lock(true);
+      try{await fn()}catch(e){report(e.message)}finally{lock(false)}
+    }
+    async function read(){
+      audioErrors.delete(id);
+      await reader.play(id,{messageId,rev:info.rev,kind:user?'user':'reply'});
+    }
+    if(user&&edit)return <form className="sl-edit" onSubmit={e=>{
+      e.preventDefault();
+      if(edit.prompt.trim())run(async()=>{
+        await branch(id,messageId,edit.rev,true,edit.prompt);
+        change(null);
+      });
+    }} onKeyDown={e=>{
+      if(e.nativeEvent.isComposing)return;
+      e.stopPropagation();
+      if(e.key==='Escape'&&!busy){e.preventDefault();change(null);report('')}
+      if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();e.currentTarget.requestSubmit()}
+    }}>
+      <textarea autoFocus aria-label="编辑已发消息" rows={Math.min(9,Math.max(3,Math.ceil(edit.prompt.length/32)))} maxLength={16000}
+        value={edit.prompt} disabled={busy} onChange={e=>change({...edit,prompt:e.target.value})}/>
+      <div><small>{edit.branch?'原剧情保留在分支里':'替换未完成的消息'}</small>
+        <Btn i="close" disabled={busy} label="取消编辑" onClick={()=>{change(null);report('')}}/>
+        <Btn i="send" disabled={busy||!edit.prompt.trim()} type="submit" label="发送修改"/>
+      </div>{error&&<small role="alert">{error}</small>}
+    </form>;
+    return <span className="sl-inline sl-turn-actions" data-speech={!!info.speech}>
+      <Pager {...{busy,info,change:choose}}/>
+      {user&&<Btn i="edit" label="编辑消息" disabled={busy} onClick={()=>run(async()=>{
+        reader.stop();
+        const source=await api(id,'editSource',{messageId,rev:info.rev});
+        change({...source,rev:info.rev});
+      })}/>}
+      {!user&&<Btn i="inspect" label="本轮调用" onClick={()=>side(id,{tab:'inspect',messageId})}/>}
+      {info.speech&&<Btn i={busy?'stop':'speaker'} label={busy?'停止':'朗读'} onClick={()=>busy?reader.stop(id):run(read)}/>}
+      {!info.draft&&<Btn i="rewind" disabled={busy} label={user?'回到发言前':'撤回本轮'} onClick={()=>run(()=>branch(id,messageId,info.rev,false))}/>}
+      {!user&&<Btn i="again" disabled={busy} label="重新生成本轮" onClick={()=>run(()=>branch(id,messageId,info.rev,true))}/>}
+      {error&&<span role="alert">{error}</span>}
+    </span>
+  }
+  register('conversation.chat.assistant-actions',{id:name,order:15},Actions);
+  register('conversation.chat.user-actions',{id:name,order:15},props=><Actions {...props} user/>);
+}

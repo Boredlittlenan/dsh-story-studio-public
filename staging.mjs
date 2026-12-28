@@ -1,0 +1,156 @@
+// Separate what is spoken, witnessed, intended for one person and backstage.
+// Only the user's original DSH message and edit history need the complete text.
+const meta=/^(?:\/(?:ooc|feedback)(?:\s|$)|(?:OOC|反馈|插件反馈|开发反馈|出戏|场外|题外话|给开发者|给程序员)\s*[：:,，])/i;
+const technical=/(?:dsh|插件|怎么|显示|看看|没|哪里|统计).{0,14}缓存命中|缓存命中率.{0,15}(?:显示|不见|不对|看不到)|token\s*(?:速度|消耗|用量)|编队.{0,12}(?:agent|角色)|(?:插件|界面|按钮).{0,12}(?:功能|报错|问题|失效)|(?:codex|gpt).{0,24}(?:看看|回来了|来的时候|来了|回来|修复|改一下|过来)|等.{0,8}codex|(?:剧情|故事).{0,8}(?:推不动|推进成啥|推进不了|推进太快)|(?:我描绘场景|我描述场景).{0,18}(?:完善|描写|输出)/i;
+const narrator=/^(?:导演[：:,，]|\/director\s)/u;
+const inner=/心里|内心|心想|暗想|默想|暗自|心中|心声|心底|暗忖|暗道|没说出口|在想|满脑子|不知情|不知道|以为|不清楚|误认|只有.{1,8}知道|瞒着|其实是|没有认出|没认出|暗恋|没注意到|没看见|还没发现|并没有看到|并不知/;
+const instruction=/^(?:导演|旁白|设定|镜头|注意[：:]|请(?:补|描写|注意)|补充设定|称呼|写出|不要替我|别替我|别安排|不要安排|这段|这场|切换到)|(?:心理描写|描写一下|描写下|节奏|不要出现|别出场|不要出场|不要让|不许出现|这轮|等我(?:说|回|接)|别跳|别代|叫全名|别推进|不在场)/;
+const addressed=/你(?:找|叫|喊|带)我|(?:什么|啥)事|为啥|为什么|干嘛|干什么|怎么(?:回事|这么|了|会|还|说)|把我当空气|回答我|问你|到底|叫我过来|找我有事|你说的|我没听懂/;
+const skip=/一段时间后|过了一阵|过了(?:一会儿?|片刻)|一会儿?后|稍后|忙完后|结束后|时间(?:过去|跳到|快进)|转眼|过了.{1,5}(?:分钟|小时)/;
+const jump=/次日|隔天|明天|翌日|第二天|天亮|过夜|跳到|到了.{1,6}(?:天|夜|早上|下午)|[半几数一二三四五六七八九十百两\d]+个?(?:时辰|小时|天|周|月|年)(?:过去|之?后)/;
+const together=/不插话|旁观|他们(?:俩|说|聊|谈)|她们(?:俩|说|聊|谈)|你们(?:俩|说|聊|谈)|两人(?:说|聊|谈|争)|互相|对话|争执|众人|所有人|群戏/;
+const alone=/独处|私聊|悄悄对|只(?:想|要)?(?:和|跟|让|对|有|剩下?|留(?:下)?)|单独|私下|耳语|低声对|二人世界|其他人.{0,4}(?:离开|退下|出去)|其[他她]人不在/;
+const moving=/跟(?:着|上).{1,12}(?:离开|出去|走|进|去)|(?:只|我)(?:和|跟|随).{1,12}(?:离开|走了|进[入了]|去[了往])|带着我(?:离开|出去|走)/;
+const release=/结束独处|解除独处|不再独处|恢复群戏|回到(?:人群|大家|众人)|大家进来|叫进来|一起进来|转场|切换场景|镜头切到|场景切到|另一边|换个场景|次日|第二天|翌日/;
+const arrival=/走来|走到|进来|走进|走过来|登场|出场|进门|出现|赶来|加入|过来|来电|打来电话|敲门|叫来|遇到|遇见|来到|路过|喊我|拦住/;
+const leave=/^(?:这次|这轮|暂时|已经|有事|现在|先|刚刚|刚才|并|请)*(?:(?:不要|别|不许|不能|不用|不再|无需)(?:再)?(?:登场|出场|参与|出现|过来|跟来|跟着|插话|说话|加入)|不在场|离开(?!前)|走开|先走了|走了|不在这里|退场)/;
+const aside=/^(?:心里|内心|心想|暗想|默想|暗自|心中|心声|心底|暗忖|暗道|没说出口|误以为|以为|不知道|不清楚|误认|没注意到|没看见|只(?:和|跟|让|对|有|剩)|别让|不让|不要让|别叫|不要叫|别推进|等我|节奏|别跳|别替|不要替)/;
+const quotePairs={'“':'”','「':'」','『':'』','"':'"'};
+function split(text){
+  let depth=0,quote='',start=0;
+  const parts=[];
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(quote){if(ch===quote)quote='';continue}
+    if(quotePairs[ch]&&text.indexOf(quotePairs[ch],i+1)>=0){quote=quotePairs[ch];continue}
+    if(ch==='（'||ch==='('){
+      if(!depth++){parts.push([false,text.slice(start,i)]);start=i+1}
+    }else if((ch==='）'||ch===')')&&depth&&!--depth){
+      parts.push([true,text.slice(start,i)]);start=i+1;
+    }
+  }
+  parts.push([depth>0,text.slice(start)]);
+  return parts;
+}
+export function isFeedback(text){
+  const line=text.trim().replace(/^[（(]\s*/,'');
+  return meta.test(line)||!narrator.test(line)&&!/^["“「『]/.test(line)&&technical.test(line);
+}
+const escape=n=>n.replace(/[.*+?^$(){}|[\]\\]/g,'\\$&');
+// Split stage directions at a change of subject or visibility. Keep the rest
+// of a thought together so its continuation cannot become public dialogue.
+function clauses(text,names){
+  const out=[];
+  let part='',quote='';
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(quote){if(ch===quote)quote=''}
+    else if(quotePairs[ch]&&text.indexOf(quotePairs[ch],i+1)>=0)quote=quotePairs[ch];
+    else if(/[,，;；。]/.test(ch)){
+      const next=text.slice(i+1).trimStart();
+      if((!inner.test(part)||/[。；;]/.test(ch))&&(names.some(n=>next.startsWith(n))||/^(?:我(?:转|抬|走|看|说|跟|随|在|心|想|以为|暗|没)|旁白|导演|镜头)/.test(next))||
+        !inner.test(part)&&(aside.test(next)||/^[;；。]$/.test(ch))){
+        if(part.trim())out.push(part.trim());
+        part='';continue;
+      }
+    }
+    part+=ch;
+  }
+  if(part.trim())out.push(part.trim());
+  return out;
+}
+// Recover paired introductions only when the player explicitly requests a
+// conversation. Never infer cards from a mere mention, thought or question.
+export function introductions(stage){
+  if(!/(?:互相|相互|二人|两人|他们|她们|两位).{0,12}(?:交谈|说话|对话|商量|争论|聊|核对)/.test(stage))return [];
+  const people=[];
+  for(const clause of stage.split(/[，,；;。]/)){
+    const m=clause.trim().match(/^(?:角色[：:])?([\p{Script=Han}]{2,4})是([^，。？！?！]{1,32}(?:员|司机|主任|经理|师|长|医生|生|同事|顾客|乘客|记者|警察|店主|老板|助手|助理|邻居|朋友))$/u);
+    if(m&&!/^(?:我|你|他|她|这|那|有人|对方|两人)/.test(m[1])&&!people.some(p=>p.name===m[1]))
+      people.push({name:m[1],card:m[2]});
+  }
+  return people.length===2?people:[];
+}
+export function readTurn(raw,names,previous=[],last={},lines=[]){
+  const speech=[],seen=[],notes=[],personal=new Map();
+  const advance=/^(?:继续(?:剧情|故事)?|接着写)[。.!！…]*$/u.test(raw.trim());
+  const backstage=narrator.test(raw);
+  if(!advance&&!backstage)for(const [paren,part] of split(raw)){
+    if(!part.trim())continue;
+    if(!paren){speech.push(part.trim());continue}
+    for(const s of clauses(part,names)){
+      if(inner.test(s)){
+        const who=names.find(n=>s.startsWith(n));
+        const belief=s.match(/(?:误?以为|误认(?:为)?)([^。；]+)[。；]?/);
+        let owner=who,value;
+        if(who&&belief)value='我以为'+belief[1].replace(/我(?!们)/g,'玩家');
+        else if(who&&!/不知道|不清楚|没看见|没认出|没有认出|不知情|瞒着|没注意|并没有看到|并不知/.test(s))value=s;
+        else if(!who&&/^(?:我|心里|内心|心想)/.test(s)){owner='@player';value=s}
+        if(value)personal.set(owner,[personal.get(owner),value].filter(Boolean).join('；'));
+        continue;
+      }
+      const control=instruction.test(s)||/(?:别让|不要让|别出场|不许出场|别出现|不要登场)/.test(s)||/^(?:别让|不让|别叫|不要叫|只(?:想|要)?(?:和|让|跟|对)|不要带上|排除|不用叫|恢复群戏|解除独处)/.test(s);
+      (control?notes:seen).push(s);
+    }
+  }
+  const heard=speech.join(' ').trim(),stage=seen.join('；');
+  const visible=[stage?'（'+stage+'）':'',heard].filter(Boolean).join(' ');
+  // A quoted topic or an incidental name in a question is not a cast change.
+  const order=/^(?:我)?(?:只(?:想|要)?(?:和|跟|让|对|留下?)|单独(?:跟|和|找|对)|悄悄对|低声对|私下(?:跟|和|对)|跟着|跟上)/.test(heard);
+  const directions=backstage?raw:[stage,...notes,...order?[heard]:[]].join('；');
+  const namedText=backstage?raw:directions+'；'+heard;
+  const except=names.filter(n=>{
+    const who=escape(n);
+    return new RegExp('(?:别让|不让|不要让|不要叫|别叫|排除|不用叫|不要带上)\\s*'+who).test(directions)||
+      directions.split(/[，,；。]/).some(s=>{
+        const at=s.indexOf(n);
+        return at>=0&&!/(?:跟着?|跟上|和|带着?|随|陪着?|与|看着我和)$/.test(s.slice(0,at))&&leave.test(s.slice(at+n.length));
+      });
+  });
+  const named=names.filter(n=>namedText.includes(n)&&!except.includes(n)).sort((a,b)=>namedText.indexOf(a)-namedText.indexOf(b));
+  const timeCut=stage.split(/[，,；。]/u).some(part=>/^(?:到了?|转眼|当日|当天|这天|当晚|下?周[一二三四五六日天末]|星期[一二三四五六日天])?(?:早上|上午|中午|午后|下午|傍晚|晚上|夜里|半夜|深夜|凌晨|清晨)(?:[零一二两三四五六七八九十百\d]+(?:[点时](?:半|整|\d+分)?|[:：]\d\d))?[。…！!]*$/u.test(part.trim()));
+  const opening=release.test(directions)||timeCut;
+  const prior=opening?'':last.solo;
+  const talkTo=names.find(n=>!except.includes(n)&&new RegExp('^(?:喂[，, ]*)?'+escape(n)+'[！!，,：:？?、 ]|(?:对着?|问|喊|叫住)'+escape(n)+'(?:说|道|问|[，,：:。 ]|$)').test(heard+' '+stage));
+  const requested=named.find(n=>new RegExp('(?:只(?:想|要)?(?:跟|和|对|让|留下?|有)|单独(?:跟|和|找|对)|私下(?:跟|和|对)|悄悄对|低声对|跟着|跟上|我随)'+escape(n)+'(?!和|、|还有|跟)').test(directions));
+  const restricted=(!opening&&alone.test(directions)||moving.test(directions))&&(!together.test(directions)||requested);
+  const arrivals=named.filter(n=>directions.split(n).slice(1).some(tail=>{
+    const action=tail.split(/[。；，,！!?？]/,1)[0];
+    return !/没有|没来|不会|并未|还没|不再|不想|别|不要|如果|是否/.test(action)&&arrival.test(action);
+  })||new RegExp('(?:叫来|遇见|遇到|叫进来)'+escape(n)).test(directions));
+  const single=restricted?(requested||(named.length===1?named[0]:!named.length&&previous.length===1&&!except.includes(previous[0])?previous[0]:'')):'';
+  const keep=prior&&!except.includes(prior)&&!arrivals.some(n=>n!==prior)&&(!talkTo||talkTo===prior)&&!together.test(directions)&&!moving.test(directions);
+  const focus=single||(keep?prior:'');
+  const peers=named.filter(n=>directions.includes(n));
+  const exchange=!focus&&peers.length>=2&&peers.length<=3&&/(?:互相|相互|彼此|两人|二人|他们|她们|两位|直接).{0,12}(?:交谈|说话|对话|商量|争论|聊|核对)|(?:和|跟|与).{1,8}(?:对话|交谈|商量|争论)/.test(directions)?peers:[];
+  const openFloor=advance||!!exchange.length||together.test(namedText)||/没插话|没有插话|看着他们|看着她们|听他们|听她们|在一旁听|静静听/.test(namedText);
+  const asked=!openFloor&&!backstage&&(addressed.test(heard)||/[?？]|吗[。！]?$/u.test(heard));
+  const target=focus||(!openFloor&&!backstage&&talkTo)||'';
+  const shortReply=!openFloor&&!asked&&/^(?:走吧|那就走吧|那走吧|行吧?|好[的吧啊呀]?|嗯+|啊|哦|奥|可以|知道了|随你|先走吧)[呢啊嘛。，、！.…!~～\s]*$/u.test(heard);
+  const wait=skip.test(directions),fast=timeCut||jump.test(directions);
+  const directive=advance?'接着上一幕做出选择或完成一件事。玩家没有发言或采取新行动。':backstage?raw:notes.join('；');
+  const repeated=asked&&lines.filter(([,type])=>type==='input').slice(-3).some(([,_,t])=>addressed.test(t));
+  const brief={
+    ...(stage?{visible:stage}:{}),...(heard?{spoken:heard}:{}),
+    ...directive?{instructions:directive}:{},...(focus?{aloneWith:focus}:{}),
+    ...(except.length?{offstage:except}:{}),...(arrivals.length?{arrivals}:{}),...(target?{answerBy:target}:{}),
+    ...(openFloor?{observe:true}:{}),...(exchange.length?{exchange}:{}),...(shortReply?{replyScope:'先辨认最近答应了什么，能办的当场落实，把已决定的过程带过，别原地再问一遍。短答不能当作接受另一项邀请、承诺或新关系。'}:{}),
+    pace:fast?'到达指定时点。若此前有约，接到约定地点与当事人，直接接着演。':wait?'略过重复过程，交代结果，停在下一次需要玩家回应处。':
+      '让动机变成行动，让行动产生后果。带过没有选择的过程，不越过玩家的关键决定，不擅自过夜。',
+    ...(asked?{question:repeated?'玩家正在追问，立刻说清缘由或目的。不能借条件、跑腿或反问拖延。':'先让被问者直接回应玩家，先前未完的杂事退到背景。'}:{})
+  };
+  return {heard,stage,personal,visible,advance,direct:backstage||advance||!visible,openFloor,asked,repeated,shortReply,target,focus,except,
+    wait,fast,named,brief,backstage,directive,arrivals,exchange};
+}
+
+export function selectCast(plan,turn,player){
+  const excluded=n=>n===player||turn.except.includes(n);
+  const group=turn.openFloor||turn.named.length>1||turn.arrivals.some(n=>n!==turn.target);
+  let cast=plan.cast.filter(n=>!excluded(n));
+  const required=[turn.target,...turn.arrivals].filter(n=>n&&!excluded(n));
+  if(required.length)cast=[...new Set([...required,...cast])].slice(0,3);
+  if(turn.focus)cast=[turn.focus];
+  else if(turn.exchange.length)cast=[...new Set([...cast.filter(n=>turn.exchange.includes(n)),...turn.exchange])];
+  else if(!group&&(turn.asked||turn.wait))cast=cast.slice(0,1);
+  return cast;
+}

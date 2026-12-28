@@ -1,0 +1,928 @@
+import {advancePins,references,excerpts} from './continuity.mjs';
+// Versioned SQLite storage. The caller is the trusted director, never a tool exposed to a character.
+import {validateParts,eventType} from './script.mjs';
+import {schema,indexEvent,recall,effective,active,metadata,memoryLimit,sceneOnly} from './memory.mjs';
+import {exportSettings,prepareOpening,helpForDirector} from './openings.mjs';
+import { Journal } from './journal.mjs';
+import { DatabaseSync,backup } from "node:sqlite";
+import { createHash, randomUUID } from "node:crypto";
+import { addressSlot, validateAddress, describeAddress, applicableForms } from "./address.mjs";
+
+const digest = s => createHash("sha256").update(s).digest("hex");
+const must = (ok, why) => { if (!ok) throw new Error(why) };
+const valid = s => typeof s === "string" && s.length > 0 && s.length <= 240 && !s.includes("\0");
+const kinds = new Set(["role","world","observation","hearsay","belief","correction","relationship","promise","resolved","action","profile","speech","summary","plan","address","input","reply","scene","direction","thought"]);
+const origins = new Set(["seed","player","director","dialogue","import"]);
+const special = new Set(["@world","@director"]);
+const visible = (owner,other) => owner === other || other === "@world" || owner === "@director";
+
+export class StoryStore {
+  #db;
+  #bookSummaries=new Map();
+  #running = new Map();
+  #prepared = new Map();
+  constructor(file) {
+    this.#db = new DatabaseSync(file);
+    this.#db.exec(
+      "PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA synchronous=FULL; PRAGMA busy_timeout=5000;" +
+      "CREATE TABLE IF NOT EXISTS packs(id TEXT PRIMARY KEY,data TEXT NOT NULL);" +
+      "CREATE TABLE IF NOT EXISTS saves(id TEXT PRIMARY KEY,pack TEXT NOT NULL REFERENCES packs,tip INTEGER NOT NULL);" +
+      "CREATE TABLE IF NOT EXISTS turns(save TEXT REFERENCES saves,n INTEGER,request TEXT NOT NULL,checksum TEXT NOT NULL,source TEXT NOT NULL,PRIMARY KEY(save,n),UNIQUE(save,request));" +
+      "CREATE TABLE IF NOT EXISTS events(save TEXT,n INTEGER,pos INTEGER,key TEXT,owner TEXT,kind TEXT,slot TEXT,body TEXT,links TEXT,PRIMARY KEY(save,key),UNIQUE(save,n,pos),FOREIGN KEY(save,n) REFERENCES turns);" +
+      "CREATE INDEX IF NOT EXISTS by_owner ON events(save,owner,n DESC,pos DESC);" +
+      "CREATE INDEX IF NOT EXISTS by_state ON events(save,owner,slot,n DESC,pos DESC);" +
+      "CREATE TABLE IF NOT EXISTS current(save TEXT,owner TEXT,slot TEXT,key TEXT NOT NULL,PRIMARY KEY(save,owner,slot),FOREIGN KEY(save,key) REFERENCES events);"
+    );
+    this.#db.exec(schema);
+    this.journal=new Journal(this.#db);
+    this.#db.exec(`
+      CREATE TABLE IF NOT EXISTS story_worldbooks(id TEXT PRIMARY KEY,title TEXT NOT NULL,count INTEGER NOT NULL,data TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS openings(id TEXT PRIMARY KEY,summary TEXT NOT NULL,data TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS cue(save TEXT,n INTEGER,options TEXT,PRIMARY KEY(save,n),FOREIGN KEY(save,n) REFERENCES turns);
+      CREATE TABLE IF NOT EXISTS ancestry(branch TEXT REFERENCES saves,src TEXT REFERENCES saves,lo INTEGER,hi INTEGER,PRIMARY KEY(branch,src));
+      CREATE TABLE IF NOT EXISTS heads(save TEXT REFERENCES saves,owner TEXT,slot TEXT,origin TEXT,key TEXT NOT NULL,PRIMARY KEY(save,owner,slot),FOREIGN KEY(origin,key) REFERENCES events);
+      CREATE VIEW IF NOT EXISTS history AS SELECT a.branch AS save,e.save AS origin,e.n,e.pos,e.key,e.owner,e.kind,e.slot,e.body,e.links
+        FROM ancestry a JOIN events e ON e.save=a.src AND e.n BETWEEN a.lo AND a.hi;
+      CREATE VIEW IF NOT EXISTS turn_log AS SELECT a.branch AS save,t.n,t.request,t.checksum
+        FROM ancestry a JOIN turns t ON t.save=a.src AND t.n BETWEEN a.lo AND a.hi;
+      CREATE TABLE IF NOT EXISTS bookshelf(root TEXT PRIMARY KEY REFERENCES saves,branch TEXT REFERENCES saves,rev INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS editions(root TEXT REFERENCES saves,branch TEXT PRIMARY KEY REFERENCES saves,parent TEXT REFERENCES saves,cut INTEGER,action TEXT);
+      CREATE TABLE IF NOT EXISTS story_branch_info(branch TEXT PRIMARY KEY REFERENCES editions(branch),title TEXT NOT NULL DEFAULT '',deleted INTEGER NOT NULL DEFAULT 0);
+      BEGIN IMMEDIATE;
+      INSERT OR IGNORE INTO ancestry SELECT id,id,0,tip FROM saves;
+      INSERT OR IGNORE INTO heads SELECT save,owner,slot,save,key FROM current;
+      COMMIT;
+    `);
+    if(this.#db.prepare("PRAGMA user_version").get().user_version<2){
+      this.reindex();
+    }
+  }
+  reindex(){
+    this.#atomic(()=>{
+      this.#db.exec("DELETE FROM postings; DELETE FROM recollection;");
+      const get=this.#sql("SELECT rowid,save,key,owner,kind,body FROM events WHERE rowid>? ORDER BY rowid LIMIT 250");
+      let seq=0;
+      while(true){
+        const batch=get.all(seq);if(!batch.length)break;
+        for(const e of batch){indexEvent(q=>this.#sql(q),e.save,e);seq=e.rowid}
+      }
+      const update=this.#sql('UPDATE memory_changes SET meta=? WHERE id=?');
+      for(const e of this.#sql(`SELECT c.id,c.body,c.meta,e.kind,e.owner FROM memory_changes c
+        JOIN events e ON e.save=c.src AND e.key=c.key WHERE c.body IS NOT NULL`).all()){
+        update.run(JSON.stringify(metadata(e,JSON.parse(e.meta).custom)),e.id);
+      }
+      this.#db.exec("PRAGMA user_version=2");
+    });
+  }
+  recall(id,owner,query="",limit=6,{includeThoughts=true,offset=0}={}){
+    must(this.#isRole(id,owner)&&typeof query==="string"&&Number.isInteger(limit)&&limit>=1&&limit<=50,"invalid recall");
+    must(Number.isSafeInteger(offset)&&offset>=0,'invalid offset');
+    return recall(q=>this.#sql(q),id,owner,query,limit,includeThoughts,offset);
+  }
+  changeMemory(c,actor,key,body,{includeThoughts=false,words,tags}={}){
+    return this.#transition(c,()=>{
+      must(this.#isRole(c.branch,actor)&&valid(key),'请选择角色和记忆');
+      const e=this.#sql(`${effective} SELECT e.* FROM effective e JOIN recollection m
+        ON m.src=e.origin AND m.key=e.key WHERE e.key=? AND ${active}`).get(actor,c.branch,actor,key);
+      must(e&&(includeThoughts||e.kind!=='thought'),'当前角色没有这条可见记忆');
+      let meta=null;
+      if(body!==null){
+        must(typeof body==='string'&&body.trim()&&body.length<=memoryLimit(e),'请检查记忆内容和长度');
+        body=body.trim();
+        const custom=body===e.body&&e.meta?JSON.parse(e.meta).custom:{};
+        for(const [name,list] of Object.entries({words,tags})){
+          if(list===undefined)continue;
+          must(Array.isArray(list)&&list.length<=32&&list.every(v=>typeof v==='string'&&v.trim()&&v.length<=48),'关键词和标签各限 32 个，每个最多 48 字');
+          custom[name]=[...new Set(list.map(v=>v.trim().normalize('NFKC')))];
+        }
+        if(e.body===body&&words===undefined&&tags===undefined)return c;
+        meta=JSON.stringify(metadata({...e,body},custom));
+      }
+      const branch=this.#edition(c,c.tip,body===null?'forget':'editMemory');
+      const {lastInsertRowid}=this.#sql('INSERT INTO memory_changes(src,key,body,meta) VALUES(?,?,?,?)').run(e.origin,key,body,meta);
+      this.#sql('INSERT OR REPLACE INTO memory_map VALUES(?,?,?,?,?)').run(branch,actor,key,c.tip,lastInsertRowid);
+      return this.#select(c.root,branch);
+    });
+  }
+  #sql(q) {
+    if (!this.#prepared.has(q)) this.#prepared.set(q,this.#db.prepare(q));
+    return this.#prepared.get(q);
+  }
+  #atomic(fn) {
+    this.#db.exec("BEGIN IMMEDIATE");
+    try { const v=fn(); this.#db.exec("COMMIT"); return v }
+    catch (err) { this.#db.exec("ROLLBACK"); throw err }
+  }
+  close() { for(const root of this.#running.keys())this.#stop(root);this.#prepared.clear(); this.#db.close() }
+  info(id) {
+    const row=this.#sql("SELECT pack,tip FROM saves WHERE id=?").get(id);
+    must(row,"unknown save"); return row;
+  }
+  create(id, pack={}, initial=[]) {
+    must(valid(id),"invalid save id");
+    const data=JSON.stringify(pack), hash=digest(data);
+    return this.#atomic(()=>{
+      this.#sql("INSERT OR IGNORE INTO packs VALUES (?,?)").run(hash,data);
+      this.#sql("INSERT INTO saves VALUES (?,?,-1)").run(id,hash);
+      this.#sql("INSERT INTO ancestry VALUES(?,?,0,-1)").run(id,id);
+      this.#write(id,{expected:-1,request:"@seed",source:"seed",events:initial});
+      return hash;
+    });
+  }
+  // A turn can contain any number of speaker, narrator and per-witness changes.
+  commit(id,turn) {
+    must(turn?.source!=="seed","seed is immutable");
+    return this.#atomic(()=>{
+      must(!this.#sql("SELECT 1 FROM editions WHERE branch=?").get(id),"use story cursor");
+      return this.#write(id,turn);
+    });
+  }
+  #isRole(id,owner) {
+    return valid(owner) && !owner.startsWith("@") &&
+      !!this.#sql("SELECT 1 FROM heads WHERE save=? AND owner=? AND slot='@role'").get(id,owner);
+  }
+  #write(id,{expected,request,source,events}) {
+    must(origins.has(source)&&valid(request)&&Array.isArray(events),"bad turn");
+    const hash=digest(JSON.stringify([source,events]));
+    const found=this.#sql("SELECT n,checksum FROM turn_log WHERE save=? AND request=?").get(id,request);
+    if(found){must(found.checksum===hash,"request conflict");return found.n}
+    const tip=this.info(id).tip;
+    must(tip===expected,"stale save");
+    const n=tip+1;
+    this.#sql("UPDATE ancestry SET hi=? WHERE branch=? AND src=?").run(n,id,id);
+    this.#sql("INSERT INTO turns VALUES (?,?,?,?,?)").run(id,n,request,hash,source);
+    for (const [i,e] of events.entries()) {
+      const {key,owner,kind,slot=null,body,links=[]}=e;
+      must(valid(key)&&valid(owner)&&kinds.has(kind)&&Array.isArray(links),"bad event");
+      must(typeof body==="string"&&body.trim()&&body.length<=1000000,"empty or oversized body");
+      must(slot===null||valid(slot),"invalid slot");
+      must(!this.#sql("SELECT 1 FROM history WHERE save=? AND key=?").get(id,key),"duplicate event");
+      if(kind==="input"||kind==="reply")must(owner==="@director"&&i===0&&slot===null&&source===(kind==="input"?"player":"dialogue"),"invalid message boundary");
+      if(kind==="direction"||kind==="scene")must(owner==="@director"&&i===0&&slot===null&&source==="director","invalid direction");
+      if(kind==="role"){
+        must(!owner.startsWith("@")&&slot==="@role"&&!this.#isRole(id,owner),"duplicate or invalid role");
+      } else {
+        must(slot!=="@role"&&(special.has(owner)||this.#isRole(id,owner)),"unknown role");
+      }
+      if(kind==="thought")must(this.#isRole(id,owner)&&slot===null,"private thought only");
+      if(kind==="plan")must(owner==="@director","private plan");
+      if(kind==="address"){
+        const rule=validateAddress(e);
+        must(this.#isRole(id,rule.target),"unknown addressee");
+        if(rule.basis==="prior")must(source==="seed"||source==="import","invalid prior");
+        if(rule.basis==="player")must(source==="player"||events[0]?.kind==="direction","player confirmation required");
+      }else must(!slot?.startsWith("@address:"),"reserved address slot");
+      if(kind==="world")must(special.has(owner),"invalid world audience");
+      for(const ref of links){
+        must(valid(ref),"invalid reference");
+        const from=this.#sql("SELECT owner FROM history WHERE save=? AND key=?").get(id,ref);
+        must(from&&visible(owner,from.owner),"reference missing or private");
+      }
+      this.#sql("INSERT INTO events VALUES(?,?,?,?,?,?,?,?,?)").run(id,n,i,key,owner,kind,slot,body,JSON.stringify(links));
+      indexEvent(q=>this.#sql(q),id,e);
+      if(slot!==null) this.#sql("INSERT INTO heads VALUES(?,?,?,?,?) ON CONFLICT(save,owner,slot) DO UPDATE SET origin=excluded.origin,key=excluded.key").run(id,owner,slot,id,key);
+    }
+    this.#sql("UPDATE saves SET tip=? WHERE id=?").run(n,id);
+    return n;
+  }
+  // Caller binds the speaker. History is for inspection only; model reads one active form list.
+  addresses(id,actor,scope,{history=false}={}) {
+    must(this.#isRole(id,actor),"unknown role");
+    const slot=addressSlot(scope);
+    const sql="SELECT n,key,body,links FROM history WHERE save=? AND owner=? AND kind='address' AND slot=? ORDER BY n DESC,pos DESC";
+    return this.#sql(sql+(history?"":" LIMIT 1")).all(id,actor,slot)
+      .map(({n,key,body,links})=>({n,key,...JSON.parse(body),links:JSON.parse(links)}));
+  }
+  // Drop internal event IDs, slot names and metadata before model injection.
+  context(id,actor,{query="",limit=12,maxChars=6000,address=null,live=false,updates=[],trail=null}={}) {
+    must(this.#isRole(id,actor),"unknown role");
+    must(Number.isInteger(limit)&&limit>=1&&limit<=60&&Number.isInteger(maxChars)&&maxChars>=1&&maxChars<=80000&&typeof query==="string","invalid limits");
+    const pinned=this.#sql(`${effective} SELECT e.key,e.n,e.kind,e.body,e.owner,e.slot FROM effective e JOIN heads c
+      ON e.save=c.save AND e.origin=c.origin AND e.key=c.key AND e.owner=c.owner AND e.slot=c.slot
+      WHERE e.kind<>'address' ORDER BY CASE WHEN e.kind='role' THEN 0 WHEN e.kind='promise' THEN 1 ELSE 2 END,e.n DESC,e.pos DESC`).all(actor,id,actor);
+    for(let i=pinned.length-1;i>=0;i--){
+      const r=pinned[i];
+      if(updates.some(e=>e.owner===r.owner&&e.slot===r.slot))pinned.splice(i,1);
+      else if(r.n>0&&r.kind==="world"&&r.slot.startsWith("manual.world."))r.body=r.slot.slice(13)+" · "+r.body;
+    }
+    if(address){
+      const current=this.addresses(id,actor,address)[0];
+      const forms=applicableForms(current?.forms??[],address.facts);
+      if(forms.length)pinned.push({n:current.n,kind:"address",body:describeAddress({...current,forms})});
+    }
+    const recent=this.#sql(`${effective} SELECT key,n,pos,kind,body FROM effective WHERE slot IS NULL
+      AND instr(body,?)>0 ORDER BY n DESC,pos DESC LIMIT ?`).all(actor,id,actor,live?'':query,limit);
+    // Keep the most recent witnessed round intact. Consecutive directions
+    // also start rounds, so they cannot grow the mandatory tail without bound.
+    const required=live?this.#sql(`${effective} SELECT key,n,pos,kind,body FROM effective WHERE owner=? AND kind IN ('speech','thought','action') AND n>=(
+      SELECT max(n) FROM history WHERE save=? AND owner='@director' AND kind IN ('input','direction')) ORDER BY n,pos`).all(actor,id,actor,actor,id):[];
+    const keys=query||required.slice(-2).map(r=>r.body).join(" ");
+    const related=live&&keys?this.recall(id,actor,keys,10).filter(r=>r.slot===null||r.slot==='@scene'&&!pinned.some(p=>p.key===r.key)):[];
+    const used=new Set(required.map(r=>r.key));
+    const speakerNames=new Map();
+    const label=r=>{
+      if(r.key?.startsWith('away-'))return "场外 · 我独自做过，未必有人知道";
+      if(r.kind==="belief")return "我的推测，未经证实";
+      if(r.kind==="thought")return "仅我所想，未说出口";
+      if(r.kind!=="speech"&&r.kind!=="action"||!r.key)return r.kind;
+      if(r.key.startsWith("said-"))return r.kind==="action"?"我的动作":"我说";
+      if(!r.key.startsWith("heard-"))return "对白";
+      const row=this.#sql(`SELECT t.kind,e.owner FROM history t LEFT JOIN events e
+        ON e.save=t.origin AND e.n=t.n AND e.pos=1 WHERE t.save=? AND t.n=? AND t.pos=0`).get(id,r.n);
+      if(row?.kind==="input")return r.kind==="action"?"亲眼见到":"玩家说";
+      if(row?.kind!=="reply")return "听到";
+      if(!speakerNames.has(row.owner)){
+        const role=this.#sql(`SELECT e.body FROM heads h JOIN events e ON e.save=h.origin AND e.key=h.key
+          WHERE h.save=? AND h.owner=? AND h.slot='@role'`).get(id,row.owner);
+        speakerNames.set(row.owner,role?.body.split("\n")[0]||"对方");
+      }
+      return speakerNames.get(row.owner)+(r.kind==="action"?"的动作":"说");
+    };
+    const render=rows=>rows.map(r=>"["+r.n+" · "+label(r)+"] "+r.body).join("\n");
+    const out=render(pinned);
+    // Never silently turn a missing mandatory trait into permission to improvise.
+    must(out.length<=maxChars,"mandatory state too large; narrow scope before generation");
+    const tail=required.map(r=>render([r]));
+    const parts=[]; let spent=out.length+tail.reduce((n,s)=>n+s.length+1,0);
+    must(spent<=maxChars,"live dialogue too large; increase the context budget");
+    const refs=new Set(trail?references(trail):[]);
+    const witnessed=live&&trail?this.#sql(`${effective} SELECT key,n,pos,kind,slot,body FROM effective WHERE owner=?
+      AND (kind IN ('speech','action') OR slot='@scene') AND (n>=(SELECT max(n)-44 FROM history WHERE save=?)
+      OR n IN (SELECT value FROM json_each(?))) ORDER BY n DESC,pos DESC`).all(actor,id,actor,actor,id,JSON.stringify([...refs])):[];
+    const add=(row,budget)=>{
+      if(used.has(row.key)||row.slot==='@scene'&&pinned.some(p=>p.key===row.key))return;
+      if(row.slot==='@scene')row.kind='现场';
+      const cost=render([row]).length+1;
+      if(spent+cost>budget)return;
+      spent+=cost;parts.push(row);used.add(row.key);
+    };
+    for(const row of [...recent.slice(0,3),...related,...recent.slice(3)])add(row,maxChars);
+    const budget=Math.min(maxChars,spent+6500);
+    for(const row of witnessed)if(refs.has(row.n))add(row,budget);
+    for(const row of witnessed)add(row,budget);
+    parts.sort((a,b)=>a.n-b.n||a.pos-b.pos);
+    return [out,...parts.map(r=>render([r])),...tail].join("\n");
+  }
+  // Inspection by the director or the role's UI. Private links are checked on write.
+  memorySpeaker(id,n,owner){
+    const msg=this.#sql(`SELECT h.kind,e.owner FROM history h LEFT JOIN events e
+      ON e.save=h.origin AND e.n=h.n AND e.pos=1 WHERE h.save=? AND h.n=? AND h.pos=0`).get(id,n);
+    if(msg?.kind==='input')return '玩家';
+    if(msg?.kind==='scene')return '旁白';
+    if(msg?.kind!=='reply')return '';
+    return msg.owner===owner?'本人':this.roleCard(id,msg.owner).split('\n')[0];
+  }
+  trace(id,owner,key,limit=80) {
+    must(owner==="@director"||this.#isRole(id,owner),"unknown role");
+    must(Number.isInteger(limit)&&limit>=1&&limit<=500,"invalid limit");
+    const seen=new Set(), result=[], todo=[key];
+    while(todo.length&&result.length<limit){
+      const k=todo.pop();
+      if(seen.has(k))continue;
+      seen.add(k);
+      const row=owner==='@director'?
+        this.#sql("SELECT e.*,t.source FROM history e JOIN turns t ON t.save=e.origin AND t.n=e.n WHERE e.save=? AND e.key=?").get(id,k):
+        this.#sql(`${effective} SELECT e.*,t.source FROM effective e JOIN turns t ON t.save=e.origin AND t.n=e.n WHERE e.key=?`).get(owner,id,owner,k);
+      if(!row||!visible(owner,row.owner))continue;
+      row.links=JSON.parse(row.links);result.push(row);todo.push(...row.links);
+    }
+    return result;
+  }
+  // Prefixes reference immutable ranges; forking never copies old message bodies.
+  #fork(id,to,n) {
+    const {tip,pack}=this.info(id);
+    must(valid(to)&&Number.isInteger(n)&&n>=0&&n<=tip,"invalid turn");
+    this.#sql("INSERT INTO saves VALUES(?,?,?)").run(to,pack,n);
+    this.#sql("INSERT INTO ancestry SELECT ?,src,lo,min(hi,?) FROM ancestry WHERE branch=? AND lo<=? AND lo<=hi").run(to,n,id,n);
+    this.#sql("INSERT INTO ancestry VALUES(?,?,?,?)").run(to,to,n+1,n);
+    this.#sql("INSERT INTO memory_map SELECT ?,actor,key,at_n,change_id FROM memory_map WHERE branch=? AND at_n<=?").run(to,id,n);
+    this.#sql("INSERT INTO heads SELECT ?,owner,slot,origin,key FROM (SELECT owner,slot,origin,key,row_number() OVER(PARTITION BY owner,slot ORDER BY n DESC,pos DESC) AS rank FROM history WHERE save=? AND slot IS NOT NULL) WHERE rank=1").run(to,to);
+  }
+  fork(id,to,n){return this.#atomic(()=>this.#fork(id,to,n))}
+
+  inheritStory(c,root,cut,save){
+    return this.#atomic(()=>{
+      this.#guard(c);
+      this.#fork(c.branch,root,cut);
+      this.#sql("INSERT INTO bookshelf VALUES(?,?,0)").run(root,root);
+      this.#sql("INSERT INTO editions VALUES(?,?,NULL,0,'original')").run(root,root);
+      save();
+      return this.cursor(root);
+    });
+  }
+  // A replay has a private staging cursor. Only a durable completion can publish it.
+  prepareReplay(parent,cut){
+    return this.#atomic(()=>{
+      this.#guard(parent);
+      const id='pending-'+randomUUID();
+      this.#fork(parent.branch,id,cut);
+      this.#sql('INSERT INTO bookshelf VALUES(?,?,0)').run(id,id);
+      return {...this.cursor(id),parent};
+    });
+  }
+  discardReplay(c){
+    if(!c?.parent)return;
+    this.#atomic(()=>{
+      if(!this.#sql("DELETE FROM bookshelf WHERE root=? AND branch=?").run(c.branch,c.branch).changes)return;
+      for(const [table,key] of [['memory_map','branch'],['heads','save'],['ancestry','branch'],['saves','id']])
+        this.#sql('DELETE FROM '+table+' WHERE '+key+'=?').run(c.branch);
+    });
+  }
+  // The entire cast is committed at the durable DSH assistant boundary.
+  recordRound(c,round,save){
+    return this.#transition(c,()=>{
+      if(c.parent){
+        this.#guard(c.parent);
+        this.#sql('DELETE FROM bookshelf WHERE root=?').run(c.root);
+        this.#sql("INSERT INTO editions VALUES(?,?,?,?,?)").run(c.parent.root,c.branch,c.parent.branch,c.tip,c.action??'retry');
+      }
+      const scene=round[1];
+      if(scene?.events[0]?.kind==='scene'){
+        const pins=advancePins(this.storyPins(c.branch),round,c.tip);
+        scene.events=[...scene.events.filter(e=>e.slot!=='story-pins'),{
+          key:randomUUID(),owner:'@director',kind:'plan',slot:'story-pins',body:JSON.stringify(pins)
+        }];
+      }
+      let n=c.tip;
+      for(const {source,events,parts,audience} of round){
+        this.#write(c.branch,{expected:n++,request:randomUUID(),source,events});
+        if(parts)this.#sql('INSERT INTO cue VALUES(?,?,?)').run(c.branch,n,JSON.stringify({opts:{},audience,parts}));
+      }
+      save(n);
+      return this.#select(c.parent?.root??c.root,c.branch);
+    });
+  }
+  // Opening library is shared locally. Running stories point to their own frozen seed.
+  library(){
+    return this.#sql('SELECT summary FROM openings ORDER BY rowid DESC').all().map(x=>JSON.parse(x.summary));
+  }
+  installOpening(input){
+    const {data,summary}=prepareOpening(input);
+    for(const book of data.books??[])this.saveWorldbook(book);
+    const result=this.#sql('INSERT OR IGNORE INTO openings VALUES(?,?,?)').run(summary.id,JSON.stringify(summary),JSON.stringify(data));
+    return {...summary,added:result.changes===1};
+  }
+  readOpening(id){
+    const entry=this.#sql('SELECT data FROM openings WHERE id=?').get(id);
+    must(entry,'没有找到这个开局包');
+    return JSON.parse(entry.data);
+  }
+  exportSettings(c,current=false){
+    this.#guard(c);
+    const id=c.branch,pack=this.#pack(id,current);
+    const rows=current?this.#currentFields(id):this.#sql('SELECT * FROM history WHERE save=? AND n=0 ORDER BY pos').all(id);
+    return exportSettings(pack,rows,{current});
+  }
+  // A director book is a timeline event. Forks before the change use the old
+  // rules, while identities, public facts and the opening export remain frozen.
+  worldId(id,cut=Infinity){
+    if(Number.isFinite(cut))return this.#sql("SELECT body FROM history WHERE save=? AND owner='@director' AND slot='@lore' AND n<=? ORDER BY n DESC LIMIT 1").get(id,cut)?.body;
+    return this.#sql("SELECT e.body FROM heads h JOIN events e ON e.save=h.origin AND e.key=h.key WHERE h.save=? AND h.owner='@director' AND h.slot='@lore'").get(id)?.body;
+  }
+  updateWorld(c,book){
+    return this.#transition(c,()=>{
+      const base=this.#pack(c.branch,false).opening;
+      const next=this.readOpening(book);
+      const roster=o=>JSON.stringify(o.characters.map(x=>x.name).sort());
+      must(base&&base.title===next.title&&roster(base)===roster(next),'仅可更新同名、人物名单相同的世界书');
+      must(next.world.some(w=>w.scope==='director'),'该版本没有导演条目');
+      const dest=this.#edition(c,c.tip,'world');
+      this.#write(dest,{expected:c.tip,request:randomUUID(),source:'import',events:[
+        {key:randomUUID(),kind:'plan',owner:'@director',slot:'@lore',body:book}
+      ]});
+      return this.#select(c.root,dest);
+    });
+  }
+  // Library records are immutable. Only a versioned list of references and
+  // actor IDs belongs to a playthrough. Replacing a book never rewrites a save.
+  worldbooks(){
+    return this.#sql("SELECT id,title,count FROM story_worldbooks ORDER BY rowid DESC").all().map(b=>{
+      const summary=this.#bookSummaries.get(b.id);
+      if(summary)return {...summary};
+      const {world}=this.readWorldbook(b.id);
+      const restricted=world.every(w=>!w.performers?.includes('*'));
+      const result=restricted?{...b,eligible:[...new Set(world.flatMap(w=>w.performers??[]))]}:b;
+      this.#bookSummaries.set(b.id,result);
+      return {...result};
+    });
+  }
+  saveWorldbook(input){
+    must(input?.format==='dsh-story/worldbook-v1'&&Array.isArray(input.world)&&input.world.length,'请选择独立世界书');
+    const names=new Set();
+    for(const w of input.world){
+      must(w&&(!w.scope||w.scope==='director')&&(!w.performers||Array.isArray(w.performers)),'独立世界书只接受导演条目');
+      for(const name of w.performers??[])if(name!=='*')names.add(name);
+    }
+    // Validate the same fields and limits as a full opening without creating
+    // characters in this story or persisting placeholder cards.
+    const characters=Array.from(names,name=>({name,card:'关联范围'}));
+    const {data:{title,world}}=prepareOpening({format:'dsh-story/opening-v1',title:input.title,characters,world:input.world});
+    const data=JSON.stringify({format:input.format,title,world}),id=digest(data);
+    const r=this.#sql('INSERT OR IGNORE INTO story_worldbooks VALUES(?,?,?,?)').run(id,title,world.length,data);
+    return {id,title,count:world.length,added:r.changes===1};
+  }
+  readWorldbook(id){
+    must(typeof id==='string'&&/^[0-9a-f]{64}$/.test(id),'世界书编号无效');
+    const r=this.#sql('SELECT data FROM story_worldbooks WHERE id=?').get(id);
+    must(r,'请重新选择世界书');
+    return JSON.parse(r.data);
+  }
+  worldLinks(id,cut=Infinity){
+    const q=Number.isFinite(cut)?
+      this.#sql("SELECT body FROM history WHERE save=? AND owner='@director' AND slot='@shelf' AND n<=? ORDER BY n DESC LIMIT 1").get(id,cut):
+      this.#sql("SELECT e.body FROM heads h JOIN events e ON e.save=h.origin AND e.key=h.key WHERE h.save=? AND h.owner='@director' AND h.slot='@shelf'").get(id);
+    return q?JSON.parse(q.body):[];
+  }
+  setWorldLinks(c,selection){
+    return this.#transition(c,()=>{
+      must(Array.isArray(selection)&&selection.length<=24,'同时启用的独立世界书最多 24 本');
+      const used=new Set(),links=[];
+      let bytes=0;
+      const names=new Map(this.snapshot(c.branch).actors.map(a=>[a.id,a.name]));
+      for(const row of selection){
+        must(row&&!used.has(row.id)&&Array.isArray(row.actors)&&row.actors.every(x=>names.has(x)),'关联角色已变化或有重复的书');
+        const source=this.readWorldbook(row.id);
+        bytes+=Buffer.byteLength(JSON.stringify(source));
+        must(bytes<=4*1024*1024,'独立世界书合计超过 4 MiB');
+        must(row.actors.every(id=>source.world.some(w=>w.performers?.includes('*')||w.performers?.includes(names.get(id)))),'条目范围不含所选角色');
+        used.add(row.id);
+        links.push({id:row.id,actors:[...new Set(row.actors)].sort()});
+      }
+      if(JSON.stringify(this.worldLinks(c.branch))===JSON.stringify(links))return c;
+      const dest=this.#edition(c,c.tip,'world');
+      this.#write(dest,{expected:c.tip,request:randomUUID(),source:'import',events:[
+        {key:randomUUID(),kind:'plan',owner:'@director',slot:'@shelf',body:JSON.stringify(links)}
+      ]});
+      const entries=this.activeWorld(dest);
+      must(entries.length<=1000&&Buffer.byteLength(JSON.stringify(entries,null,2))<=4*1024*1024,'合并后条目超过 1000 条或 4 MiB，请减少启用的书');
+      return this.#select(c.root,dest);
+    });
+  }
+  #overlay(id,cut,base,cast){
+    const links=this.worldLinks(id,cut);
+    if(!links.length)return [];
+    const actors=cast??(Number.isFinite(cut)?this.#snapshotAt(id,cut):this.snapshot(id)).actors;
+    const names=new Map(actors.map(a=>[a.id,a.name]));
+    const signature=w=>JSON.stringify({...w,performers:w.performers?.slice().sort()});
+    const seen=new Set(base.map(signature)),extra=[];
+    for(const link of links){
+      const book=this.readWorldbook(link.id);
+      const selected=link.actors.map(a=>names.get(a)).filter(Boolean);
+      for(const source of book.world){
+        const {performers,temperament,...entry}=source;
+        const to=selected.filter(n=>performers?.includes('*')||performers?.includes(n));
+        // A missing performers field is director-only (see lore in openings).
+        // Explicit names narrow the book audience, never widen it.
+        if(to.length){
+          if(temperament)entry.temperament=temperament;
+          entry.performers=to;
+        }
+        const key=signature(entry);
+        if(seen.has(key))continue;
+        seen.add(key);
+        extra.push({...entry,sourceBook:link.id});
+      }
+    }
+    return extra;
+  }
+  activeWorld(id){const pack=this.#pack(id);return [...pack.opening?.world??[],...pack.supplements??[]]}
+  milestones(id,cut=Infinity){
+    const marks=Number.isFinite(cut)?
+      this.#sql("SELECT slot,body FROM history WHERE save=? AND owner='@director' AND slot GLOB '@step.*' AND n<=? ORDER BY n").all(id,cut):
+      this.#sql("SELECT e.slot,e.body FROM heads h JOIN events e ON e.save=h.origin AND e.key=h.key WHERE h.save=? AND h.owner='@director' AND h.slot GLOB '@step.*'").all(id);
+    const done=new Set();
+    for(const {slot,body} of marks)if(body!=='0')done.add(slot.slice(6));else done.delete(slot.slice(6));
+    return done;
+  }
+  witnesses(id){
+    const rows=this.#sql("SELECT e.slot,e.body FROM heads h JOIN events e ON e.save=h.origin AND e.key=h.key WHERE h.save=? AND h.owner='@director' AND h.slot GLOB '@step.*'").all(id);
+    return new Map(rows.map(r=>[r.slot.slice(6),r.body.startsWith('[')?JSON.parse(r.body):[]]));
+  }
+  progress(id,world=this.activeWorld(id)){
+    const names=new Set(world.filter(w=>w.enabled&&(w.until||w.after)).map(w=>w.until||w.after));
+    const done=this.milestones(id);
+    return [...names].map(name=>({name,done:done.has(name)}));
+  }
+  setMilestone(c,name,done){
+    return this.#transition(c,()=>{
+      const row=this.progress(c.branch).find(m=>m.name===name);
+      must(row&&typeof done==='boolean','该进度在当前分支不可用');
+      if(done===row.done)return c;
+      const dest=this.#edition(c,c.tip,'world');
+      this.#write(dest,{expected:c.tip,request:randomUUID(),source:'import',events:[
+        {key:randomUUID(),kind:'plan',owner:'@director',slot:'@step.'+name,body:done?'1':'0'}
+      ]});
+      return this.#select(c.root,dest);
+    });
+  }
+  #pack(id,current=true,cut=Infinity,cast){
+    const pack=JSON.parse(this.#sql('SELECT data FROM packs WHERE id=?').get(this.info(id).pack).data);
+    const ref=current&&pack.opening&&this.worldId(id,cut);
+    if(ref)pack.opening.world=[...pack.opening.world.filter(w=>w.scope==='public'),
+      ...this.readOpening(ref).world.filter(w=>w.scope==='director')];
+    if(current)pack.supplements=this.#overlay(id,cut,pack.opening?.world??[],cast);
+    return pack;
+  }
+  backupTo(file){return backup(this.#db,file)}
+  // Director inspection, never included wholesale in a model request.
+  #snapshotAt(id,cut){
+    if(this.info(id).tip===cut)return this.snapshot(id);
+    this.#db.exec("SAVEPOINT cast_preview");
+    const temp=randomUUID();
+    this.#fork(id,temp,cut);
+    const value=this.snapshot(temp);
+    this.#db.exec("ROLLBACK TO cast_preview; RELEASE cast_preview");
+    return value;
+  }
+  #currentFields(id){
+    // Observations are personal. Editing one's recollection of a shared fact
+    // does not rename a relationship or change the world for the whole cast.
+    return this.#sql(`SELECT e.n,e.kind,CASE WHEN ${sceneOnly('e.save')} THEN '@director' ELSE e.owner END AS owner,e.slot,e.key,coalesce(d.body,e.body) AS body
+      FROM heads c JOIN events e ON e.save=c.origin AND e.key=c.key
+      LEFT JOIN memory_latest d ON d.branch=c.save AND d.actor=c.owner AND d.key=c.key AND e.kind='observation'
+      WHERE c.save=? AND (d.id IS NULL OR d.body IS NOT NULL) ORDER BY e.n,e.pos`).all(id);
+  }
+  snapshot(id){
+    const {pack}=this.info(id);
+    const data=JSON.parse(this.#sql("SELECT data FROM packs WHERE id=?").get(pack).data);
+    const rows=this.#currentFields(id);
+    const actors=rows.filter(r=>r.kind==='role').map(r=>({
+      id:r.owner,name:data.seed?.actors?.find(a=>a.id===r.owner)?.name??r.body.split("\n")[0]
+    }));
+    return {mode:data.mode,actors,fields:rows.filter(r=>r.kind!=='role'&&r.kind!=='plan')};
+  }
+  // Story mode owns its head. A persisted revision prevents late replies and A→B→A races.
+  openStory(root){
+    return this.#atomic(()=>{
+      this.info(root);
+      must(!this.#sql("SELECT 1 FROM editions WHERE branch=? AND root<>?").get(root,root),"use the original story root");
+      this.#sql("INSERT OR IGNORE INTO bookshelf VALUES(?,?,0)").run(root,root);
+      this.#sql("INSERT OR IGNORE INTO editions VALUES(?,?,NULL,0,'original')").run(root,root);
+      return this.cursor(root);
+    });
+  }
+  cursor(root){
+    const row=this.#sql("SELECT root,branch,rev,tip FROM bookshelf JOIN saves ON saves.id=bookshelf.branch WHERE root=?").get(root);
+    must(row,"story not open");return {...row};
+  }
+  versions(root,removed=false){
+    return this.#sql(`SELECT e.branch,parent,cut,action,tip,coalesce(title,'') AS title,coalesce(deleted,0) AS deleted,
+      row_number() OVER (ORDER BY e.rowid) AS number FROM editions e JOIN saves ON saves.id=e.branch
+      LEFT JOIN story_branch_info b ON b.branch=e.branch WHERE root=? ORDER BY e.rowid`).all(root).filter(v=>!!v.deleted===removed);
+  }
+  #guard(c){
+    const now=this.cursor(c.root);
+    must(now.rev===c.rev && now.branch===c.branch && now.tip===c.tip,"stale story version");
+  }
+  #select(root,id){
+    must(this.#sql("SELECT 1 FROM editions LEFT JOIN story_branch_info USING(branch) WHERE root=? AND branch=? AND coalesce(deleted,0)=0").get(root,id),"unrelated version");
+    this.#sql("UPDATE bookshelf SET branch=?,rev=rev+1 WHERE root=?").run(id,root);
+    return this.cursor(root);
+  }
+  #stop(root){
+    this.#running.get(root)?.abort();
+    this.#running.delete(root);
+  }
+  #transition(c,fn){
+    const next=this.#atomic(()=>{this.#guard(c);return fn()});
+    this.#stop(c.root);return next;
+  }
+  switchTo(c,id){
+    return this.#transition(c,()=>this.#select(c.root,id));
+  }
+  changePath(c,op,{branch,title='',cut}){
+    return this.#transition(c,()=>{
+      must(typeof title==='string'&&title.trim().length<=60&&!/[\r\n]/.test(title),'分支名最多 60 字');
+      if(op==='forkPath'){
+        branch=this.#edition(c,cut,'fork');
+        if(cut===0)this.#sql('DELETE FROM memory_map WHERE branch=?').run(branch);
+        this.#sql('INSERT INTO story_branch_info(branch,title) VALUES(?,?)').run(branch,title.trim());
+        return this.#select(c.root,branch);
+      }
+      const restore=op==='restorePath',remove=op==='deletePath';
+      const versions=this.versions(c.root,restore),v=versions.find(x=>x.branch===branch);
+      must(v&&(restore||remove||op==='renamePath'),'分支不存在或已变化');
+      let next=restore?branch:c.branch;
+      if(remove&&c.branch===branch){
+        must(versions.length>1,'至少保留一个分支');
+        const all=[...versions,...this.versions(c.root,true)];
+        const parents=new Map(all.map(x=>[x.branch,x.parent]));
+        const available=new Set(versions.map(x=>x.branch));
+        let parent=v.parent;
+        while(parent&&!available.has(parent))parent=parents.get(parent);
+        if(!parent){
+          // If every ancestor is hidden, prefer the closest surviving
+          // descendant before picking a sibling or another unrelated path.
+          const children=new Map();
+          for(const e of all){
+            if(!children.has(e.parent))children.set(e.parent,[]);
+            children.get(e.parent).push(e.branch);
+          }
+          const queue=[branch];
+          for(const id of queue){
+            if(id!==branch&&available.has(id)){parent=id;break}
+            for(const child of children.get(id)??[])queue.push(child);
+          }
+        }
+        next=parent??versions.find(x=>x.branch!==branch&&x.parent===v.parent)?.branch??versions.find(x=>x.branch!==branch).branch;
+      }
+      // Only hide this endpoint. Descendants may still depend on its events.
+      this.#sql('INSERT OR REPLACE INTO story_branch_info VALUES(?,?,?)').run(branch,op==='renamePath'?title.trim():v.title,Number(remove));
+      return this.#select(c.root,next);
+    });
+  }
+  #edition(c,cut,action){
+    const dest=randomUUID();
+    this.#fork(c.branch,dest,cut);
+    this.#sql("INSERT INTO editions VALUES(?,?,?,?,?)").run(c.root,dest,c.branch,cut,action);
+    return dest;
+  }
+  rewind(c,cut){
+    // Inclusive cut, zero means seed. UI can use message.n - 1 to edit a player line.
+    return this.#transition(c,()=>{
+      const id=this.#edition(c,cut,"rewind");
+      if(cut===0)this.#sql('DELETE FROM memory_map WHERE branch=?').run(id);
+      return this.#select(c.root,id);
+    });
+  }
+  transcript(c,lo=0,hi=c.tip,only=null){
+    this.#guard(c);
+    return this.#sql(`SELECT t.n,t.kind,t.body,t.key,e.owner AS actor,json_extract(c.options,'$.parts') AS parts FROM history t
+      LEFT JOIN cue c ON t.origin=c.save AND t.n=c.n
+      LEFT JOIN events e ON t.kind='reply' AND e.save=t.origin AND e.n=t.n AND e.pos=1 AND e.kind IN ('speech','action','thought')
+      WHERE t.save=? AND ${only?'t.n IN (SELECT value FROM json_each(?))':'t.n BETWEEN ? AND ?'} AND t.owner='@director' AND t.kind IN ('input','reply','scene','direction') ORDER BY t.n,t.pos`).all(c.branch,...only?[JSON.stringify(only)]:[lo,hi]).map(r=>({...r,parts:r.parts?JSON.parse(r.parts):null}));
+  }
+  // Rebuild one immutable round. The client can change text, never ownership,
+  // witness lists, links, private thoughts, casting or recorded state updates.
+  reviseRound(c,r,edits){
+    must(Array.isArray(edits)&&edits.length>0&&edits.length<=256,'请选择要修改的段落');
+    const pending=new Map();
+    for(const e of edits){
+      must(Number.isSafeInteger(e?.n)&&Number.isSafeInteger(e.i)&&typeof e.text==='string'&&e.text.trim()&&e.text.length<=2000,'每段请输入 1 至 2000 字');
+      pending.set(e.n+':'+e.i,e.text.trim());
+    }
+    const lines=this.transcript(c,r.beforeN+1,r.afterN);
+    must(lines.length===r.afterN-r.beforeN&&['input','direction'].includes(lines[0]?.kind)&&
+      lines[1]?.kind==='scene'&&lines.slice(2).every(x=>x.kind==='reply'),'不支持改写这轮旧记录');
+    const round=lines.map(({n,kind,parts,actor})=>{
+      const events=this.#sql('SELECT key,owner,kind,slot,body,links FROM history WHERE save=? AND n=? ORDER BY pos').all(c.branch,n);
+      for(const e of events)e.links=JSON.parse(e.links);
+      const take=i=>{const key=n+':'+i,text=pending.get(key);pending.delete(key);return text};
+      if(kind==='scene'){
+        const text=take(0);
+        if(text)for(const e of events)if(e.kind==='scene'||e.slot==='@scene')e.body=text;
+      }
+      if(kind!=='reply')return {events,source:kind==='input'?'player':'director'};
+      must(parts&&actor,'本轮缺少角色记录');
+      const audience=new Set();
+      let pos=1;
+      for(const [i,p] of parts.entries()){
+        const text=p.type==='thought'?undefined:take(i);
+        if(text&&text!==p.text){p.text=text;delete p.mood}
+        must(events[pos]?.owner===actor&&events[pos].kind===eventType[p.type],'角色记录不完整');
+        events[pos++].body=p.text;
+        while(events[pos]?.key.startsWith('heard-')){
+          audience.add(events[pos].owner);
+          events[pos++].body=p.text;
+        }
+      }
+      must(pos===events.length,'听众记录不完整');
+      events[0].body=parts.map(p=>p.text).join('\n');
+      return {source:'dialogue',events,parts:validateParts(parts),audience:[...audience],name:this.roleCard(c.branch,actor).split('\n')[0]};
+    });
+    must(pending.size===0,'只能修改当前轮的公开正文');
+    return round;
+  }
+  say(c,{text,hearers=[],events=[],request=randomUUID(),kind="input"}){
+    must(["input","direction","scene"].includes(kind),"invalid speaker");
+    // An empty audience means a director-only input.
+    return this.#transition(c,()=>{
+      const heard=[...new Set(hearers)].map((owner,i)=>{
+        must(this.#isRole(c.branch,owner),"invalid witness");
+        return {owner,kind:"speech",body:text,key:"heard-"+request+"-"+i};
+      });
+      this.#write(c.branch,{expected:c.tip,request,source:kind==="input"?"player":"director",events:[
+        {owner:"@director",kind,body:text,key:kind+"-"+request},...heard,...events]});
+      return this.#select(c.root,c.branch);
+    });
+  }
+  async direct(c,{replace,generate}){
+    const reroll=replace!==undefined;
+    const cut=reroll?replace-1:c.tip;
+    const {story,ticket}=this.#atomic(()=>{
+      this.#guard(c);
+      must(cut>0&&Number.isSafeInteger(cut),"need input");
+      if(reroll)must(this.transcript(c).some(x=>x.n===replace&&x.kind==="scene"),"bad scene");
+      const story=this.directorContext(c,cut);
+      return {story,ticket:this.#select(c.root,c.branch)};
+    });
+    this.#stop(c.root);
+    const controller=new AbortController();
+    this.#running.set(c.root,controller);
+    try{
+      const {scene,cast,created}=await generate(story,controller.signal);
+      controller.signal.throwIfAborted();
+      return this.#atomic(()=>{
+        this.#guard(ticket);
+        const dest=reroll?this.#edition(ticket,cut,"regenerate"):ticket.branch;
+        const names=new Map(this.snapshot(dest).actors.map(a=>[a.name,a.id]));
+        for(const e of created)names.set(e.body.split("\n")[0],e.owner);
+        const actors=cast.map(name=>names.get(name));
+        const key=randomUUID();
+        const events=[{key,kind:'scene',owner:'@director',body:scene},...created,
+          {key:key+'-cast',kind:'plan',owner:'@director',slot:'onstage',body:JSON.stringify(actors)},
+          ...actors.map((owner,i)=>({key:key+'-'+i,kind:'observation',slot:'@scene',owner,body:scene}))];
+        this.#write(dest,{expected:cut,request:key,source:"director",events});
+        return {cursor:this.#select(c.root,dest),actors};
+      });
+    }finally{
+      if(this.#running.get(c.root)===controller)this.#running.delete(c.root);
+    }
+  }
+  recentPerformance(c,actor,extended=false){
+    if(!this.#isRole(c.branch,actor))return [];
+    // A short window in the selected version, after per-actor edits/deletions.
+    return this.#sql(`${effective} SELECT n,pos,key,kind,slot,body FROM effective
+      WHERE owner=? AND n BETWEEN ? AND ? AND (kind IN ('speech','action') OR slot='@scene')
+      ORDER BY n DESC,pos DESC LIMIT ?`).all(actor,c.branch,actor,actor,Math.max(1,c.tip-(extended?95:16)),c.tip,extended?384:72).reverse();
+  }
+  // Optional cutaways are personal memories on the scene row. The history
+  // view supplies the selected ancestors, memory_latest that branch's edits.
+  away(c,{before=c.tip+1,from=1,actor='',limit=12}={}){
+    this.#guard(c);
+    return this.#sql(`SELECT e.n,e.owner AS actor,e.key,
+      CASE WHEN d.id IS NULL THEN e.body ELSE d.body END AS text,
+      e.key GLOB 'away-meet-*' AND d.id IS NULL AS meet,
+      EXISTS(SELECT 1 FROM history seen WHERE seen.save=e.save AND seen.owner=e.owner
+        AND seen.slot='@scene' AND seen.n>e.n) AS returned
+      FROM history e LEFT JOIN memory_latest d ON d.branch=e.save AND d.actor=e.owner AND d.key=e.key
+      WHERE e.save=? AND e.kind='observation' AND e.key GLOB 'away-*'
+        AND e.n>=? AND e.n<? AND (?='' OR e.owner=?) AND (d.id IS NULL OR d.body IS NOT NULL)
+      ORDER BY e.n DESC LIMIT ?`).all(c.branch,from,before,actor,actor,limit);
+  }
+  // A player's transcript is projected on the server. Even counts and
+  // pagination boundaries come from public scenes, never from private events.
+  viewpoints(c,{director=false,before=c.tip+1}={}){
+    this.#guard(c);
+    must(Number.isSafeInteger(before)&&before>0&&before<=c.tip+1,'请刷新场景');
+    const ns=this.#sql("SELECT n FROM history WHERE save=? AND owner='@director' AND kind='scene' AND n<? ORDER BY n DESC LIMIT 13").all(c.branch,before);
+    const more=ns.length>12;
+    const first=ns[Math.min(11,ns.length-1)]?.n;
+    if(!first)return {rows:[],more:false,rev:c.rev};
+    const byScene=new Map(),names=new Map(this.snapshot(c.branch).actors.map(a=>[a.id,a.name]));
+    let current;
+    for(const r of this.transcript(c,first,before-1)){
+      if(r.kind==='scene'){
+        current={n:r.n,scene:r.body,speakers:[]};
+        byScene.set(r.n,current);
+      }else if(current&&r.kind==='reply'){
+        const parts=(r.parts||[]).filter(p=>p.type==='dialogue'||p.type==='action');
+        const sample=parts.find(p=>p.type==='dialogue')||parts[0];
+        if(sample)current.speakers.push({actor:r.actor,name:names.get(r.actor),type:sample.type,text:sample.text.slice(0,260)});
+      }
+    }
+    if(director)for(const a of this.away(c,{before,from:first})){
+      const row=byScene.get(a.n);
+      if(row)row.away={...a,name:names.get(a.actor)};
+    }
+    return {rows:[...byScene.values()].reverse(),more,rev:c.rev};
+  }
+  // An actor's last observation may be from a much earlier scene.
+  storyPins(id){
+    const row=this.#sql("SELECT e.body FROM heads h JOIN events e ON e.save=h.origin AND e.key=h.key WHERE h.save=? AND h.owner='@director' AND h.slot='story-pins'").get(id);
+    if(row)return JSON.parse(row.body);
+    // Existing editions predate the bookmarks. The original encounter is
+    // still useful without guessing which of its proposals are still open.
+    const first=this.#sql("SELECT n FROM history WHERE save=? AND owner='@director' AND kind='scene' ORDER BY n LIMIT 1").get(id);
+    return {origin:first?.n??0,settings:[],pending:[]};
+  }
+  storyTrail(c,pins,lines,names){
+    const start=lines.at(0)?.[0]??c.tip+1;
+    const refs=references(pins).filter(n=>n<start);
+    const old=refs.length?this.transcript(c,1,c.tip,refs):[];
+    const known=new Set(refs);
+    const prior=this.transcript(c,Math.max(1,c.tip-44),start-1).filter(r=>!known.has(r.n));
+    const earlier=excerpts([...old,...prior.slice(-20)]).sort(([a],[b])=>a-b)
+      .map(([n,key,t])=>[n,names.get(key)||key,t]);
+    // No actor's private revision should turn into common knowledge. When
+    // accounts differ omit the original from the shared director prompt.
+    const sources=[...earlier,...lines].map(([n])=>n);
+    const views=this.#sql(`SELECT e.n,e.owner,max(d.id IS NOT NULL AND d.body IS NOT e.body) AS changed
+      FROM history e LEFT JOIN memory_latest d ON d.branch=e.save AND d.actor=e.owner AND d.key=e.key
+      WHERE e.save=? AND e.n IN (SELECT value FROM json_each(?)) AND
+      (e.slot='@scene' OR (e.kind IN ('speech','action') AND (e.key LIKE 'said-%' OR e.key LIKE 'heard-%')))
+      GROUP BY e.n,e.owner ORDER BY e.n,e.owner`).all(c.branch,JSON.stringify(sources));
+    const changed=new Set(),audience=new Map();
+    for(const {n,owner,changed:edited} of views){
+      if(edited)changed.add(n);
+      if(!audience.has(n))audience.set(n,[]);
+      if(names.has(owner))audience.get(n).push(names.get(owner));
+    }
+    const visible=([n])=>!changed.has(n);
+    const witnesses=[];
+    for(const [n,who] of audience){
+      if(changed.has(n))continue;
+      const last=witnesses.at(-1);
+      if(last&&last[1]+1===n&&JSON.stringify(last[2])===JSON.stringify(who))last[1]=n;
+      else witnesses.push([n,n,who]);
+    }
+    return {motives:(pins.motives||[]).filter(n=>!changed.has(n)),pending:pins.pending.filter(n=>!changed.has(n)),earlier:earlier.filter(visible),lines:lines.filter(visible),witnesses};
+  }
+  lastFocus(id){
+    return this.#sql("SELECT e.body FROM heads h JOIN events e ON e.save=h.origin AND e.key=h.key WHERE h.save=? AND h.owner='@director' AND h.slot='story-focus'").get(id)?.body;
+  }
+  lastCast(id){
+    const row=this.#sql("SELECT e.body FROM heads h JOIN events e ON e.save=h.origin AND e.key=h.key WHERE h.save=? AND h.owner='@director' AND h.slot='onstage'").get(id);
+    return row?JSON.parse(row.body):[];
+  }
+  witnessed(id,actor,n,quote){
+    if(!this.#isRole(id,actor))return;
+    return this.#sql(`${effective} SELECT key FROM effective WHERE n=? AND owner=?
+      AND kind IN ('speech','action') AND instr(body,?)>0`).get(actor,id,actor,n,actor,quote)?.key;
+  }
+  roleCard(id,actor){
+    return this.#sql(`SELECT e.body FROM heads h JOIN events e ON e.save=h.origin AND e.key=h.key
+      WHERE h.save=? AND h.owner=? AND h.slot='@role'`).get(id,actor)?.body??'';
+  }
+  directorContext(c,cut=c.tip){
+    this.#guard(c);
+    const {actors,fields}=this.#snapshotAt(c.branch,cut);
+    const lines=this.transcript(c,Math.max(0,cut-60),cut).filter(r=>r.kind!=='direction').slice(-15).map(({n,kind,body,actor,parts})=>[n,actor?actors.find(r=>r.id===actor)?.name:kind,parts?parts.filter(p=>p.type!=="thought").map(({type,text})=>({type,text})):body.slice(-1000)]);
+    return {actors:actors.map(x=>x.name),lines,directorNotes:helpForDirector(this.#pack(c.branch,true,cut,actors),lines,{done:this.milestones(c.branch,cut)}),privateWorld:fields.filter(f=>f.owner==='@director'&&f.kind==='world').slice(-12).map(f=>f.body.slice(0,500)),world:fields.filter(f=>f.owner==="@world").slice(-16).map(f=>(f.n>0&&f.slot?.startsWith("manual.world.")?f.slot.slice(13)+" · ":"")+f.body.slice(0,500))};
+  }
+  cancel(c){return this.switchTo(c,c.branch)}
+  async reply(c,{actor,replace,hearers,options={},generate}){
+    // Replay the prefix inside a savepoint. A failed draft leaves no branch or partial memory.
+    const reroll=replace!==undefined;
+    const cut=reroll?replace-1:c.tip;
+    const {ticket,context}=this.#atomic(()=>{
+      this.#guard(c);
+      must(typeof generate==="function"&&Number.isInteger(cut)&&cut>=1,"missing input");
+      if(reroll)must(this.#sql(`SELECT 1 FROM history t JOIN events e
+        ON e.save=t.origin AND t.n=e.n AND e.pos=1 AND e.kind IN ('speech','action','thought')
+        WHERE t.save=? AND t.n=? AND t.owner='@director' AND t.kind='reply' AND e.owner=?`).get(c.branch,replace,actor),"not a reply by this actor");
+      if(reroll){
+        const saved=this.#sql(`SELECT c.options FROM history t JOIN cue c ON c.save=t.origin AND c.n=t.n
+            WHERE t.save=? AND t.n=? AND t.pos=0`).get(c.branch,replace);
+        if(saved){
+          const cue=JSON.parse(saved.options);
+          options={...(cue.opts||cue),...options};
+          if(hearers===undefined)hearers=cue.audience;
+        }
+      }
+      if(reroll&&hearers===undefined){
+        hearers=this.#sql(`SELECT e.owner FROM history e JOIN turns t ON t.save=e.origin AND t.n=e.n
+          WHERE e.save=? AND e.n=? AND e.kind='speech' AND e.key GLOB 'heard-'||t.request||'-*'`).all(c.branch,replace).map(x=>x.owner);
+      }
+      hearers=[...new Set(hearers??[])].filter(id=>id!==actor);
+      let context;
+      const build=branch=>{
+        const binding=options.address?this.snapshot(branch).actors.find(x=>x.id===options.address.target):null;
+        const address=binding?options.address:null;
+        const context=this.context(branch,actor,{...options,live:true,address});
+        return binding?"本次对话对象是"+binding.name+"。\n"+context:context;
+      };
+      if(reroll){
+        this.#db.exec("SAVEPOINT preview");
+        const transient=randomUUID();
+        this.#fork(c.branch,transient,cut);
+        context=build(transient);
+        this.#db.exec("ROLLBACK TO preview; RELEASE preview");
+      }else context=build(c.branch);
+      const ticket=this.#select(c.root,c.branch);
+      return {ticket,context};
+    });
+    this.#stop(c.root);
+    const controller=new AbortController();
+    this.#running.set(c.root,controller);
+    try{
+      const sessionId=randomUUID();
+      const {text,parts,events=[]}=await generate({context,sessionId,signal:controller.signal,actor});
+      controller.signal.throwIfAborted();
+      must(typeof text==="string"&&text.trim()&&Array.isArray(events),"invalid draft");
+      const blocks=parts?validateParts(parts):[{type:"dialogue",text}];
+      const body=blocks.map(p=>p.text).join("\n");
+      return this.#atomic(()=>{
+        this.#guard(ticket);
+        const dest=reroll?this.#edition(ticket,cut,"regenerate"):ticket.branch;
+        const key="reply-"+sessionId;
+        const perceived=[];
+        for(const [pos,part] of blocks.entries()){
+          const kind=eventType[part.type];
+          perceived.push({owner:actor,kind,key:"said-"+sessionId+"-"+pos,body:part.text});
+          if(kind==="thought")continue;
+          for(const [i,owner] of hearers.entries()){
+            must(this.#isRole(dest,owner),"invalid witness");
+            perceived.push({owner,kind,key:"heard-"+sessionId+"-"+pos+"-"+i,body:part.text});
+          }
+        }
+        this.#write(dest,{expected:cut,source:"dialogue",request:sessionId,events:[
+          {owner:"@director",kind:"reply",key,body},...perceived,...events]});
+        this.#sql("INSERT INTO cue VALUES(?,?,?)").run(dest,cut+1,JSON.stringify({opts:options,audience:hearers,parts:blocks}));
+        return this.#select(c.root,dest);
+      });
+    }finally{
+      if(this.#running.get(c.root)===controller)this.#running.delete(c.root);
+    }
+  }
+}
