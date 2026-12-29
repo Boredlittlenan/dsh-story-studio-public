@@ -24,7 +24,7 @@ export function handler(getStage,attached){
     const session=typeof p?.sessionId==='string'&&p.sessionId&&attached(p.sessionId);
     if(!session||p.op==='adopt'&&(typeof p.parent!=='string'||!attached(p.parent)))
       return respond({error:'请先打开一个 DSH 本地会话'},403);
-    try{return respond({value:await getStage().handle(p.sessionId,p,session)})}
+    try{return respond({value:await getStage().handle(p.sessionId,p,session,request.signal)})}
     catch(e){
       const message=typeof e?.message==='string'&&/^[\u4e00-\u9fff]/.test(e.message)?e.message:
         e.name==='AbortError'?'已停止生成':

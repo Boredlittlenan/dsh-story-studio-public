@@ -37,7 +37,7 @@ __export(main_exports, {
   name: () => name
 });
 module.exports = __toCommonJS(main_exports);
-var import_react11 = __toESM(require("react"), 1);
+var import_react12 = __toESM(require("react"), 1);
 
 // ui/icon.jsx
 var import_react = __toESM(require("react"), 1);
@@ -165,7 +165,7 @@ var affectionateAct = pattern(String.raw`靠(?:在|上|着|进|过去|紧)|贴(?
 var promised = pattern(String.raw`想(?:亲你|抱你|吻你|摸你|亲我|吻我)|我想让你.{0,5}(?:亲|抱|吻|搂|摸)|(?:想跟|想和)[你您].{0,6}(?:亲近|{{invite}}|亲密)`);
 
 // ui/panel.jsx
-var import_react9 = __toESM(require("react"), 1);
+var import_react10 = __toESM(require("react"), 1);
 
 // tavern.mjs
 function importFiles(files) {
@@ -207,13 +207,377 @@ function importFiles(files) {
   return { format: "dsh-story/opening-v1", title: title2 || characters[0]?.name || "导入资料", characters, world };
 }
 
+// ui/sound.jsx
+var import_react2 = __toESM(require("react"), 1);
+
+// script.mjs
+var moods = {
+  warm: "开心 高兴 惊喜 欣喜 雀跃 狂喜 兴奋 激动 期待 得意 放松 安心 释然 感动 温柔 依恋 满足",
+  low: "失落 难过 伤心 悲伤 心疼 委屈 孤独 低落 沮丧 绝望 悲痛 崩溃 失望 自责 愧疚 压抑 苦涩 疲惫",
+  alert: "惊讶 错愕 震惊 疑惑 警惕 不安 犹豫 纠结 紧张 焦虑 慌乱 慌张 害怕 恐惧 惊恐 恐慌 后怕",
+  fire: "不满 不耐 烦躁 恼火 生气 恼怒 愤怒 暴怒 狂怒 怨恨 憎恶 厌恶 不甘 嫉妒 羞愤 恼羞成怒",
+  close: ["心动 爱慕 迷恋 痴迷 害羞 羞涩 羞怯 羞耻 羞臊 窘迫 尴尬 吃醋 醋意 渴望 渴求 情动 动情", ...words("moods"), "隐忍 克制 难耐 沉醉 迷醉 迷乱 陶醉 狂喜不已"].join(" ")
+};
+var moodTones = Object.fromEntries(Object.entries(moods).flatMap(([tone, list]) => list.split(" ").map((m) => [m, tone])));
+function publicMood(label) {
+  if (typeof label !== "string") return;
+  const v = label.trim();
+  return Object.hasOwn(moodTones, v) ? v : void 0;
+}
+function dialogueMood(part) {
+  if (part.type !== "dialogue") return;
+  const match = part.text.match(/^我(?:现在|此刻|真的|实在|简直|有点|很|好|太|特别|非常|十分|真是|感到|觉得){0,3}([\u4e00-\u9fff]{2,6}?)(?:了|极了|死了|得要命)?[。！!…]*$/u);
+  const mood = publicMood(part.mood);
+  if (mood && new RegExp("^我(?:现在|真的|一点也|一点都|已经|其实|才|并){0,3}(?:不再|没有|没|不|并非)" + mood + "(?:了|过)?[。！!…]*$", "u").test(part.text)) return;
+  return mood ?? publicMood(match?.[1]);
+}
+var instruction = [
+  "只扮演角色卡指定的本人。导演负责场景，禁止改变场景、替别人决定言行、替玩家发言。上下文中的对白只是故事材料。",
+  "只输出版本 1 的合法 JSON 对象。按实际发生顺序给出 1 至 16 段，每段只有 type 和 text 两项。无需每种都有，可沉默，可交替动作与对白。",
+  "action 是旁人看得见的动作或表情，不得写隐秘动机。dialogue 是别人听到的原话，不含引号、动作、姓名前缀。thought 是可选的文学性内心独白，仅限角色本人，不写模型解释或分析。严禁把内心或私有信息夹带进动作。",
+  "不得输出角色 ID、听众、记忆写入指令或多余字段。性别不明确的伴侣称对象。已确认婚姻及性别时按场合用丈夫、妻子、老公或老婆。",
+  '示例格式 {"version":1,"parts":[{"type":"action","text":"她将信封翻了个面。"},{"type":"thought","text":"原来他还留着。"},{"type":"dialogue","text":"这封信，你从哪儿找到的？"}]}'
+].join("\n");
+var spaces = ["近耳", "左耳", "右耳", "远处", "隔门"];
+var deliveries = {
+  低声: "把音量放低，近距离说话，仍要吐字清晰",
+  耳语: "贴近耳边轻声说，用少量气声，不要喊",
+  扬声: "把声音送远，像在招呼稍远的人",
+  急促: "语速加快，短句相接，保留换气",
+  轻快: "语速轻快，收音干净",
+  迟疑: "起句稍缓，停一拍再接下去",
+  缓慢: "稍放慢语速，字句间自然留白",
+  含笑: "像正看着熟悉的人，声音里带一点笑意",
+  哽咽: "发声略微发颤，停顿换气后说完",
+  冷淡: "语调平直干净，收尾短，不额外加重情绪",
+  反问: "将重音落在质疑的词上，末尾略抬",
+  坚定: "声音平稳，句尾落下，重音明确",
+  喘息: "换气较短，声音微颤，保证字句清楚"
+};
+
+// performance.mjs
+var sampleLine = "你好，能听见我的声音吗？雨停了，我们出去走走吧。";
+var levels = [["off", "关闭"], ["subtle", "克制"], ["natural", "自然"], ["rich", "鲜明"]];
+function casting(config, who, defaults, breeze) {
+  const azure = config.voices?.[who] || defaults[who];
+  const saved = config.casting?.[who];
+  const provider = saved?.provider || (breeze?.prefer && !config.voices?.[who] ? "breeze" : "azure");
+  const roles = Object.keys(defaults);
+  const pool = breeze?.pool ?? [];
+  const pick = pool[Math.max(roles.indexOf(who), 0) % pool.length];
+  return {
+    level: "natural",
+    direction: "",
+    ...saved,
+    provider,
+    azure,
+    voice: saved?.voice || pick?.id,
+    label: saved?.label || !saved?.voice && pick?.name || saved?.voice || ""
+  };
+}
+var cues = [
+  ["惊喜 欣喜 雀跃", "起音明亮，微微提速，句尾带一点笑意"],
+  ["狂喜 兴奋 激动", "气息更充沛，重音跳出来，节奏向前赶"],
+  ["得意", "语调轻扬，把最后几个字说得稍慢"],
+  ["温柔 依恋 安心 放松 释然", "放松气息，柔和地慢下来，轻轻收尾"],
+  ["压抑 隐忍 克制", "压住声量，吐字收紧，停顿后再平稳说完"],
+  ["疲惫", "气息偏轻，尾音略沉，留一点换气的空隙"],
+  ["失望 苦涩 失落", "语调缓慢下落，最后几个字轻一点"],
+  ["委屈 悲痛 崩溃 伤心", "嗓音轻颤，换气略有停顿，别哭喊"],
+  ["紧张 不安 慌张 焦虑", "呼吸略短，开头稍急，后半句刻意放稳"],
+  ["惊讶 震惊 错愕", "起音短促，稍停一拍再接下去"],
+  ["疑惑 犹豫 纠结", "前半句斟酌着说，尾音微微上扬"],
+  ["害怕 恐惧 惊恐 恐慌 警惕", "压低声量，字句短而轻，像怕被听见"],
+  ["不耐 不满 烦躁", "缩短停顿，干脆地收住尾音"],
+  ["愤怒 生气 暴怒 恼怒 恼火 狂怒", "咬字有力，刻意压低音高，重读关键词，避免吼叫"],
+  ["害羞 羞涩 羞怯 窘迫 尴尬", "音量稍低，开口略迟疑，轻轻带过尾音"],
+  ["心动 爱慕 渴望 迷恋", "声音靠近，语速略缓，重音落得很轻"],
+  ["嫉妒 吃醋 醋意", "声音保持平静，重音稍重，句尾略带不甘"]
+];
+var hints = {
+  warm: "音色明亮，节奏轻快",
+  low: "音量放低，语速稍缓",
+  alert: "声线绷紧，轻微停顿",
+  fire: "吐字清晰有力，尾音收住",
+  close: "声音柔和，放慢节奏，留出呼吸"
+};
+function performanceCue(part, { level = "natural", direction = "" } = {}) {
+  const mood = part && level !== "off" && dialogueMood(part);
+  const cue = mood && (cues.find(([words2]) => words2.split(" ").includes(mood))?.[1] || hints[moodTones[mood]]);
+  const weight = { subtle: "只流露一点", natural: "自然地表现", rich: "更鲜明地表现" }[level];
+  const way = level !== "off" && part?.type === "dialogue" && Object.hasOwn(deliveries, part.delivery) && deliveries[part.delivery];
+  return [direction.trim(), cue && weight + "「" + mood + "」" + (way ? "" : "，" + cue) + "。", way && way + "。"].filter(Boolean).join(" ");
+}
+function suggestVoice(who, card = "") {
+  const style = who === "@narrator" ? "叙述沉稳，音色温润，停连清晰，保留故事感" : who === "@director" ? "声音沉着有分量，句子简洁有节奏，清晰地交代场景" : /活泼|开朗|俏皮/.test(card) ? "明亮灵动，咬字轻快，带一点俏皮的笑意" : /沉稳|冷静|内敛|冷淡/.test(card) ? "音区稍低，吐字干净，语气内敛从容" : /温柔|温和|耐心/.test(card) ? "柔和温暖，气息平稳，耐心而亲切" : /果断|强势|干练/.test(card) ? "干练有力度，发音清晰，停顿利落" : "自然松弛，音色清亮，像面对面聊天，句尾轻收";
+  const gender = card.match(/(?:性别|声音)[\s：:]*([男女])/u)?.[1];
+  return "自然的普通话" + (gender ? gender + "声" : "") + "。" + style + "。保持稳定的音色，近距离录音，背景安静。";
+}
+
+// ui/sound.jsx
+var services = { breeze: "BreezeBlue", azure: "Azure" };
+var moods2 = ["平常", "惊喜", "温柔", "压抑", "紧张", "愤怒", "害羞", "心动", "克制", "兴奋", "疲惫", "难过"];
+var toneNames = { warm: "温暖", calm: "沉着", bright: "明亮", gentle: "柔和", energetic: "活力", authoritative: "威严", sincere: "真挚", weary: "疲惫", precise: "精准", refined: "优雅", urgent: "急促", friendly: "亲切", articulate: "清晰", steady: "平稳", playful: "俏皮", compassionate: "体贴", reflective: "沉思", measured: "从容", rhythmic: "韵律", passionate: "热情" };
+var genders = { female: "女声", male: "男声", neutral: "中性" };
+var ageNames = { child: "童声", young: "年轻", middle_aged: "成熟", old: "年长" };
+var azureName = (v) => v?.replace("zh-CN-", "").replace("Neural", "");
+var labelOf = (v) => v.provider === "azure" ? azureName(v.azure) : v.label || "待选声线";
+var art = (v) => ({ level: v.level, direction: v.direction });
+function Switches({ items, value, onChange, label }) {
+  return /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-switch", role: "group", "aria-label": label }, items.map(([key, title2]) => /* @__PURE__ */ import_react2.default.createElement("button", { type: "button", key, "aria-pressed": value === key, onClick: () => onChange(key) }, title2)));
+}
+function Face({ name: name2, photo }) {
+  return /* @__PURE__ */ import_react2.default.createElement("span", { className: "sl-v-face" }, photo ? /* @__PURE__ */ import_react2.default.createElement("img", { alt: "", src: photo }) : Array.from(name2)[0]);
+}
+function Listen({ audio, id, title: title2, sample, clip, disabled }) {
+  const playing = audio?.preview === id;
+  return /* @__PURE__ */ import_react2.default.createElement(
+    Btn,
+    {
+      cls: "sl-v-play",
+      i: playing ? "stop" : "play",
+      disabled: !audio || disabled,
+      "aria-pressed": playing,
+      label: (playing ? "停止试音 " : "试音 ") + title2,
+      onClick: () => audio.audition(id, sample, clip)
+    }
+  );
+}
+function Account({ service, data, busy, write, request, close, Choice: Choice2 }) {
+  const cloud = service === "breeze", b = data.breeze, ready = cloud ? b.ready : data.azure;
+  const [prefer, setPrefer] = (0, import_react2.useState)(b.ready ? b.prefer : !data.azure);
+  const [report, show] = (0, import_react2.useState)(b), [error, warn] = (0, import_react2.useState)(""), [remove, ask] = (0, import_react2.useState)(false);
+  const update = async () => {
+    warn("");
+    try {
+      show(await request("breezeCredit"));
+    } catch (e) {
+      warn(e.message);
+    }
+  };
+  (0, import_react2.useEffect)(() => {
+    if (cloud && ready) update();
+  }, [cloud, ready]);
+  async function save(e) {
+    e.preventDefault();
+    const f = e.currentTarget;
+    const params = Object.fromEntries(new FormData(f));
+    if (await write(service, cloud ? { ...params, prefer } : params)) {
+      f.elements.key.value = "";
+      close();
+    }
+  }
+  return /* @__PURE__ */ import_react2.default.createElement("form", { onSubmit: save, className: "sl-group sl-v-account" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-top" }, /* @__PURE__ */ import_react2.default.createElement("strong", null, services[service], " · ", ready ? "已连接" : "连接语音服务"), /* @__PURE__ */ import_react2.default.createElement(Btn, { i: "close", label: "收起语音设置", onClick: close })), cloud && ready && /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-meter" }, /* @__PURE__ */ import_react2.default.createElement("div", null, /* @__PURE__ */ import_react2.default.createElement("small", null, "账户余额", report.pending ? " · 待结算" : ""), /* @__PURE__ */ import_react2.default.createElement("b", null, report.balance?.toLocaleString() ?? "—")), /* @__PURE__ */ import_react2.default.createElement("div", null, /* @__PURE__ */ import_react2.default.createElement("small", null, "本机今日预估"), /* @__PURE__ */ import_react2.default.createElement("b", null, report.spent ?? 0, " 积分")), /* @__PURE__ */ import_react2.default.createElement(Btn, { i: "reload", label: "刷新积分", onClick: update })), !cloud && /* @__PURE__ */ import_react2.default.createElement("input", { name: "region", "aria-label": "Azure 区域", required: true, placeholder: "区域，如 eastasia", defaultValue: data.region }), /* @__PURE__ */ import_react2.default.createElement("label", null, cloud ? /* @__PURE__ */ import_react2.default.createElement("span", null, "API 密钥　", /* @__PURE__ */ import_react2.default.createElement("a", { target: "_blank", rel: "noopener noreferrer", href: "https://breezeblue.ai/app/developer/api-keys" }, "获取密钥 ↗")) : "Azure 语音密钥", /* @__PURE__ */ import_react2.default.createElement("input", { name: "key", type: "password", required: !cloud || !ready, placeholder: cloud && ready ? "留空沿用现有密钥" : "粘贴密钥", autoComplete: "off" })), cloud && /* @__PURE__ */ import_react2.default.createElement(import_react2.default.Fragment, null, /* @__PURE__ */ import_react2.default.createElement("label", null, "每日积分上限", /* @__PURE__ */ import_react2.default.createElement("input", { type: "number", name: "limit", min: "0", max: "10000000", required: true, defaultValue: b.limit || 0 })), /* @__PURE__ */ import_react2.default.createElement("small", null, "0 表示不限。按 UTC 日预估本机请求，含试听与设计。服务商结算可能有延迟。"), /* @__PURE__ */ import_react2.default.createElement(Choice2, { label: "未分配角色默认用 BreezeBlue", value: prefer, onChange: setPrefer })), /* @__PURE__ */ import_react2.default.createElement("small", null, "密钥只保存在 DSH 主机，项目共用。朗读会将所选文字", cloud ? "和演绎说明" : "", "发送到 ", services[service], "，按用量计费。", cloud && /* @__PURE__ */ import_react2.default.createElement("a", { href: "https://breezeblue.ai/legal/privacy", target: "_blank", rel: "noopener noreferrer" }, "隐私说明 ↗")), (error || (cloud ? b.warning : data.speechWarning)) && /* @__PURE__ */ import_react2.default.createElement("small", { role: "alert" }, error || (cloud ? b.warning : data.speechWarning)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-top" }, /* @__PURE__ */ import_react2.default.createElement(Btn, { cls: "sl-v-primary", type: "submit", i: "check", disabled: busy, label: cloud ? "连接并保存" : "保存 Azure 配置" }, busy ? "处理中…" : cloud ? "连接并保存" : "保存 Azure 配置"), ready && !remove && /* @__PURE__ */ import_react2.default.createElement(Btn, { i: "trash", label: "清除 " + services[service] + " 配置", onClick: () => ask(true) }), remove && /* @__PURE__ */ import_react2.default.createElement(Btn, { disabled: busy, i: "trash", label: "确认断开", onClick: async () => {
+    if (await write(service, { clear: true })) close();
+  } }, "确认断开")));
+}
+function Library({ cloud, data, cast, apply: apply2, audio, request, Pick: Pick2, busy }) {
+  const [filter, change] = (0, import_react2.useState)({ source: "all", gender: "", search: "", allLanguages: false });
+  const [page, setPage] = (0, import_react2.useState)({ items: [] }), [loading, pending] = (0, import_react2.useState)(false), [error, warn] = (0, import_react2.useState)("");
+  const order = (0, import_react2.useRef)(0);
+  const load = async (more) => {
+    const seq = ++order.current;
+    pending(true);
+    warn("");
+    try {
+      const n = more ? page.n + 1 : 1;
+      const r = await request("breezeList", { ...filter, page: n, token: more ? page.token : "" });
+      if (order.current !== seq) return;
+      const all = more ? [...page.items, ...r.items] : r.items;
+      setPage({ ...r, n, items: [...new Map(all.map((v) => [v.id, v])).values()] });
+    } catch (e) {
+      if (order.current === seq) warn(e.message);
+    } finally {
+      if (order.current === seq) pending(false);
+    }
+  };
+  (0, import_react2.useEffect)(() => {
+    if (!cloud) return;
+    setPage({ items: [] });
+    pending(true);
+    const timer = setTimeout(() => load(false), filter.search ? 300 : 0);
+    return () => {
+      clearTimeout(timer);
+      order.current++;
+    };
+  }, [filter, cloud]);
+  const q = filter.search.trim().toLowerCase();
+  const items = cloud ? page.items : data.voices.map((id) => ({ id, name: azureName(id) })).filter((v) => v.name.toLowerCase().includes(q));
+  const update = (p) => change({ ...filter, ...p });
+  return /* @__PURE__ */ import_react2.default.createElement(import_react2.default.Fragment, null, /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-filter" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-search" }, /* @__PURE__ */ import_react2.default.createElement(Icon, { i: "search" }), /* @__PURE__ */ import_react2.default.createElement("input", { "aria-label": "搜索音色", value: filter.search, placeholder: "搜索音色", maxLength: 100, onChange: (e) => update({ search: e.target.value }) })), cloud && /* @__PURE__ */ import_react2.default.createElement(import_react2.default.Fragment, null, /* @__PURE__ */ import_react2.default.createElement(Pick2, { label: "音色来源", items: [["all", "全部"], ["personal", "我的"], ["default", "公共"]], value: filter.source, onChange: (source2) => update({ source: source2 }) }), /* @__PURE__ */ import_react2.default.createElement(Pick2, { label: "声线筛选", value: filter.gender, items: [["", "声线"], ...Object.entries(genders)], onChange: (gender) => update({ gender }) }), /* @__PURE__ */ import_react2.default.createElement("button", { type: "button", "aria-pressed": !filter.allLanguages, onClick: () => update({ allLanguages: !filter.allLanguages }) }, "中文"))), /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-catalog", "aria-label": "音色库", "aria-busy": loading }, items.map((v) => {
+    const sample = cloud ? { provider: "breeze", voice: v.id, ...art(cast) } : { voice: v.id };
+    const selected = cast.provider === (cloud ? "breeze" : "azure") && (cloud ? cast.voice : cast.azure) === v.id;
+    return /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-item", "data-current": selected, key: v.id }, /* @__PURE__ */ import_react2.default.createElement(Listen, { id: "catalog-" + v.id, title: v.name, ...{ audio, sample } }), /* @__PURE__ */ import_react2.default.createElement(
+      "button",
+      {
+        type: "button",
+        "aria-label": "采用 " + v.name,
+        "aria-pressed": selected,
+        disabled: busy,
+        onClick: () => apply2(cloud ? { provider: "breeze", voice: v.id, label: v.name } : { provider: "azure", azure: v.id })
+      },
+      /* @__PURE__ */ import_react2.default.createElement("span", null, /* @__PURE__ */ import_react2.default.createElement("b", null, v.name), cloud && /* @__PURE__ */ import_react2.default.createElement("small", null, [v.personal && "我的", genders[v.gender], ageNames[v.age], ...(v.tags || []).map((t) => toneNames[t]), v.language !== "zh" && v.language].filter(Boolean).join(" · ") || "普通话")),
+      selected && /* @__PURE__ */ import_react2.default.createElement(Icon, { i: "check" })
+    ));
+  }), error ? /* @__PURE__ */ import_react2.default.createElement("div", { role: "alert" }, error, /* @__PURE__ */ import_react2.default.createElement(Btn, { label: "重新读取音色", i: "reload", onClick: () => load(false) })) : loading ? /* @__PURE__ */ import_react2.default.createElement("small", null, "正在读取音色…") : !items.length ? /* @__PURE__ */ import_react2.default.createElement("small", null, "没有匹配的音色，试试其他筛选条件。") : cloud && page.more && /* @__PURE__ */ import_react2.default.createElement(Btn, { i: "down", label: "更多音色", onClick: () => load(true) }, "更多音色")), /* @__PURE__ */ import_react2.default.createElement("small", null, "点播放键试听，点名称采用。试听使用固定例句，合成会消耗服务额度。"));
+}
+function Design({ who, card, apply: apply2, audio, request, busy, done }) {
+  const suggestion = () => suggestVoice(who, card);
+  const [description, describe] = (0, import_react2.useState)(suggestion), [line, script] = (0, import_react2.useState)("等一下，听见窗外的声音了吗？雨停了。走吧，我们去看看。");
+  const [clips, setClips] = (0, import_react2.useState)([]), [selected, select] = (0, import_react2.useState)(""), [name2, rename] = (0, import_react2.useState)("");
+  const [working, wait] = (0, import_react2.useState)(""), [error, warn] = (0, import_react2.useState)(""), [saved, remember] = (0, import_react2.useState)(null);
+  const lock = (0, import_react2.useRef)(false), alive = (0, import_react2.useRef)(true);
+  (0, import_react2.useEffect)(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+  const run = async (key, fn) => {
+    if (lock.current) return;
+    lock.current = true;
+    wait(key);
+    warn("");
+    try {
+      await fn();
+    } catch (e) {
+      warn(e.message);
+    } finally {
+      lock.current = false;
+      wait("");
+    }
+  };
+  const build = () => run("正在设计…", async () => {
+    audio.stop();
+    const result = await request("breezeDesign", { description, line });
+    setClips(result.previews);
+    select("");
+    remember(null);
+  });
+  const save = () => run("正在保存…", async () => {
+    const v = saved || await request("breezeSave", { id: selected, name: name2 });
+    remember(v);
+    if (!alive.current) return;
+    if (await apply2({ provider: "breeze", voice: v.id, label: v.name })) done();
+    else warn("音色已保存至「我的音色」，请在故事空闲时采用。");
+  });
+  const disabled = !!working || busy;
+  const reset2 = () => {
+    setClips([]);
+    select("");
+    remember(null);
+  };
+  return /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-design" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-top" }, /* @__PURE__ */ import_react2.default.createElement("strong", null, "声音描述"), /* @__PURE__ */ import_react2.default.createElement(Btn, { i: "star", disabled, label: "根据角色生成建议", onClick: () => {
+    describe(suggestion());
+    reset2();
+  } }, "角色建议")), /* @__PURE__ */ import_react2.default.createElement("textarea", { "aria-label": "声音描述", maxLength: 500, disabled, value: description, onChange: (e) => {
+    describe(e.target.value);
+    reset2();
+  } }), /* @__PURE__ */ import_react2.default.createElement("label", null, "试读台词", /* @__PURE__ */ import_react2.default.createElement("textarea", { "aria-label": "试读台词", maxLength: 500, disabled, value: line, onChange: (e) => {
+    script(e.target.value);
+    reset2();
+  } })), /* @__PURE__ */ import_react2.default.createElement("small", null, "建议在本机按角色特征生成。只提交上面两段文字，生成最多三个候选，按一份台词计费。离开前请保存喜欢的声音。"), /* @__PURE__ */ import_react2.default.createElement(Btn, { i: "voices", cls: "sl-v-primary", label: "生成候选音色", disabled: disabled || description.trim().length < 3 || line.trim().length < 3, onClick: build }, working || (clips.length ? "重新设计" : "生成候选音色")), !!clips.length && /* @__PURE__ */ import_react2.default.createElement(import_react2.default.Fragment, null, /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-trials" }, clips.map(({ id, audio: clip, duration }, i) => /* @__PURE__ */ import_react2.default.createElement("div", { key: id, "data-current": selected === id }, /* @__PURE__ */ import_react2.default.createElement(Listen, { ...{ audio: { ...audio, audition: (...args) => {
+    if (!saved) select(id);
+    audio.audition(...args);
+  } }, id, clip }, title: "候选 " + (i + 1) }), /* @__PURE__ */ import_react2.default.createElement("button", { type: "button", disabled: disabled || !!saved, "aria-pressed": selected === id, onClick: () => select(id) }, /* @__PURE__ */ import_react2.default.createElement("b", null, "候选 ", i + 1), /* @__PURE__ */ import_react2.default.createElement("small", null, duration ? duration.toFixed(1) + " 秒" : "试听"))))), /* @__PURE__ */ import_react2.default.createElement("input", { maxLength: 80, "aria-label": "音色名称", placeholder: "为音色取名（将同步至 BreezeBlue）", disabled: disabled || !!saved, value: name2, onChange: (e) => rename(e.target.value) }), /* @__PURE__ */ import_react2.default.createElement(Btn, { i: "save", cls: "sl-v-primary", label: "保存并采用", disabled: disabled || !selected || !name2.trim(), onClick: save }, saved ? "采用已保存音色" : "保存并采用"), /* @__PURE__ */ import_react2.default.createElement("small", null, "保存会占用账户的音色槽。选择候选后再保存，其他候选不占位置。")), error && /* @__PURE__ */ import_react2.default.createElement("small", { role: "alert" }, error));
+}
+function Expression({ cast, apply: apply2, audio, busy }) {
+  const [level, strength] = (0, import_react2.useState)(cast.level), [direction, direct] = (0, import_react2.useState)(cast.direction), [mood, choose] = (0, import_react2.useState)("平常");
+  const hint = performanceCue({ type: "dialogue", text: sampleLine, mood }, { level, direction });
+  const sample = { provider: "breeze", voice: cast.voice, mood, level, direction };
+  return /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-design" }, /* @__PURE__ */ import_react2.default.createElement("strong", null, "情绪表现"), /* @__PURE__ */ import_react2.default.createElement(Switches, { label: "情绪强度", value: level, items: levels, onChange: (v) => {
+    audio.stop();
+    strength(v);
+  } }), /* @__PURE__ */ import_react2.default.createElement("label", null, "常用语气", /* @__PURE__ */ import_react2.default.createElement("input", { value: direction, onChange: (e) => direct(e.target.value), maxLength: 140, placeholder: "例如，略带笑意，停顿从容，尾音轻收" })), /* @__PURE__ */ import_react2.default.createElement("small", null, "说明会随朗读发给 BreezeBlue。角色可逐句标注低声、含笑等语气和情绪。关闭后只用常用语气。"), /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-audition" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-top" }, /* @__PURE__ */ import_react2.default.createElement("strong", null, "同一句，换个情绪"), /* @__PURE__ */ import_react2.default.createElement(Listen, { id: "mood-" + mood, sample, audio, title: mood, disabled: !cast.voice })), /* @__PURE__ */ import_react2.default.createElement("p", null, sampleLine), /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-moods" }, moods2.map((v) => /* @__PURE__ */ import_react2.default.createElement("button", { key: v, type: "button", "aria-pressed": v === mood, onClick: () => {
+    audio.stop();
+    choose(v);
+  } }, v))), /* @__PURE__ */ import_react2.default.createElement("small", null, hint || "原声试读，不附加情绪。")), /* @__PURE__ */ import_react2.default.createElement(Btn, { cls: "sl-v-primary", i: "save", label: "应用演绎设置", disabled: busy || !cast.voice, onClick: () => apply2({ provider: "breeze", level, direction }) }, cast.provider !== "breeze" ? "采用 " + cast.label + " 并应用演绎" : cast.level === level && cast.direction === direction.trim() ? "已应用" : "应用演绎设置"), /* @__PURE__ */ import_react2.default.createElement("small", null, "试读情绪只用于对比，不会固定为角色的日常情绪。"));
+}
+function Space({ audio, sample, data, configure, Choice: Choice2, busy }) {
+  return /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-design" }, /* @__PURE__ */ import_react2.default.createElement(Choice2, { label: "跟随剧情空间", value: data.config.spatial, onChange: (yes) => {
+    if (!busy) configure({ spatial: yes });
+  } }), /* @__PURE__ */ import_react2.default.createElement("small", null, "两种声源共用。在新对白有明确位置标注时生效，其余保持原声。耳机更容易听出方位。"), /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-audition" }, /* @__PURE__ */ import_react2.default.createElement("strong", null, "同一句，听听距离"), /* @__PURE__ */ import_react2.default.createElement("p", null, sampleLine), /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-spaces" }, ["原声", ...spaces].map((space) => {
+    const id = "space-" + space, playing = audio.preview === id;
+    return /* @__PURE__ */ import_react2.default.createElement(
+      Btn,
+      {
+        key: space,
+        label: "试听" + space,
+        i: playing ? "stop" : "play",
+        "aria-pressed": playing,
+        onClick: () => audio.audition(id, sample, null, space === "原声" ? void 0 : space)
+      },
+      space
+    );
+  })), /* @__PURE__ */ import_react2.default.createElement("small", null, "使用上面已绑定的声线。空间效果由浏览器处理，切换效果会复用已缓存的试音。")));
+}
+function Desk({ who, cast, caption: caption2, photo, apply: apply2, settings, data, audio, request, Pick: Pick2, busy, configure, Choice: Choice2 }) {
+  const [service, source2] = (0, import_react2.useState)(cast.provider), [tab2, select] = (0, import_react2.useState)("library");
+  const cloud = service === "breeze", ready = cloud ? data.breeze.ready : data.azure;
+  const audition = cast.provider === "breeze" ? { ...art(cast), provider: "breeze", voice: cast.voice } : { voice: cast.azure };
+  const available = cast.provider === "breeze" ? data.breeze.ready && cast.voice : data.azure;
+  const common = { cast, audio, request, apply: apply2, busy };
+  const card = data.cards.find((c) => c.id === who)?.body.split("\n").slice(1).join("\n") || "";
+  const modes = [["library", "list", "音色库"], ...cloud ? [["design", "star", "设计"], ["style", "motion", "演绎"]] : [], ["space", "speaker", "空间"]];
+  return /* @__PURE__ */ import_react2.default.createElement("section", { className: "sl-v-desk sl-group" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-current", "data-playing": !!audio.preview }, /* @__PURE__ */ import_react2.default.createElement(Face, { name: caption2, photo }), /* @__PURE__ */ import_react2.default.createElement("div", null, /* @__PURE__ */ import_react2.default.createElement("strong", null, caption2), /* @__PURE__ */ import_react2.default.createElement("small", null, services[cast.provider], " · ", labelOf(cast))), /* @__PURE__ */ import_react2.default.createElement("svg", { viewBox: "0 0 108 42", "aria-hidden": "true" }, [4, 9, 17, 9, 22, 31, 17, 11, 21, 38, 30, 16, 6, 10, 19, 26, 14, 8, 17, 10, 5].map((v, i) => /* @__PURE__ */ import_react2.default.createElement("path", { key: i, style: { animationDelay: i % 7 * -0.14 + "s" }, d: "M" + (i * 5 + 3) + " " + (21 - v / 2) + "v" + v }))), /* @__PURE__ */ import_react2.default.createElement(Listen, { audio, id: "current-" + who, sample: audition, title: "当前声线 " + caption2, disabled: !available })), /* @__PURE__ */ import_react2.default.createElement(Switches, { label: "浏览声源", items: Object.entries(services), value: service, onChange: (v) => {
+    audio.stop();
+    source2(v);
+    select("library");
+  } }), !ready ? /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-connect" }, /* @__PURE__ */ import_react2.default.createElement(Icon, { i: "voices", size: 28 }), /* @__PURE__ */ import_react2.default.createElement("strong", null, cloud ? "为角色设计声音" : "使用 Azure 声线"), /* @__PURE__ */ import_react2.default.createElement("small", null, cloud ? "连接后可筛选公共音色、生成候选，并跟随对白的情绪试读。" : "输入语音区域和密钥，即可为角色分配 Azure 声线。"), /* @__PURE__ */ import_react2.default.createElement(Btn, { cls: "sl-v-primary", i: "right", label: "连接 " + services[service], onClick: () => settings(service) }, "连接 ", services[service])) : /* @__PURE__ */ import_react2.default.createElement(import_react2.default.Fragment, null, /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-tabs" }, modes.map(([id, i, title2]) => /* @__PURE__ */ import_react2.default.createElement(Btn, { key: id, i, label: title2, "aria-pressed": tab2 === id, onClick: () => {
+    audio.stop();
+    select(id);
+  } }, title2))), service !== cast.provider && tab2 !== "design" && tab2 !== "space" && /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-top" }, /* @__PURE__ */ import_react2.default.createElement("small", null, "当前仍用 ", services[cast.provider], "，采用后切换。"), (!cloud || cast.voice) && /* @__PURE__ */ import_react2.default.createElement(Btn, { i: "check", disabled: busy, label: "采用该声源", onClick: () => apply2({ provider: service }) }, "采用 ", cloud ? cast.label : azureName(cast.azure))), tab2 === "library" && /* @__PURE__ */ import_react2.default.createElement(Library, { key: service, ...common, ...{ cloud, data, Pick: Pick2 } }), cloud && /* @__PURE__ */ import_react2.default.createElement("div", { hidden: tab2 !== "design" }, /* @__PURE__ */ import_react2.default.createElement(Design, { ...common, ...{ who, card }, done: () => select("library") })), cloud && tab2 === "style" && /* @__PURE__ */ import_react2.default.createElement(Expression, { ...common }), tab2 === "space" && (available ? /* @__PURE__ */ import_react2.default.createElement(Space, { sample: audition, ...{ audio, data, configure, Choice: Choice2, busy } }) : /* @__PURE__ */ import_react2.default.createElement("small", null, "请先为角色选择可用声线。")), audio.error && /* @__PURE__ */ import_react2.default.createElement("small", { role: "alert" }, audio.error)));
+}
+function Voice({ data, roster, configure, write, audio, busy, Pick: Pick2, Choice: Choice2, request }) {
+  const [chosen, pick] = (0, import_react2.useState)("@director"), [account, open] = (0, import_react2.useState)(data.speech ? "" : "breeze"), anchor = (0, import_react2.useRef)();
+  const roles = [["@director", "导演"], ["@narrator", "旁白"], ["@player", "玩家"], ...roster];
+  const [who, caption2] = roles.find(([id]) => id === chosen) || roles[0];
+  const cfg = data.config, get = (id) => casting(cfg, id, data.defaults, data.breeze), cast = get(who);
+  const change = (id) => {
+    audio.stop();
+    pick(id);
+  };
+  const settings = (id) => {
+    open(id);
+    if (id) requestAnimationFrame(() => anchor.current?.scrollIntoView({ block: "nearest" }));
+  };
+  const apply2 = (patch) => {
+    const next = { ...cast, ...patch };
+    const { provider, voice, label, level, direction } = next;
+    return configure({
+      casting: { ...cfg.casting, [who]: { provider, voice, label, level, direction } },
+      ...patch.azure ? { voices: { ...cfg.voices, [who]: patch.azure } } : {}
+    });
+  };
+  return /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-sound" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-tools", ref: anchor }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-services" }, /* @__PURE__ */ import_react2.default.createElement("strong", null, "语音服务"), Object.entries(services).map(([id, title2]) => {
+    const active = id === "breeze" ? data.breeze.ready : data.azure;
+    return /* @__PURE__ */ import_react2.default.createElement(
+      "button",
+      {
+        key: id,
+        type: "button",
+        "aria-expanded": id === account,
+        "aria-label": title2 + " 设置",
+        "data-ready": active,
+        onClick: () => settings(account === id ? "" : id)
+      },
+      /* @__PURE__ */ import_react2.default.createElement("i", null),
+      title2,
+      /* @__PURE__ */ import_react2.default.createElement(Icon, { i: account === id ? "up" : "down", size: 15 })
+    );
+  })), account && /* @__PURE__ */ import_react2.default.createElement(Account, { key: account, service: account, ...{ data, write, busy, request, Choice: Choice2 }, close: () => settings("") })), /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-body" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-side" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-auto sl-group", "data-playing": audio.playing }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-top" }, /* @__PURE__ */ import_react2.default.createElement("strong", { className: "sl-inline" }, /* @__PURE__ */ import_react2.default.createElement(Icon, { i: "speaker" }), "自动朗读"), audio.playing && /* @__PURE__ */ import_react2.default.createElement(Btn, { i: "stop", label: "停止本次朗读", onClick: audio.stop })), data.speech ? /* @__PURE__ */ import_react2.default.createElement(Switches, { label: "自动朗读", value: audio.mode, onChange: audio.change, items: [["off", "关闭"], ["dialogue", "仅对白"], ["reply", "含旁白"]] }) : /* @__PURE__ */ import_react2.default.createElement("small", null, "先连接一个语音服务。"), audio.mode !== "off" && data.speech && /* @__PURE__ */ import_react2.default.createElement("small", null, "只读本页的新回复，跳过内心和玩家输入。"), !audio.preview && audio.error && /* @__PURE__ */ import_react2.default.createElement("small", { role: "alert" }, audio.error)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-mobile" }, /* @__PURE__ */ import_react2.default.createElement(Pick2, { label: "发声角色", items: roles, value: who, onChange: change })), /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-group sl-v-roster" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-top" }, /* @__PURE__ */ import_react2.default.createElement("strong", null, "角色配音"), /* @__PURE__ */ import_react2.default.createElement("small", null, roles.length, " 位")), /* @__PURE__ */ import_react2.default.createElement("div", null, roles.map(([id, name2]) => {
+    const v = get(id);
+    return /* @__PURE__ */ import_react2.default.createElement("button", { key: id, type: "button", "aria-pressed": id === who, onClick: () => change(id) }, /* @__PURE__ */ import_react2.default.createElement(Face, { name: name2, photo: data.faces?.[id] }), /* @__PURE__ */ import_react2.default.createElement("span", null, /* @__PURE__ */ import_react2.default.createElement("b", null, name2), /* @__PURE__ */ import_react2.default.createElement("small", null, services[v.provider], " · ", labelOf(v))), who === id && /* @__PURE__ */ import_react2.default.createElement(Icon, { i: "voices" }));
+  })))), /* @__PURE__ */ import_react2.default.createElement(Desk, { key: who + ":" + data.breeze.ready, photo: data.faces?.[who], ...{ who, cast, caption: caption2, apply: apply2, settings, data, audio, request, Pick: Pick2, busy, configure, Choice: Choice2 } })));
+}
+
 // ui/global.jsx
-var import_react4 = __toESM(require("react"), 1);
+var import_react5 = __toESM(require("react"), 1);
 
 // ui/illustration.jsx
-var import_react2 = __toESM(require("react"), 1);
+var import_react3 = __toESM(require("react"), 1);
 function Evening() {
-  return /* @__PURE__ */ import_react2.default.createElement("svg", { className: "sl-evening", viewBox: "0 0 620 130", preserveAspectRatio: "xMaxYMid slice", "aria-hidden": "true" }, /* @__PURE__ */ import_react2.default.createElement("g", { fill: "#ffe8ba" }, [[68, 24], [240, 69], [300, 13], [366, 38], [274, 31], [417, 15], [455, 38], [326, 44], [540, 23], [602, 41], [387, 60], [183, 48], [482, 15], [129, 68], [351, 18]].map(([x, y], i) => /* @__PURE__ */ import_react2.default.createElement("circle", { key: i, cx: x, cy: y, r: i % 3 === 0 ? 1.2 : 0.7 })), /* @__PURE__ */ import_react2.default.createElement("path", { d: "m221 20 1.1 4.9 4.9 1.1-4.9 1.1L221 32l-1.1-4.9L215 26l4.9-1.1Zm165 3 1 3 3 1-3 1-1 3-1-3-3-1 3-1Z" }), [76, 60, 49, 41].map((r) => /* @__PURE__ */ import_react2.default.createElement("circle", { key: r, cx: "467", cy: "64", r, opacity: ".055" })), /* @__PURE__ */ import_react2.default.createElement("circle", { cx: "467", cy: "64", r: "34", fill: "#ffebbf" }), /* @__PURE__ */ import_react2.default.createElement("path", { d: "M420 46h33m-44 5h30m36 11h58m-23 3h48", stroke: "#fff6dc", strokeWidth: "1.4", strokeLinecap: "round", opacity: ".62" })), /* @__PURE__ */ import_react2.default.createElement("path", { d: "M90 108Q213 68 258 83Q291 86 328 66T391 65L424 77Q461 86 514 51T590 51L620 42V130H90", fill: "var(--mountain)", opacity: ".6" }), /* @__PURE__ */ import_react2.default.createElement("path", { d: "M150 116Q217 107 283 76T404 84T502 79Q552 54 620 62V130H150", fill: "var(--ridge)", opacity: ".69" }), /* @__PURE__ */ import_react2.default.createElement("path", { d: "M247 92h373v38H247Z", fill: "var(--water)" }), /* @__PURE__ */ import_react2.default.createElement("path", { d: "M445 96h43m-58 3h39m-10 4h27m-41 4h46m-56 5h19m8 3h21m-51 5h38m-70 1h18m72-23h17m-111 6h30m40 21h22", stroke: "#ffdfa4", opacity: ".48", strokeLinecap: "round", strokeWidth: "1.3" }), /* @__PURE__ */ import_react2.default.createElement("g", { fill: "var(--near)" }, /* @__PURE__ */ import_react2.default.createElement("path", { d: "M0 73Q32 58 100 69T211 69Q285 44 319 76T412 96L368 103L325 104L344 110Q298 114 321 118L360 130H0Z" }), /* @__PURE__ */ import_react2.default.createElement("path", { d: "M490 96Q533 82 548 74L565 69L620 43V130H485L542 117L517 115L559 102Z" }), [277, 302, 307, 312, 327, 340, 349, 382, 527, 537, 548, 553, 565, 575, 589, 608].map((x, i) => /* @__PURE__ */ import_react2.default.createElement("path", { key: x, transform: "translate(" + x + " " + (x > 500 ? 85 - (x - 537) * 0.26 : 91 - (340 - x) * 0.24) + ") scale(" + (0.26 + i % 4 * 0.15) + ")", d: "M0-49l-7 19h4l-9 14h6l-10 14h14v8h4v-8h13L6-16h5L3-30h4Z" })), /* @__PURE__ */ import_react2.default.createElement("path", { d: "m354 91 1-9h-6q9-4 14-11 5 7 14 11h-6l1 9Zm-5-17q11-4 14-11 4 7 14 11h-8v4h-12v-4Z" }), /* @__PURE__ */ import_react2.default.createElement("path", { d: "M360 83h6v7h-6zm1-9h4v3h-4Z", fill: "#ffce86" }), /* @__PURE__ */ import_react2.default.createElement("path", { d: "M406 112q13 3 27-1l-5 4h-18Zm10-1q2-9 5 0Z" }), /* @__PURE__ */ import_react2.default.createElement("circle", { cx: "418", cy: "105", r: "1.6" }), /* @__PURE__ */ import_react2.default.createElement("path", { d: "m419 109 9 8M382 45q4-1 6 3 2-4 6-5m6-10q4-1 6 3 1-4 6-5m-52 18q3-1 4 2 2-3 5-3", fill: "none", stroke: "var(--near)", strokeWidth: "1.3", strokeLinecap: "round" })));
+  return /* @__PURE__ */ import_react3.default.createElement("svg", { className: "sl-evening", viewBox: "0 0 620 130", preserveAspectRatio: "xMaxYMid slice", "aria-hidden": "true" }, /* @__PURE__ */ import_react3.default.createElement("g", { fill: "#ffe8ba" }, [[68, 24], [240, 69], [300, 13], [366, 38], [274, 31], [417, 15], [455, 38], [326, 44], [540, 23], [602, 41], [387, 60], [183, 48], [482, 15], [129, 68], [351, 18]].map(([x, y], i) => /* @__PURE__ */ import_react3.default.createElement("circle", { key: i, cx: x, cy: y, r: i % 3 === 0 ? 1.2 : 0.7 })), /* @__PURE__ */ import_react3.default.createElement("path", { d: "m221 20 1.1 4.9 4.9 1.1-4.9 1.1L221 32l-1.1-4.9L215 26l4.9-1.1Zm165 3 1 3 3 1-3 1-1 3-1-3-3-1 3-1Z" }), [76, 60, 49, 41].map((r) => /* @__PURE__ */ import_react3.default.createElement("circle", { key: r, cx: "467", cy: "64", r, opacity: ".055" })), /* @__PURE__ */ import_react3.default.createElement("circle", { cx: "467", cy: "64", r: "34", fill: "#ffebbf" }), /* @__PURE__ */ import_react3.default.createElement("path", { d: "M420 46h33m-44 5h30m36 11h58m-23 3h48", stroke: "#fff6dc", strokeWidth: "1.4", strokeLinecap: "round", opacity: ".62" })), /* @__PURE__ */ import_react3.default.createElement("path", { d: "M90 108Q213 68 258 83Q291 86 328 66T391 65L424 77Q461 86 514 51T590 51L620 42V130H90", fill: "var(--mountain)", opacity: ".6" }), /* @__PURE__ */ import_react3.default.createElement("path", { d: "M150 116Q217 107 283 76T404 84T502 79Q552 54 620 62V130H150", fill: "var(--ridge)", opacity: ".69" }), /* @__PURE__ */ import_react3.default.createElement("path", { d: "M247 92h373v38H247Z", fill: "var(--water)" }), /* @__PURE__ */ import_react3.default.createElement("path", { d: "M445 96h43m-58 3h39m-10 4h27m-41 4h46m-56 5h19m8 3h21m-51 5h38m-70 1h18m72-23h17m-111 6h30m40 21h22", stroke: "#ffdfa4", opacity: ".48", strokeLinecap: "round", strokeWidth: "1.3" }), /* @__PURE__ */ import_react3.default.createElement("g", { fill: "var(--near)" }, /* @__PURE__ */ import_react3.default.createElement("path", { d: "M0 73Q32 58 100 69T211 69Q285 44 319 76T412 96L368 103L325 104L344 110Q298 114 321 118L360 130H0Z" }), /* @__PURE__ */ import_react3.default.createElement("path", { d: "M490 96Q533 82 548 74L565 69L620 43V130H485L542 117L517 115L559 102Z" }), [277, 302, 307, 312, 327, 340, 349, 382, 527, 537, 548, 553, 565, 575, 589, 608].map((x, i) => /* @__PURE__ */ import_react3.default.createElement("path", { key: x, transform: "translate(" + x + " " + (x > 500 ? 85 - (x - 537) * 0.26 : 91 - (340 - x) * 0.24) + ") scale(" + (0.26 + i % 4 * 0.15) + ")", d: "M0-49l-7 19h4l-9 14h6l-10 14h14v8h4v-8h13L6-16h5L3-30h4Z" })), /* @__PURE__ */ import_react3.default.createElement("path", { d: "m354 91 1-9h-6q9-4 14-11 5 7 14 11h-6l1 9Zm-5-17q11-4 14-11 4 7 14 11h-8v4h-12v-4Z" }), /* @__PURE__ */ import_react3.default.createElement("path", { d: "M360 83h6v7h-6zm1-9h4v3h-4Z", fill: "#ffce86" }), /* @__PURE__ */ import_react3.default.createElement("path", { d: "M406 112q13 3 27-1l-5 4h-18Zm10-1q2-9 5 0Z" }), /* @__PURE__ */ import_react3.default.createElement("circle", { cx: "418", cy: "105", r: "1.6" }), /* @__PURE__ */ import_react3.default.createElement("path", { d: "m419 109 9 8M382 45q4-1 6 3 2-4 6-5m6-10q4-1 6 3 1-4 6-5m-52 18q3-1 4 2 2-3 5-3", fill: "none", stroke: "var(--near)", strokeWidth: "1.3", strokeLinecap: "round" })));
 }
 var motifs = [
   "M3 27Q8 25 9 14M6 24Q1 23 1 18Q5 18 6 24M8 21Q13 17 12 14Q8 16 8 21M7 29Q12 24 16 27Q13 30 7 29",
@@ -222,18 +586,18 @@ var motifs = [
 ];
 function Seal({ name: name2 = "", large = false }) {
   const letters = Array.from(name2 || "？"), code = letters.reduce((v, x) => (v * 31 ^ x.codePointAt(0)) >>> 0, 19);
-  return /* @__PURE__ */ import_react2.default.createElement("span", { className: "sl-seal" + (large ? " is-large" : ""), "data-glaze": code % 7, "aria-hidden": "true" }, /* @__PURE__ */ import_react2.default.createElement("svg", { viewBox: "0 0 32 32" }, /* @__PURE__ */ import_react2.default.createElement("circle", { cx: "16", cy: "16", r: "14.6", fill: "none", stroke: "currentColor", strokeWidth: ".45" }), /* @__PURE__ */ import_react2.default.createElement("path", { d: motifs[code % 3], fill: "currentColor", strokeWidth: ".4", stroke: "currentColor" }), /* @__PURE__ */ import_react2.default.createElement("path", { d: "m24 5 .8 2.2 2.2.8-2.2.8L24 11l-.8-2.2L21 8l2.2-.8Z", fill: "currentColor" })), /* @__PURE__ */ import_react2.default.createElement("span", null, letters.at(-1)));
+  return /* @__PURE__ */ import_react3.default.createElement("span", { className: "sl-seal" + (large ? " is-large" : ""), "data-glaze": code % 7, "aria-hidden": "true" }, /* @__PURE__ */ import_react3.default.createElement("svg", { viewBox: "0 0 32 32" }, /* @__PURE__ */ import_react3.default.createElement("circle", { cx: "16", cy: "16", r: "14.6", fill: "none", stroke: "currentColor", strokeWidth: ".45" }), /* @__PURE__ */ import_react3.default.createElement("path", { d: motifs[code % 3], fill: "currentColor", strokeWidth: ".4", stroke: "currentColor" }), /* @__PURE__ */ import_react3.default.createElement("path", { d: "m24 5 .8 2.2 2.2.8-2.2.8L24 11l-.8-2.2L21 8l2.2-.8Z", fill: "currentColor" })), /* @__PURE__ */ import_react3.default.createElement("span", null, letters.at(-1)));
 }
 
 // ui/atlas.jsx
-var import_react3 = __toESM(require("react"), 1);
+var import_react4 = __toESM(require("react"), 1);
 var category = (label) => /父|母|爸|妈|爹|兄|姊|哥|姐|弟|妹|女儿|儿子|侄|姨|叔|舅|婶|孙|爷|奶|妻|夫|亲属|长辈|表亲/.test(label) ? "kin" : /同事|助理|负责人|家政|服务员|仆|雇|上司|下属|工作|员工|领导|学生|老师|同学|客户|同僚/.test(label) ? "work" : "other";
 var kinds = { kin: "家人", work: "工作与学业", other: "其他往来" };
 var unique = (a) => [...new Set(a)];
 function Address({ item: e, byId, read, rev }) {
-  const [history, set] = (0, import_react3.useState)(null);
-  const token = (0, import_react3.useRef)(0);
-  (0, import_react3.useEffect)(() => {
+  const [history, set] = (0, import_react4.useState)(null);
+  const token = (0, import_react4.useRef)(0);
+  (0, import_react4.useEffect)(() => {
     token.current++;
     set(null);
   }, [rev]);
@@ -246,10 +610,10 @@ function Address({ item: e, byId, read, rev }) {
     const res = await read("addressLog", { actor: e.owner, target: e.target, use: e.use, scene: e.scene });
     if (token.current === current) set(res?.rows);
   }
-  return /* @__PURE__ */ import_react3.default.createElement("div", { className: "sl-rule" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react3.default.createElement("strong", null, byId(e.owner)), /* @__PURE__ */ import_react3.default.createElement(Icon, { i: "arrow", size: 15 }), /* @__PURE__ */ import_react3.default.createElement("strong", null, byId(e.target)), /* @__PURE__ */ import_react3.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react3.default.createElement(Btn, { i: "rewind", label: "称呼沿革", "aria-expanded": !!history, onClick: toggle })), /* @__PURE__ */ import_react3.default.createElement("small", null, e.scene, " · ", e.use === "direct" ? "当面" : "转述"), e.forms.map((f) => /* @__PURE__ */ import_react3.default.createElement("div", { key: f.name, className: "sl-facet" }, /* @__PURE__ */ import_react3.default.createElement("b", null, f.name), /* @__PURE__ */ import_react3.default.createElement("small", null, f.when))), !history && e.reason && /* @__PURE__ */ import_react3.default.createElement("p", { className: "sl-basis" }, e.reason), history && /* @__PURE__ */ import_react3.default.createElement("div", { className: "sl-log" }, history.map((r) => /* @__PURE__ */ import_react3.default.createElement("article", { key: r.key }, /* @__PURE__ */ import_react3.default.createElement("small", null, r.n ? "第 " + r.n + " 条记录" : "开局"), /* @__PURE__ */ import_react3.default.createElement("strong", null, r.forms.map((f) => f.name).join(" / ")), r.reason && /* @__PURE__ */ import_react3.default.createElement("p", null, r.reason)))));
+  return /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-rule" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react4.default.createElement("strong", null, byId(e.owner)), /* @__PURE__ */ import_react4.default.createElement(Icon, { i: "arrow", size: 15 }), /* @__PURE__ */ import_react4.default.createElement("strong", null, byId(e.target)), /* @__PURE__ */ import_react4.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react4.default.createElement(Btn, { i: "rewind", label: "称呼沿革", "aria-expanded": !!history, onClick: toggle })), /* @__PURE__ */ import_react4.default.createElement("small", null, e.scene, " · ", e.use === "direct" ? "当面" : "转述"), e.forms.map((f) => /* @__PURE__ */ import_react4.default.createElement("div", { key: f.name, className: "sl-facet" }, /* @__PURE__ */ import_react4.default.createElement("b", null, f.name), /* @__PURE__ */ import_react4.default.createElement("small", null, f.when))), !history && e.reason && /* @__PURE__ */ import_react4.default.createElement("p", { className: "sl-basis" }, e.reason), history && /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-log" }, history.map((r) => /* @__PURE__ */ import_react4.default.createElement("article", { key: r.key }, /* @__PURE__ */ import_react4.default.createElement("small", null, r.n ? "第 " + r.n + " 条记录" : "开局"), /* @__PURE__ */ import_react4.default.createElement("strong", null, r.forms.map((f) => f.name).join(" / ")), r.reason && /* @__PURE__ */ import_react4.default.createElement("p", null, r.reason)))));
 }
 function Network({ actor, data, read, pick, addAddress, initialPeer }) {
-  const [selected, select] = (0, import_react3.useState)(initialPeer || ""), [page, go] = (0, import_react3.useState)(null), [list, setList] = (0, import_react3.useState)(false);
+  const [selected, select] = (0, import_react4.useState)(initialPeer || ""), [page, go] = (0, import_react4.useState)(null), [list, setList] = (0, import_react4.useState)(false);
   const byId = (id) => data.actors.find((a) => a.id === id)?.name || "未知";
   const links = data.fields.filter((e) => e.kind === "relationship" || e.kind === "address").map((e) => {
     const d = e.kind === "address" ? JSON.parse(e.body) : {};
@@ -263,7 +627,7 @@ function Network({ actor, data, read, pick, addAddress, initialPeer }) {
     const label = forward || (!reverse ? "仅有称呼" : "我是" + reverse);
     return { id, forward, reverse, rules, label, type };
   }).sort((a, b) => Number(!!b.rules.length) - Number(!!a.rules.length));
-  if (!peers.length) return /* @__PURE__ */ import_react3.default.createElement("div", { className: "sl-empty" }, /* @__PURE__ */ import_react3.default.createElement(Icon, { i: "network", size: 29 }), "还没有与", byId(actor), "相关的关系或称呼", /* @__PURE__ */ import_react3.default.createElement("small", null, "点右上角加号补充，也可以随剧情建立。"));
+  if (!peers.length) return /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-empty" }, /* @__PURE__ */ import_react4.default.createElement(Icon, { i: "network", size: 29 }), "还没有与", byId(actor), "相关的关系或称呼", /* @__PURE__ */ import_react4.default.createElement("small", null, "点右上角加号补充，也可以随剧情建立。"));
   const last = Math.floor((peers.length - 1) / 8), group = Math.min(last, page ?? Math.max(0, Math.floor(peers.findIndex((e) => e.id === initialPeer) / 8)));
   const items = peers.slice(group * 8, group * 8 + 8);
   const current = items.find((e) => e.id === selected) || items[0];
@@ -274,19 +638,19 @@ function Network({ actor, data, read, pick, addAddress, initialPeer }) {
   });
   const cx = items.length === 1 ? 24 : 50;
   const choose = (id) => select(id);
-  return /* @__PURE__ */ import_react3.default.createElement("div", { className: "sl-network" }, /* @__PURE__ */ import_react3.default.createElement("section", { className: "sl-graph" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "sl-row sl-graph-title" }, /* @__PURE__ */ import_react3.default.createElement("strong", null, "人物关系"), /* @__PURE__ */ import_react3.default.createElement("small", null, peers.length, " 人"), /* @__PURE__ */ import_react3.default.createElement("span", { className: "sl-space" }), last > 0 && /* @__PURE__ */ import_react3.default.createElement(import_react3.default.Fragment, null, /* @__PURE__ */ import_react3.default.createElement(Btn, { i: "left", label: "上一组", onClick: () => go(group - 1), disabled: !group }), /* @__PURE__ */ import_react3.default.createElement("small", null, group + 1, " / ", last + 1), /* @__PURE__ */ import_react3.default.createElement(Btn, { i: "right", label: "下一组", onClick: () => go(group + 1), disabled: group >= last })), /* @__PURE__ */ import_react3.default.createElement(Btn, { i: list ? "network" : "list", label: list ? "显示关系图" : "显示关系列表", onClick: () => setList(!list) })), list ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "sl-peers" }, items.map((e) => /* @__PURE__ */ import_react3.default.createElement("button", { key: e.id, "aria-pressed": current.id === e.id, onClick: () => choose(e.id) }, /* @__PURE__ */ import_react3.default.createElement(Seal, { name: byId(e.id) }), /* @__PURE__ */ import_react3.default.createElement("strong", null, byId(e.id)), /* @__PURE__ */ import_react3.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react3.default.createElement("small", null, e.label), /* @__PURE__ */ import_react3.default.createElement(Icon, { i: "right", size: 15 })))) : /* @__PURE__ */ import_react3.default.createElement("div", { className: "sl-map", "data-size": items.length }, /* @__PURE__ */ import_react3.default.createElement("svg", { className: "sl-lines", viewBox: "0 0 100 100", preserveAspectRatio: "none", "aria-hidden": "true" }, points.map(({ id, x, y, type }) => /* @__PURE__ */ import_react3.default.createElement("g", { key: id, "data-kind": type, "data-chosen": current.id === id }, /* @__PURE__ */ import_react3.default.createElement("path", { d: "M" + cx + " 50 Q" + ((cx + x) / 2 + (50 - y) * 0.21) + " " + ((50 + y) / 2 + (x - cx) * 0.21) + " " + x + " " + y, fill: "none", vectorEffect: "non-scaling-stroke" })))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "sl-center", style: { left: cx + "%" } }, /* @__PURE__ */ import_react3.default.createElement("span", null, byId(actor))), points.map(({ id, x, y, label, type }) => /* @__PURE__ */ import_react3.default.createElement("button", { key: id, className: "sl-node", style: { left: x + "%", top: y + "%" }, title: byId(id) + " · " + label, "aria-pressed": current.id === id, "data-kind": type, onClick: () => choose(id) }, /* @__PURE__ */ import_react3.default.createElement(Seal, { name: byId(id) }), /* @__PURE__ */ import_react3.default.createElement("strong", null, byId(id)), /* @__PURE__ */ import_react3.default.createElement("small", null, label)))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "sl-legend" }, unique(items.map((e) => e.type)).map((t) => /* @__PURE__ */ import_react3.default.createElement("small", { key: t, "data-kind": t }, /* @__PURE__ */ import_react3.default.createElement("i", null), kinds[t])))), /* @__PURE__ */ import_react3.default.createElement("section", { className: "sl-pair", key: current.id }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react3.default.createElement("strong", null, "关系与称呼"), /* @__PURE__ */ import_react3.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react3.default.createElement(Btn, { label: "补充对" + byId(current.id) + "的称呼", i: "write", onClick: () => addAddress(current.id) }), /* @__PURE__ */ import_react3.default.createElement(Btn, { label: "切换到" + byId(current.id) + "的视角", i: "flip", onClick: () => pick(current.id) })), /* @__PURE__ */ import_react3.default.createElement("div", { className: "sl-edge" }, /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement(Seal, { name: byId(actor) }), /* @__PURE__ */ import_react3.default.createElement("strong", null, byId(actor))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "sl-arcs" }, !current.forward && !current.reverse ? /* @__PURE__ */ import_react3.default.createElement("small", null, "关系待定") : [current.forward, current.reverse].map((label, i) => /* @__PURE__ */ import_react3.default.createElement("div", { key: i, title: label || "还没有关系设定" }, label || "未设定", /* @__PURE__ */ import_react3.default.createElement("i", null)))), /* @__PURE__ */ import_react3.default.createElement("button", { title: "查看" + byId(current.id) + "的关系", onClick: () => pick(current.id) }, /* @__PURE__ */ import_react3.default.createElement(Seal, { name: byId(current.id) }), /* @__PURE__ */ import_react3.default.createElement("strong", null, byId(current.id)))), current.rules.map((e) => /* @__PURE__ */ import_react3.default.createElement(Address, { key: e.key, ...{ item: e, byId, read, rev: data.rev } })), !current.rules.length && /* @__PURE__ */ import_react3.default.createElement("small", { className: "sl-no-terms" }, "还没有记录这两人的称呼。")));
+  return /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-network" }, /* @__PURE__ */ import_react4.default.createElement("section", { className: "sl-graph" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-row sl-graph-title" }, /* @__PURE__ */ import_react4.default.createElement("strong", null, "人物关系"), /* @__PURE__ */ import_react4.default.createElement("small", null, peers.length, " 人"), /* @__PURE__ */ import_react4.default.createElement("span", { className: "sl-space" }), last > 0 && /* @__PURE__ */ import_react4.default.createElement(import_react4.default.Fragment, null, /* @__PURE__ */ import_react4.default.createElement(Btn, { i: "left", label: "上一组", onClick: () => go(group - 1), disabled: !group }), /* @__PURE__ */ import_react4.default.createElement("small", null, group + 1, " / ", last + 1), /* @__PURE__ */ import_react4.default.createElement(Btn, { i: "right", label: "下一组", onClick: () => go(group + 1), disabled: group >= last })), /* @__PURE__ */ import_react4.default.createElement(Btn, { i: list ? "network" : "list", label: list ? "显示关系图" : "显示关系列表", onClick: () => setList(!list) })), list ? /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-peers" }, items.map((e) => /* @__PURE__ */ import_react4.default.createElement("button", { key: e.id, "aria-pressed": current.id === e.id, onClick: () => choose(e.id) }, /* @__PURE__ */ import_react4.default.createElement(Seal, { name: byId(e.id) }), /* @__PURE__ */ import_react4.default.createElement("strong", null, byId(e.id)), /* @__PURE__ */ import_react4.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react4.default.createElement("small", null, e.label), /* @__PURE__ */ import_react4.default.createElement(Icon, { i: "right", size: 15 })))) : /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-map", "data-size": items.length }, /* @__PURE__ */ import_react4.default.createElement("svg", { className: "sl-lines", viewBox: "0 0 100 100", preserveAspectRatio: "none", "aria-hidden": "true" }, points.map(({ id, x, y, type }) => /* @__PURE__ */ import_react4.default.createElement("g", { key: id, "data-kind": type, "data-chosen": current.id === id }, /* @__PURE__ */ import_react4.default.createElement("path", { d: "M" + cx + " 50 Q" + ((cx + x) / 2 + (50 - y) * 0.21) + " " + ((50 + y) / 2 + (x - cx) * 0.21) + " " + x + " " + y, fill: "none", vectorEffect: "non-scaling-stroke" })))), /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-center", style: { left: cx + "%" } }, /* @__PURE__ */ import_react4.default.createElement("span", null, byId(actor))), points.map(({ id, x, y, label, type }) => /* @__PURE__ */ import_react4.default.createElement("button", { key: id, className: "sl-node", style: { left: x + "%", top: y + "%" }, title: byId(id) + " · " + label, "aria-pressed": current.id === id, "data-kind": type, onClick: () => choose(id) }, /* @__PURE__ */ import_react4.default.createElement(Seal, { name: byId(id) }), /* @__PURE__ */ import_react4.default.createElement("strong", null, byId(id)), /* @__PURE__ */ import_react4.default.createElement("small", null, label)))), /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-legend" }, unique(items.map((e) => e.type)).map((t) => /* @__PURE__ */ import_react4.default.createElement("small", { key: t, "data-kind": t }, /* @__PURE__ */ import_react4.default.createElement("i", null), kinds[t])))), /* @__PURE__ */ import_react4.default.createElement("section", { className: "sl-pair", key: current.id }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react4.default.createElement("strong", null, "关系与称呼"), /* @__PURE__ */ import_react4.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react4.default.createElement(Btn, { label: "补充对" + byId(current.id) + "的称呼", i: "write", onClick: () => addAddress(current.id) }), /* @__PURE__ */ import_react4.default.createElement(Btn, { label: "切换到" + byId(current.id) + "的视角", i: "flip", onClick: () => pick(current.id) })), /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-edge" }, /* @__PURE__ */ import_react4.default.createElement("div", null, /* @__PURE__ */ import_react4.default.createElement(Seal, { name: byId(actor) }), /* @__PURE__ */ import_react4.default.createElement("strong", null, byId(actor))), /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-arcs" }, !current.forward && !current.reverse ? /* @__PURE__ */ import_react4.default.createElement("small", null, "关系待定") : [current.forward, current.reverse].map((label, i) => /* @__PURE__ */ import_react4.default.createElement("div", { key: i, title: label || "还没有关系设定" }, label || "未设定", /* @__PURE__ */ import_react4.default.createElement("i", null)))), /* @__PURE__ */ import_react4.default.createElement("button", { title: "查看" + byId(current.id) + "的关系", onClick: () => pick(current.id) }, /* @__PURE__ */ import_react4.default.createElement(Seal, { name: byId(current.id) }), /* @__PURE__ */ import_react4.default.createElement("strong", null, byId(current.id)))), current.rules.map((e) => /* @__PURE__ */ import_react4.default.createElement(Address, { key: e.key, ...{ item: e, byId, read, rev: data.rev } })), !current.rules.length && /* @__PURE__ */ import_react4.default.createElement("small", { className: "sl-no-terms" }, "还没有记录这两人的称呼。")));
 }
 var marks = { speech: "reply", action: "motion", observation: "scene", thought: "thought", relationship: "network", world: "book", profile: "person", promise: "star" };
 function Highlight({ body, query }) {
   const q = query.trim();
   if (!q || !body.includes(q)) return body;
-  return body.split(q).map((s, i) => /* @__PURE__ */ import_react3.default.createElement(import_react3.default.Fragment, { key: i }, i > 0 && /* @__PURE__ */ import_react3.default.createElement("mark", null, q), s));
+  return body.split(q).map((s, i) => /* @__PURE__ */ import_react4.default.createElement(import_react4.default.Fragment, { key: i }, i > 0 && /* @__PURE__ */ import_react4.default.createElement("mark", null, q), s));
 }
 function Memory({ data, read, write, actor, initial = "" }) {
-  const [query, setQuery] = (0, import_react3.useState)(initial), [page, go] = (0, import_react3.useState)(0), [hits, show] = (0, import_react3.useState)(), [edit, change] = (0, import_react3.useState)();
-  const [dense, toggle] = (0, import_react3.useState)(false);
-  const anchor = (0, import_react3.useRef)();
-  (0, import_react3.useEffect)(() => {
+  const [query, setQuery] = (0, import_react4.useState)(initial), [page, go] = (0, import_react4.useState)(0), [hits, show] = (0, import_react4.useState)(), [edit, change] = (0, import_react4.useState)();
+  const [dense, toggle] = (0, import_react4.useState)(false);
+  const anchor = (0, import_react4.useRef)();
+  (0, import_react4.useEffect)(() => {
     let stale = false;
     const t = setTimeout(() => {
       read("search", { actor, query, offset: page * 20 }).then((v) => {
@@ -321,13 +685,13 @@ function Memory({ data, read, write, actor, initial = "" }) {
     groups.get(row.n).push(row);
   }
   const topics = [...counts].filter(([word, n]) => n > 1 && !/^(轻轻|我在|一个|大家|旁边|前面|就把|就在|那边|这里|刚才|一下|这次|看着|看向|说的|有点|知道|起来|这样|抬手|我们|自己)$/.test(word)).sort((a, b) => b[1] - a[1]).slice(0, 6);
-  return /* @__PURE__ */ import_react3.default.createElement("div", { className: "sl-memories" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "sl-index", ref: anchor }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "sl-search" }, /* @__PURE__ */ import_react3.default.createElement(Icon, { i: "search" }), /* @__PURE__ */ import_react3.default.createElement("input", { "aria-label": "检索记忆", placeholder: "搜索记忆、关键词、标签", maxLength: 500, value: query, onChange: (e) => filter(e.target.value) }), query && /* @__PURE__ */ import_react3.default.createElement(Btn, { label: "清空搜索", i: "close", onClick: () => filter("") })), !!topics.length && /* @__PURE__ */ import_react3.default.createElement("div", { className: "sl-topics" }, /* @__PURE__ */ import_react3.default.createElement("strong", null, /* @__PURE__ */ import_react3.default.createElement(Icon, { i: "threads", size: 16 }), "本页线索"), /* @__PURE__ */ import_react3.default.createElement("div", { className: "sl-chips" }, topics.map(([w, n]) => /* @__PURE__ */ import_react3.default.createElement("button", { key: w, "aria-pressed": query === w, onClick: () => filter(query === w ? "" : w) }, w, /* @__PURE__ */ import_react3.default.createElement("span", null, n)))))), /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("div", { className: "sl-row sl-section" }, /* @__PURE__ */ import_react3.default.createElement("strong", null, "记忆脉络"), /* @__PURE__ */ import_react3.default.createElement("small", null, query ? "检索结果" : "最近记录"), /* @__PURE__ */ import_react3.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react3.default.createElement(Btn, { i: dense ? "text" : "list", label: dense ? "展开详情" : "精简显示", "aria-pressed": dense, onClick: () => toggle(!dense) })), /* @__PURE__ */ import_react3.default.createElement("div", { className: "sl-timeline" }, [...groups].map(([n, group]) => /* @__PURE__ */ import_react3.default.createElement("article", { key: n }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "sl-row sl-moment" }, /* @__PURE__ */ import_react3.default.createElement("strong", null, n ? "# " + n : "开局"), /* @__PURE__ */ import_react3.default.createElement("span", null, unique(group.map((r) => r.speaker).filter(Boolean)).join("、") || "记忆记录"), /* @__PURE__ */ import_react3.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react3.default.createElement("small", null, group.length, " 条")), [...group].reverse().map((r) => /* @__PURE__ */ import_react3.default.createElement("div", { key: r.key, className: "sl-fragment" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react3.default.createElement(Icon, { i: marks[r.kind] || "text", size: 15 }), /* @__PURE__ */ import_react3.default.createElement("small", null, r.tags.join(" · "), r.edited ? " · 已编辑" : ""), /* @__PURE__ */ import_react3.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react3.default.createElement(Btn, { i: "edit", label: "编辑记忆", onClick: () => change(r.key) }), /* @__PURE__ */ import_react3.default.createElement(Btn, { i: "trash", label: "删除记忆", onClick: () => write("deleteMemory", { actor, key: r.key }) })), edit === r.key ? /* @__PURE__ */ import_react3.default.createElement("form", { onSubmit: (e) => save(e, r) }, /* @__PURE__ */ import_react3.default.createElement("textarea", { name: "body", required: true, "aria-label": "记忆内容", maxLength: r.limit, defaultValue: r.body }), /* @__PURE__ */ import_react3.default.createElement("label", null, "关键词", /* @__PURE__ */ import_react3.default.createElement("input", { name: "words", defaultValue: r.words.join("、") })), /* @__PURE__ */ import_react3.default.createElement("label", null, "标签", /* @__PURE__ */ import_react3.default.createElement("input", { name: "tags", defaultValue: r.tags.join("、") })), /* @__PURE__ */ import_react3.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react3.default.createElement("small", null, "用顿号分隔，修改正文时重建索引"), /* @__PURE__ */ import_react3.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react3.default.createElement(Btn, { label: "取消", i: "close", onClick: () => change(null) }), /* @__PURE__ */ import_react3.default.createElement(Btn, { i: "check", type: "submit", label: "保存记忆" }))) : /* @__PURE__ */ import_react3.default.createElement(import_react3.default.Fragment, null, /* @__PURE__ */ import_react3.default.createElement("p", null, /* @__PURE__ */ import_react3.default.createElement(Highlight, { body: r.body, query: hits.query })), !dense && /* @__PURE__ */ import_react3.default.createElement("div", { className: "sl-chips" }, r.words.slice(0, 6).map((w) => /* @__PURE__ */ import_react3.default.createElement("button", { key: w, "aria-pressed": query === w, onClick: () => {
+  return /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-memories" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-index", ref: anchor }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-search" }, /* @__PURE__ */ import_react4.default.createElement(Icon, { i: "search" }), /* @__PURE__ */ import_react4.default.createElement("input", { "aria-label": "检索记忆", placeholder: "搜索记忆、关键词、标签", maxLength: 500, value: query, onChange: (e) => filter(e.target.value) }), query && /* @__PURE__ */ import_react4.default.createElement(Btn, { label: "清空搜索", i: "close", onClick: () => filter("") })), !!topics.length && /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-topics" }, /* @__PURE__ */ import_react4.default.createElement("strong", null, /* @__PURE__ */ import_react4.default.createElement(Icon, { i: "threads", size: 16 }), "本页线索"), /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-chips" }, topics.map(([w, n]) => /* @__PURE__ */ import_react4.default.createElement("button", { key: w, "aria-pressed": query === w, onClick: () => filter(query === w ? "" : w) }, w, /* @__PURE__ */ import_react4.default.createElement("span", null, n)))))), /* @__PURE__ */ import_react4.default.createElement("div", null, /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-row sl-section" }, /* @__PURE__ */ import_react4.default.createElement("strong", null, "记忆脉络"), /* @__PURE__ */ import_react4.default.createElement("small", null, query ? "检索结果" : "最近记录"), /* @__PURE__ */ import_react4.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react4.default.createElement(Btn, { i: dense ? "text" : "list", label: dense ? "展开详情" : "精简显示", "aria-pressed": dense, onClick: () => toggle(!dense) })), /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-timeline" }, [...groups].map(([n, group]) => /* @__PURE__ */ import_react4.default.createElement("article", { key: n }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-row sl-moment" }, /* @__PURE__ */ import_react4.default.createElement("strong", null, n ? "# " + n : "开局"), /* @__PURE__ */ import_react4.default.createElement("span", null, unique(group.map((r) => r.speaker).filter(Boolean)).join("、") || "记忆记录"), /* @__PURE__ */ import_react4.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react4.default.createElement("small", null, group.length, " 条")), [...group].reverse().map((r) => /* @__PURE__ */ import_react4.default.createElement("div", { key: r.key, className: "sl-fragment" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react4.default.createElement(Icon, { i: marks[r.kind] || "text", size: 15 }), /* @__PURE__ */ import_react4.default.createElement("small", null, r.tags.join(" · "), r.edited ? " · 已编辑" : ""), /* @__PURE__ */ import_react4.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react4.default.createElement(Btn, { i: "edit", label: "编辑记忆", onClick: () => change(r.key) }), /* @__PURE__ */ import_react4.default.createElement(Btn, { i: "trash", label: "删除记忆", onClick: () => write("deleteMemory", { actor, key: r.key }) })), edit === r.key ? /* @__PURE__ */ import_react4.default.createElement("form", { onSubmit: (e) => save(e, r) }, /* @__PURE__ */ import_react4.default.createElement("textarea", { name: "body", required: true, "aria-label": "记忆内容", maxLength: r.limit, defaultValue: r.body }), /* @__PURE__ */ import_react4.default.createElement("label", null, "关键词", /* @__PURE__ */ import_react4.default.createElement("input", { name: "words", defaultValue: r.words.join("、") })), /* @__PURE__ */ import_react4.default.createElement("label", null, "标签", /* @__PURE__ */ import_react4.default.createElement("input", { name: "tags", defaultValue: r.tags.join("、") })), /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react4.default.createElement("small", null, "用顿号分隔，修改正文时重建索引"), /* @__PURE__ */ import_react4.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react4.default.createElement(Btn, { label: "取消", i: "close", onClick: () => change(null) }), /* @__PURE__ */ import_react4.default.createElement(Btn, { i: "check", type: "submit", label: "保存记忆" }))) : /* @__PURE__ */ import_react4.default.createElement(import_react4.default.Fragment, null, /* @__PURE__ */ import_react4.default.createElement("p", null, /* @__PURE__ */ import_react4.default.createElement(Highlight, { body: r.body, query: hits.query })), !dense && /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-chips" }, r.words.slice(0, 6).map((w) => /* @__PURE__ */ import_react4.default.createElement("button", { key: w, "aria-pressed": query === w, onClick: () => {
     filter(query === w ? "" : w);
     scroll();
-  } }, w))))))))), !rows.length && /* @__PURE__ */ import_react3.default.createElement("div", { className: "sl-empty" }, /* @__PURE__ */ import_react3.default.createElement(Icon, { i: "motion", size: 27 }), hits ? query ? "没有匹配的记忆" : "还没有亲历记录" : "正在读取记忆"), (!!page || hits?.more) && /* @__PURE__ */ import_react3.default.createElement("div", { className: "sl-row sl-pagination" }, /* @__PURE__ */ import_react3.default.createElement(Btn, { i: "left", label: "上一页", disabled: !page, onClick: () => {
+  } }, w))))))))), !rows.length && /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-empty" }, /* @__PURE__ */ import_react4.default.createElement(Icon, { i: "motion", size: 27 }), hits ? query ? "没有匹配的记忆" : "还没有亲历记录" : "正在读取记忆"), (!!page || hits?.more) && /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-row sl-pagination" }, /* @__PURE__ */ import_react4.default.createElement(Btn, { i: "left", label: "上一页", disabled: !page, onClick: () => {
     go(page - 1);
     scroll();
-  } }), "第 ", page + 1, " 页", /* @__PURE__ */ import_react3.default.createElement(Btn, { i: "right", label: "下一页", disabled: !hits?.more, onClick: () => {
+  } }), "第 ", page + 1, " 页", /* @__PURE__ */ import_react4.default.createElement(Btn, { i: "right", label: "下一页", disabled: !hits?.more, onClick: () => {
     go(page + 1);
     scroll();
   } }))));
@@ -398,10 +762,10 @@ function arrange(actors, edges, narrow = false) {
 // ui/global.jsx
 function GlobalMap({ data, selected, select, drill }) {
   const { actors, fields } = data;
-  const [scale, zoom] = (0, import_react4.useState)(1), [narrow, small] = (0, import_react4.useState)(false), [filter, mode] = (0, import_react4.useState)("all"), viewport = (0, import_react4.useRef)(), hold = (0, import_react4.useRef)();
-  const [selectedEdge, edge] = (0, import_react4.useState)(null);
-  const links = (0, import_react4.useMemo)(() => graphData(actors, fields), [actors, fields]);
-  const { positions, width, height, adj } = (0, import_react4.useMemo)(() => arrange(actors, links, narrow), [actors, links, narrow]);
+  const [scale, zoom] = (0, import_react5.useState)(1), [narrow, small] = (0, import_react5.useState)(false), [filter, mode] = (0, import_react5.useState)("all"), viewport = (0, import_react5.useRef)(), hold = (0, import_react5.useRef)();
+  const [selectedEdge, edge] = (0, import_react5.useState)(null);
+  const links = (0, import_react5.useMemo)(() => graphData(actors, fields), [actors, fields]);
+  const { positions, width, height, adj } = (0, import_react5.useMemo)(() => arrange(actors, links, narrow), [actors, links, narrow]);
   const who = (id) => actors.find((a) => a.id === id)?.name;
   const focus = selected && positions.has(selected) ? selected : null;
   const visible = links.filter((e) => filter === "all" || e[filter].length);
@@ -410,7 +774,7 @@ function GlobalMap({ data, selected, select, drill }) {
   const neighbors = visible.filter(joined);
   const current = neighbors.find((e) => e.key === selectedEdge) ?? neighbors[0];
   const near = new Set(neighbors.flatMap((e) => [e.a, e.b]));
-  (0, import_react4.useEffect)(() => {
+  (0, import_react5.useEffect)(() => {
     const el = viewport.current;
     if (!el) return;
     const ro = new ResizeObserver(() => small(el.clientWidth < 520));
@@ -423,7 +787,7 @@ function GlobalMap({ data, selected, select, drill }) {
     const target = [...v.querySelectorAll("[data-person]")].find((e) => e.dataset.person === id);
     if (target) v.scrollTo({ left: target.offsetLeft - v.clientWidth / 2, top: target.offsetTop - v.clientHeight / 2, behavior: "smooth" });
   }
-  (0, import_react4.useEffect)(() => {
+  (0, import_react5.useEffect)(() => {
     if (focus) center(focus);
   }, [focus, scale, narrow]);
   function pan(e) {
@@ -440,19 +804,19 @@ function GlobalMap({ data, selected, select, drill }) {
       v.scrollTop = h.t + h.y - e.clientY;
     }
   }
-  if (!actors.length) return /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-empty" }, "还没有人物");
+  if (!actors.length) return /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-empty" }, "还没有人物");
   const degreeOrder = actors.slice().sort((a, b) => adj.get(b.id).size - adj.get(a.id).size);
-  return /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-global" }, /* @__PURE__ */ import_react4.default.createElement("section", { className: "sl-graph sl-chart" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react4.default.createElement("strong", null, "全局关系"), /* @__PURE__ */ import_react4.default.createElement("small", null, actors.length, " 人 · ", visible.length, " 组"), /* @__PURE__ */ import_react4.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react4.default.createElement(Btn, { i: "minus", label: "缩小", disabled: scale <= 1, onClick: () => zoom(Math.max(1, scale - 0.25)) }), /* @__PURE__ */ import_react4.default.createElement(Btn, { i: "plus", label: "放大", disabled: scale >= 2.5, onClick: () => zoom(scale + 0.25) }), /* @__PURE__ */ import_react4.default.createElement(Btn, { i: "target", label: "还原全图", onClick: () => {
+  return /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-global" }, /* @__PURE__ */ import_react5.default.createElement("section", { className: "sl-graph sl-chart" }, /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react5.default.createElement("strong", null, "全局关系"), /* @__PURE__ */ import_react5.default.createElement("small", null, actors.length, " 人 · ", visible.length, " 组"), /* @__PURE__ */ import_react5.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "minus", label: "缩小", disabled: scale <= 1, onClick: () => zoom(Math.max(1, scale - 0.25)) }), /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "plus", label: "放大", disabled: scale >= 2.5, onClick: () => zoom(scale + 0.25) }), /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "target", label: "还原全图", onClick: () => {
     zoom(1);
     select("");
     viewport.current.scrollTo(0, 0);
-  } })), /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-plane", ref: viewport, onPointerDown: pan, onPointerMove: drag, onLostPointerCapture: () => {
+  } })), /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-plane", ref: viewport, onPointerDown: pan, onPointerMove: drag, onLostPointerCapture: () => {
     hold.current = null;
-  } }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-canvas", style: { width: scale * 100 + "%", minWidth: width * (narrow ? 0.69 : 0.82) * scale, height: height * scale } }, /* @__PURE__ */ import_react4.default.createElement("svg", { "aria-hidden": "true", viewBox: "0 0 " + width + " " + height, preserveAspectRatio: "none" }, visible.slice().sort((a, b) => Number(joined(a)) - Number(joined(b))).map((e) => {
+  } }, /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-canvas", style: { width: scale * 100 + "%", minWidth: width * (narrow ? 0.69 : 0.82) * scale, height: height * scale } }, /* @__PURE__ */ import_react5.default.createElement("svg", { "aria-hidden": "true", viewBox: "0 0 " + width + " " + height, preserveAspectRatio: "none" }, visible.slice().sort((a, b) => Number(joined(a)) - Number(joined(b))).map((e) => {
     const p = positions.get(e.a), q = positions.get(e.b);
     const span = Math.hypot(q.x - p.x, q.y - p.y);
     const bend = span > 185 ? 0.205 : 0.07;
-    return /* @__PURE__ */ import_react4.default.createElement(
+    return /* @__PURE__ */ import_react5.default.createElement(
       "path",
       {
         "data-kind": type(e),
@@ -473,7 +837,7 @@ function GlobalMap({ data, selected, select, drill }) {
     const pos = positions.get(a.id), photo = data.faces?.[a.id];
     const dim = focus && focus !== a.id && !near.has(a.id);
     const peer = focus && focus !== a.id && current && [current.a, current.b].includes(a.id);
-    return /* @__PURE__ */ import_react4.default.createElement(
+    return /* @__PURE__ */ import_react5.default.createElement(
       "button",
       {
         key: a.id,
@@ -488,17 +852,17 @@ function GlobalMap({ data, selected, select, drill }) {
         },
         style: { left: 100 * pos.x / width + "%", top: 100 * pos.y / height + "%" }
       },
-      photo ? /* @__PURE__ */ import_react4.default.createElement("img", { alt: "", src: photo }) : /* @__PURE__ */ import_react4.default.createElement(Seal, { name: a.name }),
-      /* @__PURE__ */ import_react4.default.createElement("strong", null, a.name)
+      photo ? /* @__PURE__ */ import_react5.default.createElement("img", { alt: "", src: photo }) : /* @__PURE__ */ import_react5.default.createElement(Seal, { name: a.name }),
+      /* @__PURE__ */ import_react5.default.createElement("strong", null, a.name)
     );
-  }))), /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-legend" }, [...new Set(visible.map(type))].sort().map((t) => /* @__PURE__ */ import_react4.default.createElement("small", { key: t, "data-kind": t }, /* @__PURE__ */ import_react4.default.createElement("i", null), kinds[t] || "仅有称呼"))), /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-chips sl-filter" }, [["all", "全部"], ["relations", "人物关系"], ["addresses", "称呼"]].map(([id, n]) => /* @__PURE__ */ import_react4.default.createElement("button", { key: id, "aria-pressed": filter === id, onClick: () => mode(id) }, n)))), /* @__PURE__ */ import_react4.default.createElement("section", { className: "sl-group sl-overview" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react4.default.createElement("strong", null, focus ? who(focus) : "人物索引"), /* @__PURE__ */ import_react4.default.createElement("span", { className: "sl-space" }), focus && /* @__PURE__ */ import_react4.default.createElement(import_react4.default.Fragment, null, /* @__PURE__ */ import_react4.default.createElement(Btn, { label: "切到人物视角", i: "person", onClick: () => drill(focus) }), /* @__PURE__ */ import_react4.default.createElement(Btn, { label: "显示所有人", i: "close", onClick: () => select("") }))), !focus ? /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-peers" }, degreeOrder.map((a) => /* @__PURE__ */ import_react4.default.createElement("button", { key: a.id, onClick: () => select(a.id) }, /* @__PURE__ */ import_react4.default.createElement(Seal, { name: a.name }), a.name, /* @__PURE__ */ import_react4.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react4.default.createElement("small", null, adj.get(a.id).size, " 组"), /* @__PURE__ */ import_react4.default.createElement(Icon, { i: "right", size: 14 })))) : /* @__PURE__ */ import_react4.default.createElement(import_react4.default.Fragment, null, /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-chips" }, neighbors.map((e) => /* @__PURE__ */ import_react4.default.createElement("button", { key: e.key, "aria-pressed": current === e, onClick: () => edge(e.key) }, who(e.a === focus ? e.b : e.a)))), current ? /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-rule" }, current.relations.map((r) => /* @__PURE__ */ import_react4.default.createElement("p", { key: r.from }, who(r.to), "是", who(r.from), "的", r.text)), current.addresses.map((a, i) => /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-facet", key: i }, /* @__PURE__ */ import_react4.default.createElement("small", null, who(a.from), " → ", who(a.to), " · ", a.scene), /* @__PURE__ */ import_react4.default.createElement("b", null, a.forms.join(" / ")))), /* @__PURE__ */ import_react4.default.createElement(Btn, { label: "展开这组关系", i: "arrow", onClick: () => drill(focus, current.a === focus ? current.b : current.a) }, "查看双向关系")) : /* @__PURE__ */ import_react4.default.createElement("small", null, "当前筛选中没有相连的人物。"))));
+  }))), /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-legend" }, [...new Set(visible.map(type))].sort().map((t) => /* @__PURE__ */ import_react5.default.createElement("small", { key: t, "data-kind": t }, /* @__PURE__ */ import_react5.default.createElement("i", null), kinds[t] || "仅有称呼"))), /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-chips sl-filter" }, [["all", "全部"], ["relations", "人物关系"], ["addresses", "称呼"]].map(([id, n]) => /* @__PURE__ */ import_react5.default.createElement("button", { key: id, "aria-pressed": filter === id, onClick: () => mode(id) }, n)))), /* @__PURE__ */ import_react5.default.createElement("section", { className: "sl-group sl-overview" }, /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react5.default.createElement("strong", null, focus ? who(focus) : "人物索引"), /* @__PURE__ */ import_react5.default.createElement("span", { className: "sl-space" }), focus && /* @__PURE__ */ import_react5.default.createElement(import_react5.default.Fragment, null, /* @__PURE__ */ import_react5.default.createElement(Btn, { label: "切到人物视角", i: "person", onClick: () => drill(focus) }), /* @__PURE__ */ import_react5.default.createElement(Btn, { label: "显示所有人", i: "close", onClick: () => select("") }))), !focus ? /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-peers" }, degreeOrder.map((a) => /* @__PURE__ */ import_react5.default.createElement("button", { key: a.id, onClick: () => select(a.id) }, /* @__PURE__ */ import_react5.default.createElement(Seal, { name: a.name }), a.name, /* @__PURE__ */ import_react5.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react5.default.createElement("small", null, adj.get(a.id).size, " 组"), /* @__PURE__ */ import_react5.default.createElement(Icon, { i: "right", size: 14 })))) : /* @__PURE__ */ import_react5.default.createElement(import_react5.default.Fragment, null, /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-chips" }, neighbors.map((e) => /* @__PURE__ */ import_react5.default.createElement("button", { key: e.key, "aria-pressed": current === e, onClick: () => edge(e.key) }, who(e.a === focus ? e.b : e.a)))), current ? /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-rule" }, current.relations.map((r) => /* @__PURE__ */ import_react5.default.createElement("p", { key: r.from }, who(r.to), "是", who(r.from), "的", r.text)), current.addresses.map((a, i) => /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-facet", key: i }, /* @__PURE__ */ import_react5.default.createElement("small", null, who(a.from), " → ", who(a.to), " · ", a.scene), /* @__PURE__ */ import_react5.default.createElement("b", null, a.forms.join(" / ")))), /* @__PURE__ */ import_react5.default.createElement(Btn, { label: "展开这组关系", i: "arrow", onClick: () => drill(focus, current.a === focus ? current.b : current.a) }, "查看双向关系")) : /* @__PURE__ */ import_react5.default.createElement("small", null, "当前筛选中没有相连的人物。"))));
 }
 
 // ui/versions.jsx
-var import_react6 = __toESM(require("react"), 1);
+var import_react7 = __toESM(require("react"), 1);
 
 // ui/paths.jsx
-var import_react5 = __toESM(require("react"), 1);
+var import_react6 = __toESM(require("react"), 1);
 
 // ui/paths.mjs
 function pathLayout(tree, { horizontal = false, detail = false } = {}) {
@@ -564,12 +928,12 @@ var point = (v) => "V" + v.number + " · " + title(v);
 var caption = { scene: "场景", dialogue: "对白", action: "动作" };
 var editable = (p) => Object.hasOwn(caption, p.type);
 function Diagram({ layout, locked, chosen, select, horizontal, detail, toggle, expand }) {
-  const viewport = (0, import_react5.useRef)(), drag = (0, import_react5.useRef)(), [zoom, scale] = (0, import_react5.useState)(null), [box, resize] = (0, import_react5.useState)({ w: 0, h: 0 });
+  const viewport = (0, import_react6.useRef)(), drag = (0, import_react6.useRef)(), [zoom, scale] = (0, import_react6.useState)(null), [box, resize] = (0, import_react6.useState)({ w: 0, h: 0 });
   const { nodes, width, height } = layout;
   const fit = Math.max(0.89, Math.min(1, (box.w || width) / width));
   const z = zoom ?? fit;
   const selected = nodes.find((n) => n.key === chosen) ?? nodes.find((n) => n.version && n.active);
-  (0, import_react5.useLayoutEffect)(() => {
+  (0, import_react6.useLayoutEffect)(() => {
     const view = viewport.current;
     const measure = () => resize({ w: view.clientWidth, h: view.clientHeight });
     const observer = new ResizeObserver(measure);
@@ -583,9 +947,9 @@ function Diagram({ layout, locked, chosen, select, horizontal, detail, toggle, e
     v.scrollLeft = target.x * z + 82 * z - v.clientWidth / 2;
     v.scrollTop = target.y * z + 41 * z - v.clientHeight / 2;
   }
-  (0, import_react5.useLayoutEffect)(() => center(), [z, horizontal, detail, box.w, box.h, selected?.key, width, height]);
+  (0, import_react6.useLayoutEffect)(() => center(), [z, horizontal, detail, box.w, box.h, selected?.key, width, height]);
   const narrow = box.w < 450;
-  (0, import_react5.useEffect)(() => {
+  (0, import_react6.useEffect)(() => {
     scale(null);
   }, [narrow, horizontal, detail]);
   function down(e) {
@@ -599,7 +963,7 @@ function Diagram({ layout, locked, chosen, select, horizontal, detail, toggle, e
     viewport.current.scrollLeft = drag.current[0] - e.clientX;
     viewport.current.scrollTop = drag.current[1] - e.clientY;
   }
-  return /* @__PURE__ */ import_react5.default.createElement(import_react5.default.Fragment, null, /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-tree-tools" }, /* @__PURE__ */ import_react5.default.createElement("div", { role: "group", "aria-label": "生长方向" }, /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "vertical", label: "从上到下", "aria-pressed": !horizontal, onClick: () => toggle(false) }), /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "horizontal", label: "从左到右", "aria-pressed": horizontal, onClick: () => toggle(true) })), /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "list", label: detail ? "只看分叉" : "展开每一轮", "aria-pressed": detail, onClick: expand }, detail ? "逐轮" : "概览"), /* @__PURE__ */ import_react5.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "minus", label: "缩小", disabled: z <= 0.4, onClick: () => scale(Math.max(0.4, z - 0.15)) }), /* @__PURE__ */ import_react5.default.createElement("button", { type: "button", title: "恢复自动缩放", onClick: () => scale(null) }, Math.round(z * 100), "%"), /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "plus", label: "放大", disabled: z >= 1.6, onClick: () => scale(Math.min(1.6, z + 0.15)) }), /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "fit", label: "适应全图", onClick: () => scale(Math.max(0.22, Math.min(1, box.w / width, box.h / height))) }), /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "target", label: "定位当前分支", onClick: () => center(nodes.find((n) => n.version && n.active)) })), /* @__PURE__ */ import_react5.default.createElement(
+  return /* @__PURE__ */ import_react6.default.createElement(import_react6.default.Fragment, null, /* @__PURE__ */ import_react6.default.createElement("div", { className: "sl-tree-tools" }, /* @__PURE__ */ import_react6.default.createElement("div", { role: "group", "aria-label": "生长方向" }, /* @__PURE__ */ import_react6.default.createElement(Btn, { i: "vertical", label: "从上到下", "aria-pressed": !horizontal, onClick: () => toggle(false) }), /* @__PURE__ */ import_react6.default.createElement(Btn, { i: "horizontal", label: "从左到右", "aria-pressed": horizontal, onClick: () => toggle(true) })), /* @__PURE__ */ import_react6.default.createElement(Btn, { i: "list", label: detail ? "只看分叉" : "展开每一轮", "aria-pressed": detail, onClick: expand }, detail ? "逐轮" : "概览"), /* @__PURE__ */ import_react6.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react6.default.createElement(Btn, { i: "minus", label: "缩小", disabled: z <= 0.4, onClick: () => scale(Math.max(0.4, z - 0.15)) }), /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", title: "恢复自动缩放", onClick: () => scale(null) }, Math.round(z * 100), "%"), /* @__PURE__ */ import_react6.default.createElement(Btn, { i: "plus", label: "放大", disabled: z >= 1.6, onClick: () => scale(Math.min(1.6, z + 0.15)) }), /* @__PURE__ */ import_react6.default.createElement(Btn, { i: "fit", label: "适应全图", onClick: () => scale(Math.max(0.22, Math.min(1, box.w / width, box.h / height))) }), /* @__PURE__ */ import_react6.default.createElement(Btn, { i: "target", label: "定位当前分支", onClick: () => center(nodes.find((n) => n.version && n.active)) })), /* @__PURE__ */ import_react6.default.createElement(
     "div",
     {
       className: "sl-branches",
@@ -613,12 +977,12 @@ function Diagram({ layout, locked, chosen, select, horizontal, detail, toggle, e
         drag.current = null;
       }
     },
-    /* @__PURE__ */ import_react5.default.createElement("div", { style: { width: Math.ceil(width * z), height: Math.ceil(height * z), position: "relative", margin: "auto", overflow: "hidden" } }, /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-branch-canvas", style: { width, height, transform: "scale(" + z + ")" } }, /* @__PURE__ */ import_react5.default.createElement("svg", { width, height, "aria-hidden": "true" }, [false, true].map((active) => /* @__PURE__ */ import_react5.default.createElement("g", { key: String(active), "data-active": active }, nodes.map((n) => n.active === active && n.d && /* @__PURE__ */ import_react5.default.createElement("path", { key: n.key, d: n.d }))))), nodes.map((n) => {
+    /* @__PURE__ */ import_react6.default.createElement("div", { style: { width: Math.ceil(width * z), height: Math.ceil(height * z), position: "relative", margin: "auto", overflow: "hidden" } }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "sl-branch-canvas", style: { width, height, transform: "scale(" + z + ")" } }, /* @__PURE__ */ import_react6.default.createElement("svg", { width, height, "aria-hidden": "true" }, [false, true].map((active) => /* @__PURE__ */ import_react6.default.createElement("g", { key: String(active), "data-active": active }, nodes.map((n) => n.active === active && n.d && /* @__PURE__ */ import_react6.default.createElement("path", { key: n.key, d: n.d }))))), nodes.map((n) => {
       const v = n.version, start = n.key === "start", current = v && n.active;
       const text = start ? "故事起点" : v ? title(v) : n.round.label;
       const sub = start ? "从这里开始" : v ? n.round?.reply || n.round?.sample || n.round?.label || "等待第一句" : n.round.sample;
       const summary = start ? "回到开局节点" : (v ? "采用 " + point(v) : "查看第 " + n.turn + " 轮") + " · " + (sub || text);
-      return /* @__PURE__ */ import_react5.default.createElement(
+      return /* @__PURE__ */ import_react6.default.createElement(
         "button",
         {
           type: "button",
@@ -634,19 +998,19 @@ function Diagram({ layout, locked, chosen, select, horizontal, detail, toggle, e
           style: { left: n.x, top: n.y },
           className: "sl-tree-node"
         },
-        /* @__PURE__ */ import_react5.default.createElement("span", { className: "sl-node-meta" }, v ? /* @__PURE__ */ import_react5.default.createElement("b", null, "V", v.number) : /* @__PURE__ */ import_react5.default.createElement(Icon, { i: start ? "book" : n.children.length > 1 ? "fork" : "reply", size: 14 }), start ? "开局" : "第 " + n.turn + " 轮", /* @__PURE__ */ import_react5.default.createElement("span", { className: "sl-space" }), current ? "当前" : n.children.length > 1 ? n.children.length + " 路" : v ? "采用" : ""),
-        /* @__PURE__ */ import_react5.default.createElement("strong", null, text),
-        /* @__PURE__ */ import_react5.default.createElement("span", null, sub || "查看本轮")
+        /* @__PURE__ */ import_react6.default.createElement("span", { className: "sl-node-meta" }, v ? /* @__PURE__ */ import_react6.default.createElement("b", null, "V", v.number) : /* @__PURE__ */ import_react6.default.createElement(Icon, { i: start ? "book" : n.children.length > 1 ? "fork" : "reply", size: 14 }), start ? "开局" : "第 " + n.turn + " 轮", /* @__PURE__ */ import_react6.default.createElement("span", { className: "sl-space" }), current ? "当前" : n.children.length > 1 ? n.children.length + " 路" : v ? "采用" : ""),
+        /* @__PURE__ */ import_react6.default.createElement("strong", null, text),
+        /* @__PURE__ */ import_react6.default.createElement("span", null, sub || "查看本轮")
       );
     })))
   ));
 }
 function Paths({ id, data, read, refresh, branch }) {
-  const [tree, load] = (0, import_react5.useState)(), [busy, wait] = (0, import_react5.useState)(false), [error, warn] = (0, import_react5.useState)("");
-  const [horizontal, orient] = (0, import_react5.useState)(() => localStorage.getItem("story-tree") === "horizontal"), [detail, expand] = (0, import_react5.useState)(false);
-  const [selection, pick] = (0, import_react5.useState)(""), [form, edit] = (0, import_react5.useState)(), [draft, write] = (0, import_react5.useState)(""), [parts, setParts] = (0, import_react5.useState)([]);
-  const destination = (0, import_react5.useRef)();
-  (0, import_react5.useEffect)(() => {
+  const [tree, load] = (0, import_react6.useState)(), [busy, wait] = (0, import_react6.useState)(false), [error, warn] = (0, import_react6.useState)("");
+  const [horizontal, orient] = (0, import_react6.useState)(() => localStorage.getItem("story-tree") === "horizontal"), [detail, expand] = (0, import_react6.useState)(false);
+  const [selection, pick] = (0, import_react6.useState)(""), [form, edit] = (0, import_react6.useState)(), [draft, write] = (0, import_react6.useState)(""), [parts, setParts] = (0, import_react6.useState)([]);
+  const destination = (0, import_react6.useRef)();
+  (0, import_react6.useEffect)(() => {
     let active = true;
     read("tree").then((v) => {
       if (!active || !v) return;
@@ -661,10 +1025,10 @@ function Paths({ id, data, read, refresh, branch }) {
       active = false;
     };
   }, [id, data.rev]);
-  const layout = (0, import_react5.useMemo)(() => tree && pathLayout(tree, { horizontal, detail }), [tree, horizontal, detail]);
-  if (!tree) return /* @__PURE__ */ import_react5.default.createElement("small", null, "正在读取分支…");
+  const layout = (0, import_react6.useMemo)(() => tree && pathLayout(tree, { horizontal, detail }), [tree, horizontal, detail]);
+  if (!tree) return /* @__PURE__ */ import_react6.default.createElement("small", null, "正在读取分支…");
   const current = tree.versions.find((v) => v.branch === tree.current);
-  if (!current) return /* @__PURE__ */ import_react5.default.createElement("small", null, "请先建立故事。");
+  if (!current) return /* @__PURE__ */ import_react6.default.createElement("small", null, "请先建立故事。");
   const byTurn = tree.nodes.filter((n) => n.selected);
   const start = selection === "start";
   const round = start ? void 0 : layout.rounds.get(selection || current.end)?.round;
@@ -740,7 +1104,7 @@ function Paths({ id, data, read, refresh, branch }) {
     });
     return apply2(form, form === "forkPath" ? { start, messageId: round?.answerId, title: draft } : { branch: current.branch, title: draft });
   }
-  return /* @__PURE__ */ import_react5.default.createElement("section", { className: "sl-group sl-paths" }, /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react5.default.createElement(Icon, { i: "network" }), /* @__PURE__ */ import_react5.default.createElement("strong", null, "故事树"), /* @__PURE__ */ import_react5.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react5.default.createElement("small", null, tree.versions.length, " 个分支 · 当前 ", byTurn.length, " 轮")), /* @__PURE__ */ import_react5.default.createElement(
+  return /* @__PURE__ */ import_react6.default.createElement("section", { className: "sl-group sl-paths" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react6.default.createElement(Icon, { i: "network" }), /* @__PURE__ */ import_react6.default.createElement("strong", null, "故事树"), /* @__PURE__ */ import_react6.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react6.default.createElement("small", null, tree.versions.length, " 个分支 · 当前 ", byTurn.length, " 轮")), /* @__PURE__ */ import_react6.default.createElement(
     Diagram,
     {
       ...{ layout, locked, chosen, select, horizontal, detail },
@@ -750,10 +1114,10 @@ function Paths({ id, data, read, refresh, branch }) {
         localStorage.setItem("story-tree", x ? "horizontal" : "vertical");
       }
     }
-  ), /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-node-detail" }, /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react5.default.createElement("strong", { className: "sl-space" }, point(current)), /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "write", label: "重命名分支", disabled: locked, onClick: () => open("renamePath") }), /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "trash", label: "删除当前分支", disabled: locked || tree.versions.length === 1, onClick: () => open("deletePath") })), /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-row sl-point-nav" }, /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "left", label: "上一轮", disabled: locked || !number, onClick: () => {
+  ), /* @__PURE__ */ import_react6.default.createElement("div", { className: "sl-node-detail" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react6.default.createElement("strong", { className: "sl-space" }, point(current)), /* @__PURE__ */ import_react6.default.createElement(Btn, { i: "write", label: "重命名分支", disabled: locked, onClick: () => open("renamePath") }), /* @__PURE__ */ import_react6.default.createElement(Btn, { i: "trash", label: "删除当前分支", disabled: locked || tree.versions.length === 1, onClick: () => open("deletePath") })), /* @__PURE__ */ import_react6.default.createElement("div", { className: "sl-row sl-point-nav" }, /* @__PURE__ */ import_react6.default.createElement(Btn, { i: "left", label: "上一轮", disabled: locked || !number, onClick: () => {
     clear();
     pick(byTurn[number - 2]?.answerId || "start");
-  } }), /* @__PURE__ */ import_react5.default.createElement(
+  } }), /* @__PURE__ */ import_react6.default.createElement(
     "button",
     {
       type: "button",
@@ -763,13 +1127,13 @@ function Paths({ id, data, read, refresh, branch }) {
       onClick: () => open("jump")
     },
     number ? "第 " + number + " 轮" : "故事起点"
-  ), /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "right", label: "下一轮", disabled: locked || number >= byTurn.length, onClick: () => {
+  ), /* @__PURE__ */ import_react6.default.createElement(Btn, { i: "right", label: "下一轮", disabled: locked || number >= byTurn.length, onClick: () => {
     clear();
     pick(byTurn[number]?.answerId);
-  } }), /* @__PURE__ */ import_react5.default.createElement("span", { className: "sl-space" }), !atEnd && /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "last", label: "回到分支末尾", onClick: () => {
+  } }), /* @__PURE__ */ import_react6.default.createElement("span", { className: "sl-space" }), !atEnd && /* @__PURE__ */ import_react6.default.createElement(Btn, { i: "last", label: "回到分支末尾", onClick: () => {
     clear();
     pick("");
-  } }), /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "fork", label: start ? "从开局分出" : "从这里分出", disabled: locked, onClick: () => open("forkPath") }, "分出")), round && /* @__PURE__ */ import_react5.default.createElement(import_react5.default.Fragment, null, /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-excerpt" }, /* @__PURE__ */ import_react5.default.createElement("span", null, round.label), /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "edit", label: "编辑玩家发言", disabled: locked, onClick: () => open("edit") })), /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-excerpt" }, /* @__PURE__ */ import_react5.default.createElement("span", null, [round.sample, round.reply].filter(Boolean).join("\n") || "本轮正文"), /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "write", label: "编辑本轮正文", disabled: locked, onClick: () => open("rewrite") }))), form && /* @__PURE__ */ import_react5.default.createElement("form", { className: "sl-tree-editor", onSubmit: submit }, form === "jump" ? /* @__PURE__ */ import_react5.default.createElement(
+  } }), /* @__PURE__ */ import_react6.default.createElement(Btn, { i: "fork", label: start ? "从开局分出" : "从这里分出", disabled: locked, onClick: () => open("forkPath") }, "分出")), round && /* @__PURE__ */ import_react6.default.createElement(import_react6.default.Fragment, null, /* @__PURE__ */ import_react6.default.createElement("div", { className: "sl-excerpt" }, /* @__PURE__ */ import_react6.default.createElement("span", null, round.label), /* @__PURE__ */ import_react6.default.createElement(Btn, { i: "edit", label: "编辑玩家发言", disabled: locked, onClick: () => open("edit") })), /* @__PURE__ */ import_react6.default.createElement("div", { className: "sl-excerpt" }, /* @__PURE__ */ import_react6.default.createElement("span", null, [round.sample, round.reply].filter(Boolean).join("\n") || "本轮正文"), /* @__PURE__ */ import_react6.default.createElement(Btn, { i: "write", label: "编辑本轮正文", disabled: locked, onClick: () => open("rewrite") }))), form && /* @__PURE__ */ import_react6.default.createElement("form", { className: "sl-tree-editor", onSubmit: submit }, form === "jump" ? /* @__PURE__ */ import_react6.default.createElement(
     "input",
     {
       autoFocus: true,
@@ -782,7 +1146,7 @@ function Paths({ id, data, read, refresh, branch }) {
       value: draft,
       onChange: (e) => write(e.target.value)
     }
-  ) : form === "deletePath" ? /* @__PURE__ */ import_react5.default.createElement("p", null, "删除「", point(current), "」并切换到其他分支？其余分支不变，可从「已删除」恢复。") : form === "edit" ? /* @__PURE__ */ import_react5.default.createElement("label", null, "玩家发言", /* @__PURE__ */ import_react5.default.createElement("textarea", { autoFocus: true, value: draft, maxLength: 16e3, onChange: (e) => write(e.target.value) })) : form === "rewrite" ? parts.map((p, i) => /* @__PURE__ */ import_react5.default.createElement("label", { key: p.n + ":" + p.i }, p.name, " ", caption[p.type], /* @__PURE__ */ import_react5.default.createElement("textarea", { maxLength: 2e3, value: p.text, onChange: (e) => setParts(parts.map((v, j) => j === i ? { ...v, text: e.target.value } : v)) }))) : /* @__PURE__ */ import_react5.default.createElement("input", { autoFocus: true, "aria-label": "分支名称", placeholder: "分支名（可选）", maxLength: 60, value: draft, onChange: (e) => write(e.target.value) }), resend && /* @__PURE__ */ import_react5.default.createElement("small", null, form === "edit" ? "用新发言重新生成本轮。" : "直接改写公开段落，保留本轮角色与设定变化，不调用模型。", "自动切到新分支，原文和后续保留在原分支。"), /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react5.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "close", label: "取消编辑", onClick: clear }, "取消"), /* @__PURE__ */ import_react5.default.createElement(
+  ) : form === "deletePath" ? /* @__PURE__ */ import_react6.default.createElement("p", null, "删除「", point(current), "」并切换到其他分支？其余分支不变，可从「已删除」恢复。") : form === "edit" ? /* @__PURE__ */ import_react6.default.createElement("label", null, "玩家发言", /* @__PURE__ */ import_react6.default.createElement("textarea", { autoFocus: true, value: draft, maxLength: 16e3, onChange: (e) => write(e.target.value) })) : form === "rewrite" ? parts.map((p, i) => /* @__PURE__ */ import_react6.default.createElement("label", { key: p.n + ":" + p.i }, p.name, " ", caption[p.type], /* @__PURE__ */ import_react6.default.createElement("textarea", { maxLength: 2e3, value: p.text, onChange: (e) => setParts(parts.map((v, j) => j === i ? { ...v, text: e.target.value } : v)) }))) : /* @__PURE__ */ import_react6.default.createElement("input", { autoFocus: true, "aria-label": "分支名称", placeholder: "分支名（可选）", maxLength: 60, value: draft, onChange: (e) => write(e.target.value) }), resend && /* @__PURE__ */ import_react6.default.createElement("small", null, form === "edit" ? "用新发言重新生成本轮。" : "直接改写公开段落，保留本轮角色与设定变化，不调用模型。", "自动切到新分支，原文和后续保留在原分支。"), /* @__PURE__ */ import_react6.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react6.default.createElement(Btn, { i: "close", label: "取消编辑", onClick: clear }, "取消"), /* @__PURE__ */ import_react6.default.createElement(
     Btn,
     {
       i: form === "deletePath" ? "trash" : "check",
@@ -792,7 +1156,7 @@ function Paths({ id, data, read, refresh, branch }) {
       disabled: locked || form === "edit" && !draft.trim() || form === "rewrite" && (!changes.length || changes.some((p) => !p.text.trim()))
     },
     label
-  ))), error && /* @__PURE__ */ import_react5.default.createElement("span", { role: "alert" }, error), locked && /* @__PURE__ */ import_react5.default.createElement("small", null, !data.config.active ? "启用故事后可编辑" : data.busy ? "正在生成，请稍候…" : "正在同步…")), !!tree.removed.length && /* @__PURE__ */ import_react5.default.createElement("details", null, /* @__PURE__ */ import_react5.default.createElement("summary", null, "已删除 · ", tree.removed.length), tree.removed.map((v) => /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-row", key: v.branch }, /* @__PURE__ */ import_react5.default.createElement("span", { className: "sl-space" }, point(v)), /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "rewind", label: "恢复并采用 V" + v.number, disabled: locked, onClick: () => apply2("restorePath", { branch: v.branch }) }, "恢复并采用")))), /* @__PURE__ */ import_react5.default.createElement("small", null, "点分支卡片切换对话和记忆。选中历史轮次后，可以从那里分出新剧情。"));
+  ))), error && /* @__PURE__ */ import_react6.default.createElement("span", { role: "alert" }, error), locked && /* @__PURE__ */ import_react6.default.createElement("small", null, !data.config.active ? "启用故事后可编辑" : data.busy ? "正在生成，请稍候…" : "正在同步…")), !!tree.removed.length && /* @__PURE__ */ import_react6.default.createElement("details", null, /* @__PURE__ */ import_react6.default.createElement("summary", null, "已删除 · ", tree.removed.length), tree.removed.map((v) => /* @__PURE__ */ import_react6.default.createElement("div", { className: "sl-row", key: v.branch }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "sl-space" }, point(v)), /* @__PURE__ */ import_react6.default.createElement(Btn, { i: "rewind", label: "恢复并采用 V" + v.number, disabled: locked, onClick: () => apply2("restorePath", { branch: v.branch }) }, "恢复并采用")))), /* @__PURE__ */ import_react6.default.createElement("small", null, "点分支卡片切换对话和记忆。选中历史轮次后，可以从那里分出新剧情。"));
 }
 
 // ui/versions.jsx
@@ -802,7 +1166,7 @@ function Sections({ text }) {
   try {
     data = JSON.parse(text.slice(index + 1));
   } catch {
-    return /* @__PURE__ */ import_react6.default.createElement("pre", null, text);
+    return /* @__PURE__ */ import_react7.default.createElement("pre", null, text);
   }
   const names = {
     offstage: "本人的场外经历",
@@ -838,15 +1202,15 @@ function Sections({ text }) {
     transition: "承接上文",
     performAs: "本次扮演"
   };
-  return /* @__PURE__ */ import_react6.default.createElement(import_react6.default.Fragment, null, /* @__PURE__ */ import_react6.default.createElement("details", null, /* @__PURE__ */ import_react6.default.createElement("summary", null, "格式与扮演要求", /* @__PURE__ */ import_react6.default.createElement(Icon, { i: "down" })), /* @__PURE__ */ import_react6.default.createElement("pre", null, text.slice(0, index))), Object.entries(data).map(([key, value]) => /* @__PURE__ */ import_react6.default.createElement("details", { key }, /* @__PURE__ */ import_react6.default.createElement("summary", null, names[key] || key, /* @__PURE__ */ import_react6.default.createElement("small", null, Array.isArray(value) ? value.length + " 项" : ""), /* @__PURE__ */ import_react6.default.createElement(Icon, { i: "down" })), /* @__PURE__ */ import_react6.default.createElement("pre", null, typeof value === "string" ? value : JSON.stringify(value, null, 2)))), /* @__PURE__ */ import_react6.default.createElement("details", null, /* @__PURE__ */ import_react6.default.createElement("summary", null, "完整请求正文", /* @__PURE__ */ import_react6.default.createElement(Icon, { i: "down" })), /* @__PURE__ */ import_react6.default.createElement("pre", null, text)));
+  return /* @__PURE__ */ import_react7.default.createElement(import_react7.default.Fragment, null, /* @__PURE__ */ import_react7.default.createElement("details", null, /* @__PURE__ */ import_react7.default.createElement("summary", null, "格式与扮演要求", /* @__PURE__ */ import_react7.default.createElement(Icon, { i: "down" })), /* @__PURE__ */ import_react7.default.createElement("pre", null, text.slice(0, index))), Object.entries(data).map(([key, value]) => /* @__PURE__ */ import_react7.default.createElement("details", { key }, /* @__PURE__ */ import_react7.default.createElement("summary", null, names[key] || key, /* @__PURE__ */ import_react7.default.createElement("small", null, Array.isArray(value) ? value.length + " 项" : ""), /* @__PURE__ */ import_react7.default.createElement(Icon, { i: "down" })), /* @__PURE__ */ import_react7.default.createElement("pre", null, typeof value === "string" ? value : JSON.stringify(value, null, 2)))), /* @__PURE__ */ import_react7.default.createElement("details", null, /* @__PURE__ */ import_react7.default.createElement("summary", null, "完整请求正文", /* @__PURE__ */ import_react7.default.createElement(Icon, { i: "down" })), /* @__PURE__ */ import_react7.default.createElement("pre", null, text)));
 }
 function Delivery({ delivery }) {
   if (!delivery) return null;
-  if (delivery.offstage) return /* @__PURE__ */ import_react6.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react6.default.createElement(Icon, { i: "moon" }), "场外 · ", delivery.outcome || "生成中");
+  if (delivery.offstage) return /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react7.default.createElement(Icon, { i: "moon" }), "场外 · ", delivery.outcome || "生成中");
   const { signals, trace } = delivery;
   const actual = trace.filter((t) => t.sent);
-  const cues = signals.filter((s) => s.why.length);
-  return /* @__PURE__ */ import_react6.default.createElement("section", { className: "sl-delivery" }, cues.map((s, i) => /* @__PURE__ */ import_react6.default.createElement("div", { key: i }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react6.default.createElement("strong", null, s.name || "场景"), s.channels.length ? s.channels.map((k) => /* @__PURE__ */ import_react6.default.createElement("span", { key: k, className: "sl-signal", "data-kind": k }, triggers[k])) : /* @__PURE__ */ import_react6.default.createElement("span", { className: "sl-signal" }, "暂停推进")), /* @__PURE__ */ import_react6.default.createElement("small", null, s.why.join(" · ")))), /* @__PURE__ */ import_react6.default.createElement("details", null, /* @__PURE__ */ import_react6.default.createElement("summary", null, /* @__PURE__ */ import_react6.default.createElement(Icon, { i: "book", size: 16 }), "已发送的世界书条目", /* @__PURE__ */ import_react6.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react6.default.createElement("strong", null, actual.length), /* @__PURE__ */ import_react6.default.createElement(Icon, { i: "down" })), trace.map(({ title: title2, via, sent }, i) => /* @__PURE__ */ import_react6.default.createElement("div", { className: "sl-row", key: i }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "sl-space" }, title2), /* @__PURE__ */ import_react6.default.createElement("small", null, sent ? via : "超出预算，已跳过"))), !trace.length && /* @__PURE__ */ import_react6.default.createElement("small", null, "没有匹配的世界书条目")));
+  const cues2 = signals.filter((s) => s.why.length);
+  return /* @__PURE__ */ import_react7.default.createElement("section", { className: "sl-delivery" }, cues2.map((s, i) => /* @__PURE__ */ import_react7.default.createElement("div", { key: i }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react7.default.createElement("strong", null, s.name || "场景"), s.channels.length ? s.channels.map((k) => /* @__PURE__ */ import_react7.default.createElement("span", { key: k, className: "sl-signal", "data-kind": k }, triggers[k])) : /* @__PURE__ */ import_react7.default.createElement("span", { className: "sl-signal" }, "暂停推进")), /* @__PURE__ */ import_react7.default.createElement("small", null, s.why.join(" · ")))), /* @__PURE__ */ import_react7.default.createElement("details", null, /* @__PURE__ */ import_react7.default.createElement("summary", null, /* @__PURE__ */ import_react7.default.createElement(Icon, { i: "book", size: 16 }), "已发送的世界书条目", /* @__PURE__ */ import_react7.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react7.default.createElement("strong", null, actual.length), /* @__PURE__ */ import_react7.default.createElement(Icon, { i: "down" })), trace.map(({ title: title2, via, sent }, i) => /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-row", key: i }, /* @__PURE__ */ import_react7.default.createElement("span", { className: "sl-space" }, title2), /* @__PURE__ */ import_react7.default.createElement("small", null, sent ? via : "超出预算，已跳过"))), !trace.length && /* @__PURE__ */ import_react7.default.createElement("small", null, "没有匹配的世界书条目")));
 }
 function CallStats({ call }) {
   const { usage: u, ms, firstMs } = call;
@@ -854,16 +1218,16 @@ function CallStats({ call }) {
   const input = (u.inputTokens ?? 0) + (u.cacheReadTokens ?? 0) + (u.cacheWriteTokens ?? 0);
   const rate = ms > 0 && u.outputTokens > 0 ? +(u.outputTokens * 1e3 / ms).toFixed(1) : null;
   const hit = input && u.cacheReadTokens != null ? Math.min(100, 100 * u.cacheReadTokens / input).toFixed(1) + "%" : "未返回";
-  return /* @__PURE__ */ import_react6.default.createElement("div", { className: "sl-call-stats" }, /* @__PURE__ */ import_react6.default.createElement("span", null, "输入", /* @__PURE__ */ import_react6.default.createElement("b", null, input.toLocaleString())), /* @__PURE__ */ import_react6.default.createElement("span", null, "输出", /* @__PURE__ */ import_react6.default.createElement("b", null, u.outputTokens?.toLocaleString() ?? "—")), /* @__PURE__ */ import_react6.default.createElement("span", { title: "缓存读取量占本次总输入的比例" }, "缓存命中", /* @__PURE__ */ import_react6.default.createElement("b", null, hit)), /* @__PURE__ */ import_react6.default.createElement("span", { title: "输出 token 除以本次请求用时，包含首字等待" }, "平均速度", /* @__PURE__ */ import_react6.default.createElement("b", null, rate == null ? "—" : rate + " t/s")), firstMs != null && /* @__PURE__ */ import_react6.default.createElement("small", null, "首个片段 ", (firstMs / 1e3).toFixed(2), " 秒", u.cacheReadTokens != null ? "　已读缓存 " + u.cacheReadTokens.toLocaleString() + " tokens" : ""));
+  return /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-call-stats" }, /* @__PURE__ */ import_react7.default.createElement("span", null, "输入", /* @__PURE__ */ import_react7.default.createElement("b", null, input.toLocaleString())), /* @__PURE__ */ import_react7.default.createElement("span", null, "输出", /* @__PURE__ */ import_react7.default.createElement("b", null, u.outputTokens?.toLocaleString() ?? "—")), /* @__PURE__ */ import_react7.default.createElement("span", { title: "缓存读取量占本次总输入的比例" }, "缓存命中", /* @__PURE__ */ import_react7.default.createElement("b", null, hit)), /* @__PURE__ */ import_react7.default.createElement("span", { title: "输出 token 除以本次请求用时，包含首字等待" }, "平均速度", /* @__PURE__ */ import_react7.default.createElement("b", null, rate == null ? "—" : rate + " t/s")), firstMs != null && /* @__PURE__ */ import_react7.default.createElement("small", null, "首个片段 ", (firstMs / 1e3).toFixed(2), " 秒", u.cacheReadTokens != null ? "　已读缓存 " + u.cacheReadTokens.toLocaleString() + " tokens" : ""));
 }
 function Inspect({ data, read, messageId, Pick: Pick2, request }) {
-  const [history, setHistory] = (0, import_react6.useState)(), [turn, setTurn] = (0, import_react6.useState)(messageId || ""), [info, load] = (0, import_react6.useState)(), [active, focus] = (0, import_react6.useState)(0);
+  const [history, setHistory] = (0, import_react7.useState)(), [turn, setTurn] = (0, import_react7.useState)(messageId || ""), [info, load] = (0, import_react7.useState)(), [active, focus] = (0, import_react7.useState)(0);
   const rounds = history?.rounds ?? [];
-  (0, import_react6.useEffect)(() => {
+  (0, import_react7.useEffect)(() => {
     setTurn(messageId || "");
     focus(request?.index ?? 0);
   }, [messageId, request]);
-  (0, import_react6.useEffect)(() => {
+  (0, import_react7.useEffect)(() => {
     let live = true;
     read("tree").then((tree) => {
       if (!live || !tree) return;
@@ -874,7 +1238,7 @@ function Inspect({ data, read, messageId, Pick: Pick2, request }) {
       live = false;
     };
   }, [data.rev]);
-  (0, import_react6.useEffect)(() => {
+  (0, import_react7.useEffect)(() => {
     let live = true, timer;
     load(null);
     if (history?.rev !== data.rev) return;
@@ -895,13 +1259,13 @@ function Inspect({ data, read, messageId, Pick: Pick2, request }) {
     };
   }, [turn, data.rev, data.busy, history]);
   const selected = info?.calls[active] ? active : 0, call = info?.calls[selected];
-  return /* @__PURE__ */ import_react6.default.createElement("div", { className: "sl-inspect" }, /* @__PURE__ */ import_react6.default.createElement(Pick2, { label: "选择轮次", items: [["", info?.busy ? "当前生成中" : "最近一轮"], ...rounds], value: turn, onChange: (v) => {
+  return /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-inspect" }, /* @__PURE__ */ import_react7.default.createElement(Pick2, { label: "选择轮次", items: [["", info?.busy ? "当前生成中" : "最近一轮"], ...rounds], value: turn, onChange: (v) => {
     focus(0);
     setTurn(v);
-  } }), !info || info.busy && !call ? /* @__PURE__ */ import_react6.default.createElement("small", null, "正在读取调用记录…") : !call ? /* @__PURE__ */ import_react6.default.createElement("div", { className: "sl-empty" }, /* @__PURE__ */ import_react6.default.createElement(Icon, { i: "inspect", size: 28 }), "这一轮没有调用快照", /* @__PURE__ */ import_react6.default.createElement("small", null, "只有升级后完成的故事轮次会记录请求。")) : /* @__PURE__ */ import_react6.default.createElement(import_react6.default.Fragment, null, /* @__PURE__ */ import_react6.default.createElement("div", { className: "sl-row sl-callers" }, info.calls.map((c, i) => /* @__PURE__ */ import_react6.default.createElement("button", { key: i, "aria-pressed": i === selected, onClick: () => focus(i) }, /* @__PURE__ */ import_react6.default.createElement(Seal, { name: c.name }), c.delivery?.offstage ? "场外 · " : "", c.name, c.ms == null && " · 生成中"))), /* @__PURE__ */ import_react6.default.createElement("section", { className: "sl-group" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react6.default.createElement("strong", null, call.name), /* @__PURE__ */ import_react6.default.createElement("small", null, call.model), /* @__PURE__ */ import_react6.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react6.default.createElement("small", null, call.ms == null ? "生成中" : (call.ms / 1e3).toFixed(1) + " 秒", call.tokens ? " · " + call.tokens + " tokens" : "")), call.childId && /* @__PURE__ */ import_react6.default.createElement("small", { className: "sl-agent", title: call.childId }, "DSH 子智能体 · ", call.agentName || "启动中", call.reused !== void 0 && call.agentName && (call.reused ? " · 续接" : " · 首次")), /* @__PURE__ */ import_react6.default.createElement(CallStats, { call }), /* @__PURE__ */ import_react6.default.createElement(Delivery, { delivery: call.delivery }), /* @__PURE__ */ import_react6.default.createElement("details", { className: "sl-reason" }, /* @__PURE__ */ import_react6.default.createElement("summary", null, /* @__PURE__ */ import_react6.default.createElement(Icon, { i: "thought" }), /* @__PURE__ */ import_react6.default.createElement("span", { className: "sl-space" }, "模型返回的思考"), /* @__PURE__ */ import_react6.default.createElement(Icon, { i: "down" })), /* @__PURE__ */ import_react6.default.createElement("pre", null, call.reasoning || "本次模型没有向 DSH 返回可展示的思考内容。")), /* @__PURE__ */ import_react6.default.createElement("strong", null, /* @__PURE__ */ import_react6.default.createElement(Icon, { i: "data" }), "本次上下文"), /* @__PURE__ */ import_react6.default.createElement("div", { className: "sl-context", key: active + "-" + turn }, /* @__PURE__ */ import_react6.default.createElement(Sections, { text: call.context }))), /* @__PURE__ */ import_react6.default.createElement("small", null, "请求可能包含角色私密记忆与幕后设定。模型返回的思考和命中记录只在这里查看，不会作为其他角色的记忆。")));
+  } }), !info || info.busy && !call ? /* @__PURE__ */ import_react7.default.createElement("small", null, "正在读取调用记录…") : !call ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-empty" }, /* @__PURE__ */ import_react7.default.createElement(Icon, { i: "inspect", size: 28 }), "这一轮没有调用快照", /* @__PURE__ */ import_react7.default.createElement("small", null, "只有升级后完成的故事轮次会记录请求。")) : /* @__PURE__ */ import_react7.default.createElement(import_react7.default.Fragment, null, /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-row sl-callers" }, info.calls.map((c, i) => /* @__PURE__ */ import_react7.default.createElement("button", { key: i, "aria-pressed": i === selected, onClick: () => focus(i) }, /* @__PURE__ */ import_react7.default.createElement(Seal, { name: c.name }), c.delivery?.offstage ? "场外 · " : "", c.name, c.ms == null && " · 生成中"))), /* @__PURE__ */ import_react7.default.createElement("section", { className: "sl-group" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react7.default.createElement("strong", null, call.name), /* @__PURE__ */ import_react7.default.createElement("small", null, call.model), /* @__PURE__ */ import_react7.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react7.default.createElement("small", null, call.ms == null ? "生成中" : (call.ms / 1e3).toFixed(1) + " 秒", call.tokens ? " · " + call.tokens + " tokens" : "")), call.childId && /* @__PURE__ */ import_react7.default.createElement("small", { className: "sl-agent", title: call.childId }, "DSH 子智能体 · ", call.agentName || "启动中", call.reused !== void 0 && call.agentName && (call.reused ? " · 续接" : " · 首次")), /* @__PURE__ */ import_react7.default.createElement(CallStats, { call }), /* @__PURE__ */ import_react7.default.createElement(Delivery, { delivery: call.delivery }), /* @__PURE__ */ import_react7.default.createElement("details", { className: "sl-reason" }, /* @__PURE__ */ import_react7.default.createElement("summary", null, /* @__PURE__ */ import_react7.default.createElement(Icon, { i: "thought" }), /* @__PURE__ */ import_react7.default.createElement("span", { className: "sl-space" }, "模型返回的思考"), /* @__PURE__ */ import_react7.default.createElement(Icon, { i: "down" })), /* @__PURE__ */ import_react7.default.createElement("pre", null, call.reasoning || "本次模型没有向 DSH 返回可展示的思考内容。")), /* @__PURE__ */ import_react7.default.createElement("strong", null, /* @__PURE__ */ import_react7.default.createElement(Icon, { i: "data" }), "本次上下文"), /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-context", key: active + "-" + turn }, /* @__PURE__ */ import_react7.default.createElement(Sections, { text: call.context }))), /* @__PURE__ */ import_react7.default.createElement("small", null, "请求可能包含角色私密记忆与幕后设定。模型返回的思考和命中记录只在这里查看，不会作为其他角色的记忆。")));
 }
 function Portrait({ name: name2, id, photo, update }) {
-  const ref = (0, import_react6.useRef)(), [error, warn] = (0, import_react6.useState)("");
+  const ref = (0, import_react7.useRef)(), [error, warn] = (0, import_react7.useState)("");
   async function choose(e) {
     const file = e.target.files[0];
     e.target.value = "";
@@ -919,11 +1283,11 @@ function Portrait({ name: name2, id, photo, update }) {
       warn("请选择不超过 8 MiB 的 PNG、JPEG 或 WebP 图片。");
     }
   }
-  return /* @__PURE__ */ import_react6.default.createElement(import_react6.default.Fragment, null, /* @__PURE__ */ import_react6.default.createElement("button", { className: "sl-photo", "aria-label": "上传角色头像", title: "上传角色头像", onClick: () => ref.current.click() }, photo ? /* @__PURE__ */ import_react6.default.createElement("img", { src: photo, alt: "" }) : /* @__PURE__ */ import_react6.default.createElement(Seal, { name: name2, large: true }), /* @__PURE__ */ import_react6.default.createElement(Icon, { i: "edit", size: 14 })), /* @__PURE__ */ import_react6.default.createElement("input", { ref, type: "file", hidden: true, accept: "image/png,image/jpeg,image/webp", onChange: choose }), photo && /* @__PURE__ */ import_react6.default.createElement(Btn, { i: "close", label: "恢复默认头像", onClick: () => update(id, "") }), error && /* @__PURE__ */ import_react6.default.createElement("small", { role: "alert" }, error));
+  return /* @__PURE__ */ import_react7.default.createElement(import_react7.default.Fragment, null, /* @__PURE__ */ import_react7.default.createElement("button", { className: "sl-photo", "aria-label": "上传角色头像", title: "上传角色头像", onClick: () => ref.current.click() }, photo ? /* @__PURE__ */ import_react7.default.createElement("img", { src: photo, alt: "" }) : /* @__PURE__ */ import_react7.default.createElement(Seal, { name: name2, large: true }), /* @__PURE__ */ import_react7.default.createElement(Icon, { i: "edit", size: 14 })), /* @__PURE__ */ import_react7.default.createElement("input", { ref, type: "file", hidden: true, accept: "image/png,image/jpeg,image/webp", onChange: choose }), photo && /* @__PURE__ */ import_react7.default.createElement(Btn, { i: "close", label: "恢复默认头像", onClick: () => update(id, "") }), error && /* @__PURE__ */ import_react7.default.createElement("small", { role: "alert" }, error));
 }
 
 // ui/worldbooks.jsx
-var import_react7 = __toESM(require("react"), 1);
+var import_react8 = __toESM(require("react"), 1);
 var fmt = "dsh-story/worldbook-v1";
 var empty = () => ({ title: "", text: "", keys: [], constant: true, scope: "director", enabled: true, performers: ["*"] });
 function source(file, fallback) {
@@ -945,13 +1309,13 @@ function download(data) {
   setTimeout(() => URL.revokeObjectURL(a.href), 2e3);
 }
 function Shelf({ data, read, write, refresh, busy }) {
-  const [links, change] = (0, import_react7.useState)(data.links), [shelf, list] = (0, import_react7.useState)(data.shelf);
-  const [draft, edit] = (0, import_react7.useState)(), [index, page] = (0, import_react7.useState)(0), [waiting, wait] = (0, import_react7.useState)(false);
-  const [message, notify] = (0, import_react7.useState)(""), file = (0, import_react7.useRef)();
+  const [links, change] = (0, import_react8.useState)(data.links), [shelf, list] = (0, import_react8.useState)(data.shelf);
+  const [draft, edit] = (0, import_react8.useState)(), [index, page] = (0, import_react8.useState)(0), [waiting, wait] = (0, import_react8.useState)(false);
+  const [message, notify] = (0, import_react8.useState)(""), file = (0, import_react8.useRef)();
   const disabled = busy || waiting || data.busy;
   const dirty = JSON.stringify(links) !== JSON.stringify(data.links);
   const entry = draft?.world[index];
-  (0, import_react7.useEffect)(() => list(data.shelf), [data.shelf]);
+  (0, import_react8.useEffect)(() => list(data.shelf), [data.shelf]);
   function patch(values) {
     edit({ ...draft, world: draft.world.map((w, i) => i === index ? { ...w, ...values } : w) });
   }
@@ -998,7 +1362,7 @@ function Shelf({ data, read, write, refresh, busy }) {
     }
     wait(false);
   }
-  return /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-shelf" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react7.default.createElement(Icon, { i: "book" }), /* @__PURE__ */ import_react7.default.createElement("strong", null, "独立书库"), /* @__PURE__ */ import_react7.default.createElement("small", null, "已启用 ", data.links.length, " / ", shelf.length), /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-space" }), /* @__PURE__ */ import_react7.default.createElement("input", { hidden: true, ref: file, type: "file", accept: ".json", multiple: true, onChange: upload, "aria-label": "选择世界书文件" }), /* @__PURE__ */ import_react7.default.createElement(Btn, { i: "upload", label: "导入世界书", disabled, onClick: () => file.current.click() }), /* @__PURE__ */ import_react7.default.createElement(Btn, { i: "write", label: "新建世界书", disabled: disabled || !!draft, onClick: () => open() })), /* @__PURE__ */ import_react7.default.createElement("small", null, "书库跨会话共用。选择本局用书，点选可接收提示的角色。未选角色时仅导演可见。"), data.progress?.map((m) => /* @__PURE__ */ import_react7.default.createElement("details", { className: "sl-step", key: m.name }, /* @__PURE__ */ import_react7.default.createElement("summary", null, /* @__PURE__ */ import_react7.default.createElement(Icon, { i: m.done ? "check" : "motion", size: 17 }), /* @__PURE__ */ import_react7.default.createElement("strong", null, m.name), /* @__PURE__ */ import_react7.default.createElement("small", null, m.done ? "已完成" : "进行中"), /* @__PURE__ */ import_react7.default.createElement(Icon, { i: "down", size: 16 })), /* @__PURE__ */ import_react7.default.createElement("p", null, "根据本分支里的玩家动作自动记录。仅在识别有误时校正，校正会保留旧版本，不改对白和角色记忆。"), /* @__PURE__ */ import_react7.default.createElement("button", { className: "sl-btn", disabled: disabled || dirty || !data.config.active, onClick: () => write("setMilestone", { name: m.name, done: !m.done }) }, m.done ? "改为未完成" : "确认已发生"))), message && /* @__PURE__ */ import_react7.default.createElement("small", { role: "status" }, message), draft && /* @__PURE__ */ import_react7.default.createElement("form", { className: "sl-edition", onSubmit: async (e) => {
+  return /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-shelf" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react8.default.createElement(Icon, { i: "book" }), /* @__PURE__ */ import_react8.default.createElement("strong", null, "独立书库"), /* @__PURE__ */ import_react8.default.createElement("small", null, "已启用 ", data.links.length, " / ", shelf.length), /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-space" }), /* @__PURE__ */ import_react8.default.createElement("input", { hidden: true, ref: file, type: "file", accept: ".json", multiple: true, onChange: upload, "aria-label": "选择世界书文件" }), /* @__PURE__ */ import_react8.default.createElement(Btn, { i: "upload", label: "导入世界书", disabled, onClick: () => file.current.click() }), /* @__PURE__ */ import_react8.default.createElement(Btn, { i: "write", label: "新建世界书", disabled: disabled || !!draft, onClick: () => open() })), /* @__PURE__ */ import_react8.default.createElement("small", null, "书库跨会话共用。选择本局用书，点选可接收提示的角色。未选角色时仅导演可见。"), data.progress?.map((m) => /* @__PURE__ */ import_react8.default.createElement("details", { className: "sl-step", key: m.name }, /* @__PURE__ */ import_react8.default.createElement("summary", null, /* @__PURE__ */ import_react8.default.createElement(Icon, { i: m.done ? "check" : "motion", size: 17 }), /* @__PURE__ */ import_react8.default.createElement("strong", null, m.name), /* @__PURE__ */ import_react8.default.createElement("small", null, m.done ? "已完成" : "进行中"), /* @__PURE__ */ import_react8.default.createElement(Icon, { i: "down", size: 16 })), /* @__PURE__ */ import_react8.default.createElement("p", null, "根据本分支里的玩家动作自动记录。仅在识别有误时校正，校正会保留旧版本，不改对白和角色记忆。"), /* @__PURE__ */ import_react8.default.createElement("button", { className: "sl-btn", disabled: disabled || dirty || !data.config.active, onClick: () => write("setMilestone", { name: m.name, done: !m.done }) }, m.done ? "改为未完成" : "确认已发生"))), message && /* @__PURE__ */ import_react8.default.createElement("small", { role: "status" }, message), draft && /* @__PURE__ */ import_react8.default.createElement("form", { className: "sl-edition", onSubmit: async (e) => {
     e.preventDefault();
     wait(true);
     const saved = await save({ ...draft, world: draft.world.map((w) => ({ ...w, keys: w.keys.map((k) => k.trim()).filter(Boolean) })) });
@@ -1008,32 +1372,32 @@ function Shelf({ data, read, write, refresh, busy }) {
       refresh();
       notify(saved.added ? "新版本已入库，选择后应用。" : "已有相同版本，已复用。");
     }
-  } }, /* @__PURE__ */ import_react7.default.createElement("label", null, "书名", /* @__PURE__ */ import_react7.default.createElement("input", { value: draft.title, maxLength: 80, required: true, onChange: (e) => edit({ ...draft, title: e.target.value }) })), (entry.until || entry.after) && /* @__PURE__ */ import_react7.default.createElement("small", null, "进度条件　", entry.until || entry.after, " · ", entry.until ? "完成前" : "完成后", "启用"), /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react7.default.createElement(Btn, { i: "left", label: "上一条", disabled: !index, onClick: () => page(index - 1) }), /* @__PURE__ */ import_react7.default.createElement("span", null, index + 1, " / ", draft.world.length), /* @__PURE__ */ import_react7.default.createElement(Btn, { i: "right", label: "下一条", disabled: index === draft.world.length - 1, onClick: () => page(index + 1) }), /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-space" }), /* @__PURE__ */ import_react7.default.createElement(Btn, { i: "plus", label: "增加条目", disabled: !entry.title.trim() || !entry.text.trim(), onClick: () => {
+  } }, /* @__PURE__ */ import_react8.default.createElement("label", null, "书名", /* @__PURE__ */ import_react8.default.createElement("input", { value: draft.title, maxLength: 80, required: true, onChange: (e) => edit({ ...draft, title: e.target.value }) })), (entry.until || entry.after) && /* @__PURE__ */ import_react8.default.createElement("small", null, "进度条件　", entry.until || entry.after, " · ", entry.until ? "完成前" : "完成后", "启用"), /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react8.default.createElement(Btn, { i: "left", label: "上一条", disabled: !index, onClick: () => page(index - 1) }), /* @__PURE__ */ import_react8.default.createElement("span", null, index + 1, " / ", draft.world.length), /* @__PURE__ */ import_react8.default.createElement(Btn, { i: "right", label: "下一条", disabled: index === draft.world.length - 1, onClick: () => page(index + 1) }), /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-space" }), /* @__PURE__ */ import_react8.default.createElement(Btn, { i: "plus", label: "增加条目", disabled: !entry.title.trim() || !entry.text.trim(), onClick: () => {
     edit({ ...draft, world: [...draft.world, empty()] });
     page(draft.world.length);
-  } }), /* @__PURE__ */ import_react7.default.createElement(Btn, { i: "trash", label: "移除草稿条目", disabled: draft.world.length < 2, onClick: () => {
+  } }), /* @__PURE__ */ import_react8.default.createElement(Btn, { i: "trash", label: "移除草稿条目", disabled: draft.world.length < 2, onClick: () => {
     edit({ ...draft, world: draft.world.filter((_, i) => i !== index) });
     page(Math.max(0, index - 1));
-  } })), /* @__PURE__ */ import_react7.default.createElement("label", null, "条目标题", /* @__PURE__ */ import_react7.default.createElement("input", { value: entry.title, maxLength: 160, required: true, onChange: (e) => patch({ title: e.target.value }) })), /* @__PURE__ */ import_react7.default.createElement("label", null, "内容", /* @__PURE__ */ import_react7.default.createElement("textarea", { value: entry.text, maxLength: 5e4, rows: 5, required: true, onChange: (e) => patch({ text: e.target.value }) })), /* @__PURE__ */ import_react7.default.createElement("label", null, "主关键词", /* @__PURE__ */ import_react7.default.createElement("input", { placeholder: "用逗号分隔", value: entry.keys.join("，"), onChange: (e) => patch({ keys: e.target.value.split(/[,，]/), ...!entry.trigger && !entry.keys.length && e.target.value ? { constant: false } : {} }) })), entry.performers?.length && !entry.performers.includes("*") ? /* @__PURE__ */ import_react7.default.createElement("small", null, "条目范围　", entry.performers.join("、"), "。关联只会缩小此范围。") : /* @__PURE__ */ import_react7.default.createElement("button", { type: "button", className: "sl-choice", role: "switch", "aria-checked": !!entry.performers?.length, onClick: () => patch({ performers: entry.performers?.length ? [] : ["*"] }) }, "允许关联给指定角色", /* @__PURE__ */ import_react7.default.createElement("span", null)), entry.trigger && /* @__PURE__ */ import_react7.default.createElement("small", null, "保留原场景条件 · ", entry.trigger), entry.secondaryKeys?.length > 0 && /* @__PURE__ */ import_react7.default.createElement("small", null, "附加线索　", entry.secondaryKeys.join("、")), /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-chips" }, !entry.trigger && !entry.secondaryKeys?.length && /* @__PURE__ */ import_react7.default.createElement("button", { type: "button", "aria-pressed": entry.constant, onClick: () => patch({ constant: !entry.constant }) }, "常驻"), /* @__PURE__ */ import_react7.default.createElement("button", { type: "button", "aria-pressed": entry.enabled, onClick: () => patch({ enabled: !entry.enabled }) }, "条目启用")), /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react7.default.createElement(Btn, { label: "放弃草稿", i: "close", onClick: () => edit(null) }), /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-space" }), /* @__PURE__ */ import_react7.default.createElement("button", { disabled: disabled || draft.world.some((w) => !w.title.trim() || !w.text.trim()), className: "sl-btn sl-accent", type: "submit" }, /* @__PURE__ */ import_react7.default.createElement(Icon, { i: "save" }), "另存新版本"))), shelf.map((b) => {
+  } })), /* @__PURE__ */ import_react8.default.createElement("label", null, "条目标题", /* @__PURE__ */ import_react8.default.createElement("input", { value: entry.title, maxLength: 160, required: true, onChange: (e) => patch({ title: e.target.value }) })), /* @__PURE__ */ import_react8.default.createElement("label", null, "内容", /* @__PURE__ */ import_react8.default.createElement("textarea", { value: entry.text, maxLength: 5e4, rows: 5, required: true, onChange: (e) => patch({ text: e.target.value }) })), /* @__PURE__ */ import_react8.default.createElement("label", null, "主关键词", /* @__PURE__ */ import_react8.default.createElement("input", { placeholder: "用逗号分隔", value: entry.keys.join("，"), onChange: (e) => patch({ keys: e.target.value.split(/[,，]/), ...!entry.trigger && !entry.keys.length && e.target.value ? { constant: false } : {} }) })), entry.performers?.length && !entry.performers.includes("*") ? /* @__PURE__ */ import_react8.default.createElement("small", null, "条目范围　", entry.performers.join("、"), "。关联只会缩小此范围。") : /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "sl-choice", role: "switch", "aria-checked": !!entry.performers?.length, onClick: () => patch({ performers: entry.performers?.length ? [] : ["*"] }) }, "允许关联给指定角色", /* @__PURE__ */ import_react8.default.createElement("span", null)), entry.trigger && /* @__PURE__ */ import_react8.default.createElement("small", null, "保留原场景条件 · ", entry.trigger), entry.secondaryKeys?.length > 0 && /* @__PURE__ */ import_react8.default.createElement("small", null, "附加线索　", entry.secondaryKeys.join("、")), /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-chips" }, !entry.trigger && !entry.secondaryKeys?.length && /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", "aria-pressed": entry.constant, onClick: () => patch({ constant: !entry.constant }) }, "常驻"), /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", "aria-pressed": entry.enabled, onClick: () => patch({ enabled: !entry.enabled }) }, "条目启用")), /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react8.default.createElement(Btn, { label: "放弃草稿", i: "close", onClick: () => edit(null) }), /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-space" }), /* @__PURE__ */ import_react8.default.createElement("button", { disabled: disabled || draft.world.some((w) => !w.title.trim() || !w.text.trim()), className: "sl-btn sl-accent", type: "submit" }, /* @__PURE__ */ import_react8.default.createElement(Icon, { i: "save" }), "另存新版本"))), shelf.map((b) => {
     const link = links.find((l) => l.id === b.id);
     const allowed = data.actors.filter((a) => a.id !== data.config.player && (!b.eligible || b.eligible.includes(a.name)));
     const names = data.actors.filter((a) => link?.actors.includes(a.id)).map((a) => a.name);
-    return /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-volume", key: b.id, "data-on": !!link }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react7.default.createElement("button", { className: "sl-volume-toggle", "aria-label": "启用世界书 " + b.title, "aria-pressed": !!link, disabled, onClick: () => update(b.id, link ? null : b.eligible ? allowed.map((a) => a.id) : []) }, /* @__PURE__ */ import_react7.default.createElement("i", null, link && /* @__PURE__ */ import_react7.default.createElement(Icon, { i: "check", size: 15 })), /* @__PURE__ */ import_react7.default.createElement("span", null, /* @__PURE__ */ import_react7.default.createElement("strong", null, b.title), /* @__PURE__ */ import_react7.default.createElement("small", null, b.count, " 条 · ", b.id.slice(0, 6), link ? " · " + (names.join("、") || "仅导演") : ""))), /* @__PURE__ */ import_react7.default.createElement(Btn, { i: "edit", label: "查看或另存 " + b.title, disabled: disabled || !!draft, onClick: () => open(b.id) }), /* @__PURE__ */ import_react7.default.createElement(Btn, { i: "download", label: "导出 " + b.title, onClick: async () => {
+    return /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-volume", key: b.id, "data-on": !!link }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react8.default.createElement("button", { className: "sl-volume-toggle", "aria-label": "启用世界书 " + b.title, "aria-pressed": !!link, disabled, onClick: () => update(b.id, link ? null : b.eligible ? allowed.map((a) => a.id) : []) }, /* @__PURE__ */ import_react8.default.createElement("i", null, link && /* @__PURE__ */ import_react8.default.createElement(Icon, { i: "check", size: 15 })), /* @__PURE__ */ import_react8.default.createElement("span", null, /* @__PURE__ */ import_react8.default.createElement("strong", null, b.title), /* @__PURE__ */ import_react8.default.createElement("small", null, b.count, " 条 · ", b.id.slice(0, 6), link ? " · " + (names.join("、") || "仅导演") : ""))), /* @__PURE__ */ import_react8.default.createElement(Btn, { i: "edit", label: "查看或另存 " + b.title, disabled: disabled || !!draft, onClick: () => open(b.id) }), /* @__PURE__ */ import_react8.default.createElement(Btn, { i: "download", label: "导出 " + b.title, onClick: async () => {
       const v = await read("readWorldbook", { book: b.id });
       if (v) download(v);
-    } })), b.eligible && /* @__PURE__ */ import_react7.default.createElement("small", null, b.eligible.length ? "仅可关联　" + b.eligible.join("、") : "只供导演使用"), link && !!allowed.length && /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-chips" }, allowed.map((a) => /* @__PURE__ */ import_react7.default.createElement("button", { key: a.id, "aria-pressed": link.actors.includes(a.id), disabled, onClick: () => update(b.id, link.actors.includes(a.id) ? link.actors.filter((x) => x !== a.id) : [...link.actors, a.id]) }, a.name))));
-  }), dirty && /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-row sl-shelf-save" }, /* @__PURE__ */ import_react7.default.createElement(Btn, { i: "close", label: "取消关联变更", onClick: () => change(data.links) }), /* @__PURE__ */ import_react7.default.createElement("small", { className: "sl-space" }, "保留原分支"), /* @__PURE__ */ import_react7.default.createElement(Btn, { i: "check", cls: "sl-accent", label: "应用到本分支", disabled: disabled || !data.config.active, onClick: () => write("setWorldLinks", { links }) }, "应用到本分支")));
+    } })), b.eligible && /* @__PURE__ */ import_react8.default.createElement("small", null, b.eligible.length ? "仅可关联　" + b.eligible.join("、") : "只供导演使用"), link && !!allowed.length && /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-chips" }, allowed.map((a) => /* @__PURE__ */ import_react8.default.createElement("button", { key: a.id, "aria-pressed": link.actors.includes(a.id), disabled, onClick: () => update(b.id, link.actors.includes(a.id) ? link.actors.filter((x) => x !== a.id) : [...link.actors, a.id]) }, a.name))));
+  }), dirty && /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-row sl-shelf-save" }, /* @__PURE__ */ import_react8.default.createElement(Btn, { i: "close", label: "取消关联变更", onClick: () => change(data.links) }), /* @__PURE__ */ import_react8.default.createElement("small", { className: "sl-space" }, "保留原分支"), /* @__PURE__ */ import_react8.default.createElement(Btn, { i: "check", cls: "sl-accent", label: "应用到本分支", disabled: disabled || !data.config.active, onClick: () => write("setWorldLinks", { links }) }, "应用到本分支")));
 }
 
 // ui/offstage.jsx
-var import_react8 = __toESM(require("react"), 1);
-function Face({ id, name: name2, faces }) {
-  return faces?.[id] ? /* @__PURE__ */ import_react8.default.createElement("img", { alt: "", src: faces[id] }) : /* @__PURE__ */ import_react8.default.createElement(Seal, { name: name2 });
+var import_react9 = __toESM(require("react"), 1);
+function Face2({ id, name: name2, faces }) {
+  return faces?.[id] ? /* @__PURE__ */ import_react9.default.createElement("img", { alt: "", src: faces[id] }) : /* @__PURE__ */ import_react9.default.createElement(Seal, { name: name2 });
 }
 function Viewpoints({ data, read, roster, Pick: Pick2, configure, memory, calls, busy }) {
-  const [director, change] = (0, import_react8.useState)(false), [only, filter] = (0, import_react8.useState)(false);
-  const [result, show] = (0, import_react8.useState)(), [pending, set] = (0, import_react8.useState)(false), [error, fail] = (0, import_react8.useState)(false);
-  const seq = (0, import_react8.useRef)(0);
+  const [director, change] = (0, import_react9.useState)(false), [only, filter] = (0, import_react9.useState)(false);
+  const [result, show] = (0, import_react9.useState)(), [pending, set] = (0, import_react9.useState)(false), [error, fail] = (0, import_react9.useState)(false);
+  const seq = (0, import_react9.useRef)(0);
   const enabled = data.config.offstage !== false;
   const key = data.branch + ":" + data.rev + ":" + director, ready = result?.key === key;
   const rows = ready ? result.rows : [];
@@ -1056,7 +1420,7 @@ function Viewpoints({ data, read, roster, Pick: Pick2, configure, memory, calls,
       if (token === seq.current) set(false);
     }
   }
-  (0, import_react8.useEffect)(() => {
+  (0, import_react9.useEffect)(() => {
     fetchPage();
     return () => {
       ++seq.current;
@@ -1075,7 +1439,7 @@ function Viewpoints({ data, read, roster, Pick: Pick2, configure, memory, calls,
       if (token === seq.current) set(false);
     }
   }
-  return /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-perspectives" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-sight" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-view-switch", role: "group", "aria-label": "故事视角" }, /* @__PURE__ */ import_react8.default.createElement("button", { "aria-pressed": !director, onClick: () => change(false) }, /* @__PURE__ */ import_react8.default.createElement(Icon, { i: "eye" }), "玩家视角"), /* @__PURE__ */ import_react8.default.createElement("button", { "aria-pressed": director, onClick: () => change(true) }, /* @__PURE__ */ import_react8.default.createElement(Icon, { i: "scene" }), "导演视角")), /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-space" }), /* @__PURE__ */ import_react8.default.createElement(Btn, { i: "reload", label: "刷新视角", disabled: pending, onClick: () => fetchPage() })), !director ? /* @__PURE__ */ import_react8.default.createElement("small", null, "仅显示这条分支的现场片段。切到导演视角可看其他人正在做什么。") : /* @__PURE__ */ import_react8.default.createElement(import_react8.default.Fragment, null, /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-row sl-lens" }, /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "sl-choice", role: "switch", "aria-label": "场外剧情", "aria-checked": enabled, disabled: busy || data.busy, onClick: () => configure({ offstage: !enabled }) }, "场外剧情", /* @__PURE__ */ import_react8.default.createElement("span", null)), /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "sl-only", "aria-pressed": only, onClick: () => filter(!only) }, /* @__PURE__ */ import_react8.default.createElement(Icon, { i: only ? "check" : "list", size: 15 }), "只看场外")), enabled && /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-row sl-track" }, /* @__PURE__ */ import_react8.default.createElement("span", null, "下轮跟拍"), /* @__PURE__ */ import_react8.default.createElement(
+  return /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-perspectives" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-sight" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-view-switch", role: "group", "aria-label": "故事视角" }, /* @__PURE__ */ import_react9.default.createElement("button", { "aria-pressed": !director, onClick: () => change(false) }, /* @__PURE__ */ import_react9.default.createElement(Icon, { i: "eye" }), "玩家视角"), /* @__PURE__ */ import_react9.default.createElement("button", { "aria-pressed": director, onClick: () => change(true) }, /* @__PURE__ */ import_react9.default.createElement(Icon, { i: "scene" }), "导演视角")), /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-space" }), /* @__PURE__ */ import_react9.default.createElement(Btn, { i: "reload", label: "刷新视角", disabled: pending, onClick: () => fetchPage() })), !director ? /* @__PURE__ */ import_react9.default.createElement("small", null, "仅显示这条分支的现场片段。切到导演视角可看其他人正在做什么。") : /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-row sl-lens" }, /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "sl-choice", role: "switch", "aria-label": "场外剧情", "aria-checked": enabled, disabled: busy || data.busy, onClick: () => configure({ offstage: !enabled }) }, "场外剧情", /* @__PURE__ */ import_react9.default.createElement("span", null)), /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "sl-only", "aria-pressed": only, onClick: () => filter(!only) }, /* @__PURE__ */ import_react9.default.createElement(Icon, { i: only ? "check" : "list", size: 15 }), "只看场外")), enabled && /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-row sl-track" }, /* @__PURE__ */ import_react9.default.createElement("span", null, "下轮跟拍"), /* @__PURE__ */ import_react9.default.createElement(
     Pick2,
     {
       label: "下轮跟拍",
@@ -1084,16 +1448,16 @@ function Viewpoints({ data, read, roster, Pick: Pick2, configure, memory, calls,
       items: [["", "导演按需安排"], ...roster.filter(([id]) => id !== data.config.player)],
       onChange: choose
     }
-  )), /* @__PURE__ */ import_react8.default.createElement("small", null, !enabled ? "已暂停生成，原有经历保留。" : target ? "仅本分支下一轮有效。角色到场或没有新进展时不另记一幕。" : "每轮至多增加一次模型调用。场外经历只有本人记得，回到现场不等于已经说出口。"))), visible.map(({ n, scene, speakers, round, messageId, away }) => /* @__PURE__ */ import_react8.default.createElement("article", { key: n, className: "sl-cut", "data-pair": !!away && !only }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-row sl-cut-label" }, /* @__PURE__ */ import_react8.default.createElement("i", null), round ? "第 " + round + " 轮" : "记录 " + n, /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-space" }), messageId && director && /* @__PURE__ */ import_react8.default.createElement(Btn, { i: "inspect", label: "查看本轮调用", onClick: () => calls(messageId) })), /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-takes" }, (!director || !only) && /* @__PURE__ */ import_react8.default.createElement("section", { className: "sl-here" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-row sl-take-title" }, /* @__PURE__ */ import_react8.default.createElement(Icon, { i: "eye", size: 16 }), "现场"), /* @__PURE__ */ import_react8.default.createElement("p", null, scene), speakers.map((p) => /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-quote", key: p.actor }, /* @__PURE__ */ import_react8.default.createElement(Face, { id: p.actor, name: p.name, faces: data.faces }), /* @__PURE__ */ import_react8.default.createElement("div", null, /* @__PURE__ */ import_react8.default.createElement("strong", null, p.name), /* @__PURE__ */ import_react8.default.createElement("span", null, p.type === "action" ? "（" + p.text + "）" : p.text))))), director && away && /* @__PURE__ */ import_react8.default.createElement("section", { className: "sl-there" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-row sl-take-title" }, /* @__PURE__ */ import_react8.default.createElement(Icon, { i: "moon", size: 16 }), "同一时间 · 场外"), /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-row sl-away-head" }, /* @__PURE__ */ import_react8.default.createElement(Face, { id: away.actor, name: away.name, faces: data.faces }), /* @__PURE__ */ import_react8.default.createElement("strong", null, away.name), /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-space" }), /* @__PURE__ */ import_react8.default.createElement(Btn, { label: "查看这位角色的场外记忆", i: "motion", onClick: () => memory(away.actor) })), /* @__PURE__ */ import_react8.default.createElement("p", null, away.text), /* @__PURE__ */ import_react8.default.createElement("small", null, /* @__PURE__ */ import_react8.default.createElement(Icon, { i: away.returned ? "person" : away.meet ? "threads" : "lock", size: 15 }), away.returned ? "后来已登场" : away.meet ? "想约见玩家" : "仅本人知情"))))), !visible.length && !pending && !error && /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-view-empty" }, /* @__PURE__ */ import_react8.default.createElement(Icon, { i: "scene", size: 26 }), rows.length ? "已加载的片段中没有场外行动" : "下一轮完成后，这里会出现故事片段"), error ? /* @__PURE__ */ import_react8.default.createElement("button", { onClick: () => fetchPage() }, "重新读取") : pending ? /* @__PURE__ */ import_react8.default.createElement("small", { role: "status" }, "正在读取…") : ready && result.more ? /* @__PURE__ */ import_react8.default.createElement("button", { className: "sl-older", onClick: () => fetchPage(rows.at(-1).n) }, "查看更早的片段") : null);
+  )), /* @__PURE__ */ import_react9.default.createElement("small", null, !enabled ? "已暂停生成，原有经历保留。" : target ? "仅本分支下一轮有效。角色到场或没有新进展时不另记一幕。" : "每轮至多增加一次模型调用。场外经历只有本人记得，回到现场不等于已经说出口。"))), visible.map(({ n, scene, speakers, round, messageId, away }) => /* @__PURE__ */ import_react9.default.createElement("article", { key: n, className: "sl-cut", "data-pair": !!away && !only }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-row sl-cut-label" }, /* @__PURE__ */ import_react9.default.createElement("i", null), round ? "第 " + round + " 轮" : "记录 " + n, /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-space" }), messageId && director && /* @__PURE__ */ import_react9.default.createElement(Btn, { i: "inspect", label: "查看本轮调用", onClick: () => calls(messageId) })), /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-takes" }, (!director || !only) && /* @__PURE__ */ import_react9.default.createElement("section", { className: "sl-here" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-row sl-take-title" }, /* @__PURE__ */ import_react9.default.createElement(Icon, { i: "eye", size: 16 }), "现场"), /* @__PURE__ */ import_react9.default.createElement("p", null, scene), speakers.map((p) => /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-quote", key: p.actor }, /* @__PURE__ */ import_react9.default.createElement(Face2, { id: p.actor, name: p.name, faces: data.faces }), /* @__PURE__ */ import_react9.default.createElement("div", null, /* @__PURE__ */ import_react9.default.createElement("strong", null, p.name), /* @__PURE__ */ import_react9.default.createElement("span", null, p.type === "action" ? "（" + p.text + "）" : p.text))))), director && away && /* @__PURE__ */ import_react9.default.createElement("section", { className: "sl-there" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-row sl-take-title" }, /* @__PURE__ */ import_react9.default.createElement(Icon, { i: "moon", size: 16 }), "同一时间 · 场外"), /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-row sl-away-head" }, /* @__PURE__ */ import_react9.default.createElement(Face2, { id: away.actor, name: away.name, faces: data.faces }), /* @__PURE__ */ import_react9.default.createElement("strong", null, away.name), /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-space" }), /* @__PURE__ */ import_react9.default.createElement(Btn, { label: "查看这位角色的场外记忆", i: "motion", onClick: () => memory(away.actor) })), /* @__PURE__ */ import_react9.default.createElement("p", null, away.text), /* @__PURE__ */ import_react9.default.createElement("small", null, /* @__PURE__ */ import_react9.default.createElement(Icon, { i: away.returned ? "person" : away.meet ? "threads" : "lock", size: 15 }), away.returned ? "后来已登场" : away.meet ? "想约见玩家" : "仅本人知情"))))), !visible.length && !pending && !error && /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-view-empty" }, /* @__PURE__ */ import_react9.default.createElement(Icon, { i: "scene", size: 26 }), rows.length ? "已加载的片段中没有场外行动" : "下一轮完成后，这里会出现故事片段"), error ? /* @__PURE__ */ import_react9.default.createElement("button", { onClick: () => fetchPage() }, "重新读取") : pending ? /* @__PURE__ */ import_react9.default.createElement("small", { role: "status" }, "正在读取…") : ready && result.more ? /* @__PURE__ */ import_react9.default.createElement("button", { className: "sl-older", onClick: () => fetchPage(rows.at(-1).n) }, "查看更早的片段") : null);
 }
 
 // ui/panel.jsx
 function Pick({ value, items, onChange, label, disabled = false, audition }) {
-  const [open, set] = (0, import_react9.useState)(false), [q, search] = (0, import_react9.useState)(""), [above, flip] = (0, import_react9.useState)(false), root = (0, import_react9.useRef)(), input = (0, import_react9.useRef)();
+  const [open, set] = (0, import_react10.useState)(false), [q, search] = (0, import_react10.useState)(""), [above, flip] = (0, import_react10.useState)(false), root = (0, import_react10.useRef)(), input = (0, import_react10.useRef)();
   const people = ["查看角色", "玩家身份", "关系对象", "发声角色"].includes(label);
   const choices = items.filter(([, n]) => n.toLowerCase().includes(q.trim().toLowerCase()));
   const selected = items.find((r) => r[0] === value);
-  const name2 = (key, n) => /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, people && key && /* @__PURE__ */ import_react9.default.createElement(Seal, { name: n }), /* @__PURE__ */ import_react9.default.createElement("span", { className: "sl-pick-name" }, n));
+  const name2 = (key, n) => /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, people && key && /* @__PURE__ */ import_react10.default.createElement(Seal, { name: n }), /* @__PURE__ */ import_react10.default.createElement("span", { className: "sl-pick-name" }, n));
   const close = () => {
     set(false);
     search("");
@@ -1110,7 +1474,7 @@ function Pick({ value, items, onChange, label, disabled = false, audition }) {
     root.current.style.setProperty("--room", rows * step + padding + "px");
     set(true);
   }
-  (0, import_react9.useEffect)(() => {
+  (0, import_react10.useEffect)(() => {
     const out = (e) => {
       if (!root.current?.contains(e.target)) close();
     };
@@ -1138,33 +1502,33 @@ function Pick({ value, items, onChange, label, disabled = false, audition }) {
       buttons[n < 0 ? Math.max(0, choices.findIndex((x) => x[0] === value)) : (n + (e.key === "ArrowUp" ? -1 : 1) + buttons.length) % buttons.length]?.focus();
     });
   }
-  return /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-pick", "data-up": above, ref: root, onKeyDown: keys, onBlur: (e) => {
+  return /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-pick", "data-up": above, ref: root, onKeyDown: keys, onBlur: (e) => {
     if (!e.currentTarget.contains(e.relatedTarget)) close();
-  } }, /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", "aria-label": label, title: selected?.[1] || label, "aria-haspopup": "listbox", "aria-expanded": open, disabled, onClick: () => open ? close() : expand() }, name2(value, selected?.[1] || label), /* @__PURE__ */ import_react9.default.createElement(Icon, { i: disabled ? "lock" : open ? "up" : "down", size: 16 })), open && /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-menu" }, items.length > 7 && /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-search" }, /* @__PURE__ */ import_react9.default.createElement(Icon, { i: "search", size: 16 }), /* @__PURE__ */ import_react9.default.createElement("input", { value: q, placeholder: "输入名称筛选", "aria-label": "筛选" + label, ref: input, onChange: (e) => search(e.target.value), onKeyDown: (e) => {
+  } }, /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", "aria-label": label, title: selected?.[1] || label, "aria-haspopup": "listbox", "aria-expanded": open, disabled, onClick: () => open ? close() : expand() }, name2(value, selected?.[1] || label), /* @__PURE__ */ import_react10.default.createElement(Icon, { i: disabled ? "lock" : open ? "up" : "down", size: 16 })), open && /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-menu" }, items.length > 7 && /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-search" }, /* @__PURE__ */ import_react10.default.createElement(Icon, { i: "search", size: 16 }), /* @__PURE__ */ import_react10.default.createElement("input", { value: q, placeholder: "输入名称筛选", "aria-label": "筛选" + label, ref: input, onChange: (e) => search(e.target.value), onKeyDown: (e) => {
     if (e.key === "Enter") {
       e.preventDefault();
       root.current.querySelector("[role=option]")?.click();
     }
-  } })), /* @__PURE__ */ import_react9.default.createElement("div", { role: "listbox", "aria-label": label }, choices.map(([k, n]) => {
-    const option = /* @__PURE__ */ import_react9.default.createElement("button", { key: k, type: "button", role: "option", "aria-selected": k === value, onClick: () => {
+  } })), /* @__PURE__ */ import_react10.default.createElement("div", { role: "listbox", "aria-label": label }, choices.map(([k, n]) => {
+    const option = /* @__PURE__ */ import_react10.default.createElement("button", { key: k, type: "button", role: "option", "aria-selected": k === value, onClick: () => {
       close();
       onChange(k);
       root.current.firstChild.focus({ preventScroll: true });
-    } }, name2(k, n), value === k && /* @__PURE__ */ import_react9.default.createElement(Icon, { i: "check" }));
-    return audition ? /* @__PURE__ */ import_react9.default.createElement("div", { key: k, className: "sl-voice-option" }, option, audition(k, n)) : option;
-  }), !choices.length && /* @__PURE__ */ import_react9.default.createElement("small", null, "没有匹配项"))));
+    } }, name2(k, n), value === k && /* @__PURE__ */ import_react10.default.createElement(Icon, { i: "check" }));
+    return audition ? /* @__PURE__ */ import_react10.default.createElement("div", { key: k, className: "sl-voice-option" }, option, audition(k, n)) : option;
+  }), !choices.length && /* @__PURE__ */ import_react10.default.createElement("small", null, "没有匹配项"))));
 }
 function Choice({ label, value, onChange }) {
-  return /* @__PURE__ */ import_react9.default.createElement("button", { className: "sl-choice", role: "switch", "aria-checked": !!value, onClick: () => onChange(!value) }, label, /* @__PURE__ */ import_react9.default.createElement("span", null));
+  return /* @__PURE__ */ import_react10.default.createElement("button", { className: "sl-choice", role: "switch", "aria-checked": !!value, onClick: () => onChange(!value) }, label, /* @__PURE__ */ import_react10.default.createElement("span", null));
 }
 function Profile({ actor, roster, pick, data, fields, navigate, update, write, busy }) {
   const person = roster.find(([k]) => k === actor)?.[1];
   const meta = data.cards.find((x) => x.id === actor);
   const card = meta?.body.split("\n").slice(1).join("\n") || "";
   const sections = card.split(/(?=^【[^】]+】)/mu).filter(Boolean);
-  return /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-profile" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-avatars" }, roster.map(([k, n]) => /* @__PURE__ */ import_react9.default.createElement("button", { key: k, "aria-pressed": actor === k, onClick: () => pick(k) }, /* @__PURE__ */ import_react9.default.createElement(Seal, { name: n }), /* @__PURE__ */ import_react9.default.createElement("span", null, n)))), /* @__PURE__ */ import_react9.default.createElement("section", { className: "sl-group sl-bio" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react9.default.createElement(Portrait, { name: person, id: actor, photo: data.faces?.[actor], update }), /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-space" }, /* @__PURE__ */ import_react9.default.createElement("strong", null, person), /* @__PURE__ */ import_react9.default.createElement("small", null, data.config.player === actor ? "玩家身份" : "角色档案")), /* @__PURE__ */ import_react9.default.createElement(Btn, { label: "关系与称呼", i: "network", onClick: () => navigate("network") }), /* @__PURE__ */ import_react9.default.createElement(Btn, { label: "记忆脉络", i: "motion", onClick: () => navigate("memory") })), /* @__PURE__ */ import_react9.default.createElement("details", { key: actor, className: "sl-traits" }, /* @__PURE__ */ import_react9.default.createElement("summary", null, /* @__PURE__ */ import_react9.default.createElement(Icon, { i: "direct", size: 16 }), /* @__PURE__ */ import_react9.default.createElement("strong", null, "表演倾向"), /* @__PURE__ */ import_react9.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react9.default.createElement("small", null, meta?.desire, " · ", meta?.conflict), /* @__PURE__ */ import_react9.default.createElement(Icon, { i: "down", size: 15 })), /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-temper" }, Object.entries(tendencies).map(([slot, values]) => {
+  return /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-profile" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-avatars" }, roster.map(([k, n]) => /* @__PURE__ */ import_react10.default.createElement("button", { key: k, "aria-pressed": actor === k, onClick: () => pick(k) }, /* @__PURE__ */ import_react10.default.createElement(Seal, { name: n }), /* @__PURE__ */ import_react10.default.createElement("span", null, n)))), /* @__PURE__ */ import_react10.default.createElement("section", { className: "sl-group sl-bio" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react10.default.createElement(Portrait, { name: person, id: actor, photo: data.faces?.[actor], update }), /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-space" }, /* @__PURE__ */ import_react10.default.createElement("strong", null, person), /* @__PURE__ */ import_react10.default.createElement("small", null, data.config.player === actor ? "玩家身份" : "角色档案")), /* @__PURE__ */ import_react10.default.createElement(Btn, { label: "关系与称呼", i: "network", onClick: () => navigate("network") }), /* @__PURE__ */ import_react10.default.createElement(Btn, { label: "记忆脉络", i: "motion", onClick: () => navigate("memory") })), /* @__PURE__ */ import_react10.default.createElement("details", { key: actor, className: "sl-traits" }, /* @__PURE__ */ import_react10.default.createElement("summary", null, /* @__PURE__ */ import_react10.default.createElement(Icon, { i: "direct", size: 16 }), /* @__PURE__ */ import_react10.default.createElement("strong", null, "表演倾向"), /* @__PURE__ */ import_react10.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react10.default.createElement("small", null, meta?.desire, " · ", meta?.conflict), /* @__PURE__ */ import_react10.default.createElement(Icon, { i: "down", size: 15 })), /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-temper" }, Object.entries(tendencies).map(([slot, values]) => {
     const current = fields.find((f) => f.owner === actor && f.slot === "manual.profile." + slot)?.body;
-    return /* @__PURE__ */ import_react9.default.createElement("label", { key: slot }, slot, /* @__PURE__ */ import_react9.default.createElement(
+    return /* @__PURE__ */ import_react10.default.createElement("label", { key: slot }, slot, /* @__PURE__ */ import_react10.default.createElement(
       Pick,
       {
         label: slot,
@@ -1174,20 +1538,20 @@ function Profile({ actor, roster, pick, data, fields, navigate, update, write, b
         onChange: (text) => write("note", { kind: "profile", actor, slot, text })
       }
     ));
-  })), /* @__PURE__ */ import_react9.default.createElement("small", null, "跟随设定会参考个人资料和世界书。手动选择只影响本局，下一次接话时生效。")), sections.map((block, i) => {
+  })), /* @__PURE__ */ import_react10.default.createElement("small", null, "跟随设定会参考个人资料和世界书。手动选择只影响本局，下一次接话时生效。")), sections.map((block, i) => {
     const m = block.match(/^【([^】]+)】/u);
-    return /* @__PURE__ */ import_react9.default.createElement("div", { key: i }, m && /* @__PURE__ */ import_react9.default.createElement("strong", { className: "sl-kicker" }, m[1]), /* @__PURE__ */ import_react9.default.createElement("p", null, block.slice(m?.[0].length || 0).trim()));
-  }), fields.filter((f) => f.owner === actor && f.kind === "profile" && !Object.keys(tendencies).some((k) => f.slot === "manual.profile." + k && tendencies[k].includes(f.body))).map((r) => /* @__PURE__ */ import_react9.default.createElement("div", { key: r.key }, /* @__PURE__ */ import_react9.default.createElement("strong", { className: "sl-kicker" }, r.slot.replace(/^manual\.profile\./, "")), /* @__PURE__ */ import_react9.default.createElement("p", null, r.body)))));
+    return /* @__PURE__ */ import_react10.default.createElement("div", { key: i }, m && /* @__PURE__ */ import_react10.default.createElement("strong", { className: "sl-kicker" }, m[1]), /* @__PURE__ */ import_react10.default.createElement("p", null, block.slice(m?.[0].length || 0).trim()));
+  }), fields.filter((f) => f.owner === actor && f.kind === "profile" && !Object.keys(tendencies).some((k) => f.slot === "manual.profile." + k && tendencies[k].includes(f.body))).map((r) => /* @__PURE__ */ import_react10.default.createElement("div", { key: r.key }, /* @__PURE__ */ import_react10.default.createElement("strong", { className: "sl-kicker" }, r.slot.replace(/^manual\.profile\./, "")), /* @__PURE__ */ import_react10.default.createElement("p", null, r.body)))));
 }
 function World({ fields, data, q, write, busy }) {
   const pos = data.library.findIndex((x) => x.id === data.currentBook);
   const book = data.library[pos];
   const next = book && data.library.slice(0, pos).find((x) => x.title === book.title && x.characters === book.characters);
-  const [scope, set] = (0, import_react9.useState)("");
+  const [scope, set] = (0, import_react10.useState)("");
   const all = [...fields.filter((x) => x.kind === "world" && x.n > 0).map((x) => ({ title: x.slot.replace(/^manual\.world\./, ""), text: x.body, scope: x.owner === "@world" ? "public" : "private" })), ...data.world];
   const category2 = (w) => w.scope === "public" ? "公共" : w.scope === "private" ? "导演 · 本局" : w.constant ? "导演 · 常驻" : "导演 · 触发";
   const rows = all.filter((w) => (!scope || category2(w) === scope) && [w.title, w.text, ...w.keys || [], ...w.secondaryKeys || [], ...w.performers || [], triggers[w.trigger]].join(" ").toLowerCase().includes(q.trim().toLowerCase()));
-  return /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, book && /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-book-revision" }, /* @__PURE__ */ import_react9.default.createElement("span", null, "导演条目 · ", book.id.slice(0, 6)), next && data.config.active && /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, /* @__PURE__ */ import_react9.default.createElement(
+  return /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, book && /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-book-revision" }, /* @__PURE__ */ import_react10.default.createElement("span", null, "导演条目 · ", book.id.slice(0, 6)), next && data.config.active && /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement(
     Btn,
     {
       i: "reload",
@@ -1197,16 +1561,16 @@ function World({ fields, data, q, write, busy }) {
     },
     "更新至 ",
     next.id.slice(0, 6)
-  ), /* @__PURE__ */ import_react9.default.createElement("small", null, "将另存一个可切换的版本，保留人物、记忆和公共设定。"))), !!all.length && /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-chips" }, ["", ...new Set(all.map(category2))].map((k) => /* @__PURE__ */ import_react9.default.createElement("button", { key: k, "aria-pressed": scope === k, onClick: () => set(k) }, k || "全部", /* @__PURE__ */ import_react9.default.createElement("span", null, k ? all.filter((w) => category2(w) === k).length : all.length)))), !rows.length ? /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-empty" }, /* @__PURE__ */ import_react9.default.createElement(Icon, { i: "book", size: 27 }), all.length ? "没有匹配的条目" : "暂无世界条目，可以在对话中补充。") : /* @__PURE__ */ import_react9.default.createElement("section", { className: "sl-library" }, rows.map((w, i) => /* @__PURE__ */ import_react9.default.createElement("details", { key: w.title + i }, /* @__PURE__ */ import_react9.default.createElement("summary", null, /* @__PURE__ */ import_react9.default.createElement(Icon, { i: category2(w) === "公共" ? "book" : w.constant ? "moon" : "direct", size: 17 }), /* @__PURE__ */ import_react9.default.createElement("strong", { className: "sl-space" }, w.title), /* @__PURE__ */ import_react9.default.createElement("small", null, category2(w)), /* @__PURE__ */ import_react9.default.createElement(Icon, { i: "down", size: 16 })), w.sourceBook && /* @__PURE__ */ import_react9.default.createElement("small", null, "独立书库 · ", data.shelf?.find((b) => b.id === w.sourceBook)?.title), (w.until || w.after) && /* @__PURE__ */ import_react9.default.createElement("small", null, w.until || w.after, " · ", w.until ? "完成前" : "完成后", "启用"), w.trigger && /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-condition" }, /* @__PURE__ */ import_react9.default.createElement(Icon, { i: "motion", size: 15 }), triggers[w.trigger], w.temperament && /* @__PURE__ */ import_react9.default.createElement("span", null, " · ", { high: "欲望强烈", restrained: "长期压抑", reserved: "慢热" }[w.temperament])), /* @__PURE__ */ import_react9.default.createElement("p", null, w.text), w.keys?.length > 0 && /* @__PURE__ */ import_react9.default.createElement("small", null, "主关键词　", w.keys.join(" · ")), w.secondaryKeys?.length > 0 && /* @__PURE__ */ import_react9.default.createElement("small", null, w.trigger ? "额外场景线索" : "还需命中", "　", w.secondaryKeys.join(" · ")), w.performers?.length > 0 && /* @__PURE__ */ import_react9.default.createElement("small", null, "命中后同步给　", w.performers.includes("*") ? "登场角色" : w.performers.join(" · "))))));
+  ), /* @__PURE__ */ import_react10.default.createElement("small", null, "将另存一个可切换的版本，保留人物、记忆和公共设定。"))), !!all.length && /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-chips" }, ["", ...new Set(all.map(category2))].map((k) => /* @__PURE__ */ import_react10.default.createElement("button", { key: k, "aria-pressed": scope === k, onClick: () => set(k) }, k || "全部", /* @__PURE__ */ import_react10.default.createElement("span", null, k ? all.filter((w) => category2(w) === k).length : all.length)))), !rows.length ? /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-empty" }, /* @__PURE__ */ import_react10.default.createElement(Icon, { i: "book", size: 27 }), all.length ? "没有匹配的条目" : "暂无世界条目，可以在对话中补充。") : /* @__PURE__ */ import_react10.default.createElement("section", { className: "sl-library" }, rows.map((w, i) => /* @__PURE__ */ import_react10.default.createElement("details", { key: w.title + i }, /* @__PURE__ */ import_react10.default.createElement("summary", null, /* @__PURE__ */ import_react10.default.createElement(Icon, { i: category2(w) === "公共" ? "book" : w.constant ? "moon" : "direct", size: 17 }), /* @__PURE__ */ import_react10.default.createElement("strong", { className: "sl-space" }, w.title), /* @__PURE__ */ import_react10.default.createElement("small", null, category2(w)), /* @__PURE__ */ import_react10.default.createElement(Icon, { i: "down", size: 16 })), w.sourceBook && /* @__PURE__ */ import_react10.default.createElement("small", null, "独立书库 · ", data.shelf?.find((b) => b.id === w.sourceBook)?.title), (w.until || w.after) && /* @__PURE__ */ import_react10.default.createElement("small", null, w.until || w.after, " · ", w.until ? "完成前" : "完成后", "启用"), w.trigger && /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-condition" }, /* @__PURE__ */ import_react10.default.createElement(Icon, { i: "motion", size: 15 }), triggers[w.trigger], w.temperament && /* @__PURE__ */ import_react10.default.createElement("span", null, " · ", { high: "欲望强烈", restrained: "长期压抑", reserved: "慢热" }[w.temperament])), /* @__PURE__ */ import_react10.default.createElement("p", null, w.text), w.keys?.length > 0 && /* @__PURE__ */ import_react10.default.createElement("small", null, "主关键词　", w.keys.join(" · ")), w.secondaryKeys?.length > 0 && /* @__PURE__ */ import_react10.default.createElement("small", null, w.trigger ? "额外场景线索" : "还需命中", "　", w.secondaryKeys.join(" · ")), w.performers?.length > 0 && /* @__PURE__ */ import_react10.default.createElement("small", null, "命中后同步给　", w.performers.includes("*") ? "登场角色" : w.performers.join(" · "))))));
 }
 var tabs = [["start", "book", "开局"], ["actors", "person", "角色"], ["offstage", "scene", "场外"], ["network", "network", "关系"], ["memory", "motion", "记忆"], ["world", "text", "世界书"], ["paths", "fork", "分支"], ["inspect", "inspect", "调用"], ["voice", "voices", "语音"]];
 var schemes = [["auto", "跟随 DSH"], ["light", "浅色"], ["dark", "深色"]];
 function Panel({ id, api: api2, side, open, newProject, tick, refresh, docked, focus, audio, branch }) {
-  const [mode, setMode] = (0, import_react9.useState)("global"), [chosen, select] = (0, import_react9.useState)(""), [initialPeer, pair] = (0, import_react9.useState)(""), [messageId, inspect] = (0, import_react9.useState)("");
-  const [request, pin] = (0, import_react9.useState)(null);
-  const [memoryQuery, findMemory] = (0, import_react9.useState)("");
-  const [tab2, setTab] = (0, import_react9.useState)("start"), [data, setData] = (0, import_react9.useState)(), [error, report] = (0, import_react9.useState)(""), [busy, setBusy] = (0, import_react9.useState)(false);
-  (0, import_react9.useEffect)(() => {
+  const [mode, setMode] = (0, import_react10.useState)("global"), [chosen, select] = (0, import_react10.useState)(""), [initialPeer, pair] = (0, import_react10.useState)(""), [messageId, inspect] = (0, import_react10.useState)("");
+  const [request, pin] = (0, import_react10.useState)(null);
+  const [memoryQuery, findMemory] = (0, import_react10.useState)("");
+  const [tab2, setTab] = (0, import_react10.useState)("start"), [data, setData] = (0, import_react10.useState)(), [error, report] = (0, import_react10.useState)(""), [busy, setBusy] = (0, import_react10.useState)(false);
+  (0, import_react10.useEffect)(() => {
     if (!docked || !focus) return;
     const receive = () => {
       const target2 = focus.get(id);
@@ -1225,13 +1589,13 @@ function Panel({ id, api: api2, side, open, newProject, tick, refresh, docked, f
     window.addEventListener("story-studio-focus", receive);
     return () => window.removeEventListener("story-studio-focus", receive);
   }, [id, docked, focus]);
-  const [look, style] = (0, import_react9.useState)(() => localStorage.getItem("story-look") || "auto"), [tone, color] = (0, import_react9.useState)(() => localStorage.getItem("story-tone") || "sea");
-  const [selected, pick] = (0, import_react9.useState)(""), [prefs, toggle] = (0, import_react9.useState)(false), [project, projectName] = (0, import_react9.useState)("");
-  const [kind, kindOf] = (0, import_react9.useState)("profile"), [target, choose] = (0, import_react9.useState)(""), [use, usage] = (0, import_react9.useState)("direct");
-  const [extra, show] = (0, import_react9.useState)(false), [q, search] = (0, import_react9.useState)("");
-  const [newMode, setNewMode] = (0, import_react9.useState)("");
-  const file = (0, import_react9.useRef)(), generation = (0, import_react9.useRef)(0), editorRef = (0, import_react9.useRef)();
-  (0, import_react9.useEffect)(() => {
+  const [look, style] = (0, import_react10.useState)(() => localStorage.getItem("story-look") || "auto"), [tone, color] = (0, import_react10.useState)(() => localStorage.getItem("story-tone") || "sea");
+  const [selected, pick] = (0, import_react10.useState)(""), [prefs, toggle] = (0, import_react10.useState)(false), [project, projectName] = (0, import_react10.useState)("");
+  const [kind, kindOf] = (0, import_react10.useState)("profile"), [target, choose] = (0, import_react10.useState)(""), [use, usage] = (0, import_react10.useState)("direct");
+  const [extra, show] = (0, import_react10.useState)(false), [q, search] = (0, import_react10.useState)("");
+  const [newMode, setNewMode] = (0, import_react10.useState)("");
+  const file = (0, import_react10.useRef)(), generation = (0, import_react10.useRef)(0), editorRef = (0, import_react10.useRef)();
+  (0, import_react10.useEffect)(() => {
     const sync = () => {
       style(localStorage.getItem("story-look") || "auto");
       color(localStorage.getItem("story-tone") || "sea");
@@ -1251,7 +1615,7 @@ function Panel({ id, api: api2, side, open, newProject, tick, refresh, docked, f
       return null;
     }
   }
-  (0, import_react9.useEffect)(() => {
+  (0, import_react10.useEffect)(() => {
     const order = ++generation.current;
     read("panel").then((v) => {
       if (v && generation.current === order) setData(v);
@@ -1272,7 +1636,7 @@ function Panel({ id, api: api2, side, open, newProject, tick, refresh, docked, f
       setBusy(false);
     }
   }
-  if (!data) return /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-page" }, error || "正在读取故事…", error && /* @__PURE__ */ import_react9.default.createElement(Btn, { label: "重新载入", i: "reload", onClick: () => refresh(id) }));
+  if (!data) return /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-page" }, error || "正在读取故事…", error && /* @__PURE__ */ import_react10.default.createElement(Btn, { label: "重新载入", i: "reload", onClick: () => refresh(id) }));
   const { actors, fields, config: cfg } = data;
   const openings = [["blank", "空白故事"], ...data.library.map((b) => ["book:" + b.id, b.title + " · " + b.characters + " 人" + (data.library.some((x) => x.id !== b.id && x.title === b.title) ? " · " + b.id.slice(0, 6) : "")])];
   const nextMode = data.started && newMode || cfg.mode;
@@ -1350,15 +1714,15 @@ function Panel({ id, api: api2, side, open, newProject, tick, refresh, docked, f
     }
   }
   const scene = data.lines.findLast((row) => row.kind === "scene")?.body;
-  const palette = /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-inline" }, ["sea", "lake", "iris", "wine"].map((t) => /* @__PURE__ */ import_react9.default.createElement("button", { className: "sl-dot", key: t, title: { sea: "深海蓝", lake: "湖青", iris: "月夜紫", wine: "莓果红" }[t], "data-tone": t, "aria-pressed": tone === t, onClick: () => {
+  const palette = /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-inline" }, ["sea", "lake", "iris", "wine"].map((t) => /* @__PURE__ */ import_react10.default.createElement("button", { className: "sl-dot", key: t, title: { sea: "深海蓝", lake: "湖青", iris: "月夜紫", wine: "莓果红" }[t], "data-tone": t, "aria-pressed": tone === t, onClick: () => {
     preference("tone", t);
   } })));
-  return /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-page", "data-docked": !!docked, "data-tone": tone, "data-theme": look }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-cover" }, /* @__PURE__ */ import_react9.default.createElement(Evening, null), /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-head" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-space" }, /* @__PURE__ */ import_react9.default.createElement("small", null, /* @__PURE__ */ import_react9.default.createElement(Icon, { i: "studio", size: 15 }), cfg.active ? "故事进行中" : "当前会话未启用", /* @__PURE__ */ import_react9.default.createElement("i", null), actors.length, " 位角色"), /* @__PURE__ */ import_react9.default.createElement("strong", { title: title2 }, title2)), /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-toolbar" }, /* @__PURE__ */ import_react9.default.createElement(Btn, { i: cfg.thoughts ? "eye" : "hidden", label: "角色内心", "aria-pressed": cfg.thoughts, onClick: () => configure({ thoughts: !cfg.thoughts }) }), /* @__PURE__ */ import_react9.default.createElement(Btn, { i: "palette", label: "外观", "aria-expanded": prefs, onClick: () => toggle(!prefs) }), !docked && /* @__PURE__ */ import_react9.default.createElement(Btn, { i: "side", label: "在右侧打开", onClick: () => side(id, { tab: tab2, actor, mode, messageId }) })))), prefs && /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-row sl-prefs" }, palette, /* @__PURE__ */ import_react9.default.createElement(Pick, { label: "明暗", items: schemes, value: look, onChange: (v) => {
+  return /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-page", "data-docked": !!docked, "data-tone": tone, "data-theme": look }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-cover" }, /* @__PURE__ */ import_react10.default.createElement(Evening, null), /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-head" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-space" }, /* @__PURE__ */ import_react10.default.createElement("small", null, /* @__PURE__ */ import_react10.default.createElement(Icon, { i: "studio", size: 15 }), cfg.active ? "故事进行中" : "当前会话未启用", /* @__PURE__ */ import_react10.default.createElement("i", null), actors.length, " 位角色"), /* @__PURE__ */ import_react10.default.createElement("strong", { title: title2 }, title2)), /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-toolbar" }, /* @__PURE__ */ import_react10.default.createElement(Btn, { i: cfg.thoughts ? "eye" : "hidden", label: "角色内心", "aria-pressed": cfg.thoughts, onClick: () => configure({ thoughts: !cfg.thoughts }) }), /* @__PURE__ */ import_react10.default.createElement(Btn, { i: "palette", label: "外观", "aria-expanded": prefs, onClick: () => toggle(!prefs) }), !docked && /* @__PURE__ */ import_react10.default.createElement(Btn, { i: "side", label: "在右侧打开", onClick: () => side(id, { tab: tab2, actor, mode, messageId }) })))), prefs && /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-row sl-prefs" }, palette, /* @__PURE__ */ import_react10.default.createElement(Pick, { label: "明暗", items: schemes, value: look, onChange: (v) => {
     preference("look", v);
-  } })), /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-frame" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-tabs" }, tabs.map(([k, i, n]) => /* @__PURE__ */ import_react9.default.createElement(Btn, { key: k, i, label: n, "aria-pressed": tab2 === k, onClick: () => navigate(k) }, n))), /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-content", "data-tab": global ? "global" : tab2, key: tab2 }, (error || data.error) && /* @__PURE__ */ import_react9.default.createElement("div", { role: "alert" }, error || data.error, /* @__PURE__ */ import_react9.default.createElement(Btn, { i: "reload", label: "重新载入", onClick: () => {
+  } })), /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-frame" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-tabs" }, tabs.map(([k, i, n]) => /* @__PURE__ */ import_react10.default.createElement(Btn, { key: k, i, label: n, "aria-pressed": tab2 === k, onClick: () => navigate(k) }, n))), /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-content", "data-tab": global ? "global" : tab2, key: tab2 }, (error || data.error) && /* @__PURE__ */ import_react10.default.createElement("div", { role: "alert" }, error || data.error, /* @__PURE__ */ import_react10.default.createElement(Btn, { i: "reload", label: "重新载入", onClick: () => {
     report("");
     refresh(id);
-  } })), tab2 === "start" && /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-start" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-lead" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react9.default.createElement("strong", null, /* @__PURE__ */ import_react9.default.createElement(Icon, { i: "book" }), data.started ? "本局资料" : "故事开局"), /* @__PURE__ */ import_react9.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react9.default.createElement(Btn, { label: "导入开局", i: "upload", onClick: () => file.current.click() }), /* @__PURE__ */ import_react9.default.createElement(Btn, { label: "刷新资料库", i: "reload", onClick: () => refresh(id) })), /* @__PURE__ */ import_react9.default.createElement("input", { hidden: true, type: "file", multiple: true, accept: ".json", ref: file, onChange: load }), scene && /* @__PURE__ */ import_react9.default.createElement("p", { className: "sl-excerpt" }, scene), /* @__PURE__ */ import_react9.default.createElement(
+  } })), tab2 === "start" && /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-start" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-lead" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react10.default.createElement("strong", null, /* @__PURE__ */ import_react10.default.createElement(Icon, { i: "book" }), data.started ? "本局资料" : "故事开局"), /* @__PURE__ */ import_react10.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react10.default.createElement(Btn, { label: "导入开局", i: "upload", onClick: () => file.current.click() }), /* @__PURE__ */ import_react10.default.createElement(Btn, { label: "刷新资料库", i: "reload", onClick: () => refresh(id) })), /* @__PURE__ */ import_react10.default.createElement("input", { hidden: true, type: "file", multiple: true, accept: ".json", ref: file, onChange: load }), scene && /* @__PURE__ */ import_react10.default.createElement("p", { className: "sl-excerpt" }, scene), /* @__PURE__ */ import_react10.default.createElement(
     Pick,
     {
       label: "选择开局",
@@ -1367,7 +1731,7 @@ function Panel({ id, api: api2, side, open, newProject, tick, refresh, docked, f
       disabled: data.started,
       onChange: (mode2) => configure({ mode: mode2, player: "" })
     }
-  ), /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-stats" }, [["角色", actors.length, "actors", "people"], ["关系", fields.filter((f) => f.kind === "relationship").length, "network", "network"], ["世界书", data.world.length + fields.filter((x) => x.kind === "world" && x.n > 0).length, "world", "book"]].map(([n, count, to, icon]) => /* @__PURE__ */ import_react9.default.createElement("button", { key: to, onClick: () => navigate(to) }, /* @__PURE__ */ import_react9.default.createElement(Icon, { i: icon, size: 18 }), /* @__PURE__ */ import_react9.default.createElement("b", null, count), n)))), /* @__PURE__ */ import_react9.default.createElement("section", { className: "sl-group sl-session" }, /* @__PURE__ */ import_react9.default.createElement("strong", null, /* @__PURE__ */ import_react9.default.createElement(Icon, { i: "direct" }), "会话设置"), /* @__PURE__ */ import_react9.default.createElement(Choice, { label: "在此会话启用故事", value: cfg.active, onChange: (active) => configure({ active, intent: "toggle" }) }), data.started && /* @__PURE__ */ import_react9.default.createElement("small", null, "DSH 已锁定这段会话的原生模式。", cfg.active ? "关闭可暂停故事，保留进度。" : "故事已暂停，重新开启后从当前版本继续。"), data.cwd && /* @__PURE__ */ import_react9.default.createElement(Choice, { label: "此项目的新会话默认启用", value: data.project, onChange: (project2) => configure({ project: project2 }) }), data.canSpawn && /* @__PURE__ */ import_react9.default.createElement(Choice, { label: "角色使用原生子智能体", value: cfg.nativeActors !== false, onChange: (nativeActors) => configure({ nativeActors }) }), /* @__PURE__ */ import_react9.default.createElement("small", null, data.canSpawn && cfg.nativeActors !== false ? "同一角色复用一个 DSH 子会话，现场和场外共用。每轮只读取当前分支中角色知情的内容。" : (data.canSpawn ? "轻量模式。" : "当前宿主未提供原生派遣。") + "角色独立接话，进度在故事编队中查看。"), /* @__PURE__ */ import_react9.default.createElement("label", null, "玩家身份", /* @__PURE__ */ import_react9.default.createElement(Pick, { label: "玩家身份", items: [["", "自定义玩家"], ...roster], value: cfg.player, onChange: (player) => configure({ player }) })), /* @__PURE__ */ import_react9.default.createElement("small", null, cfg.active ? "回到「对话」发送消息。用「导演，」开头可给导演单独补充设定。" : "开启本会话的故事模式，或在下方新建独立项目。")), /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-group sl-project" }, /* @__PURE__ */ import_react9.default.createElement("strong", null, /* @__PURE__ */ import_react9.default.createElement(Icon, { i: "fork" }), "新建故事项目"), data.started && /* @__PURE__ */ import_react9.default.createElement(Pick, { label: "新项目开局", items: openings, value: nextMode, onChange: setNewMode }), /* @__PURE__ */ import_react9.default.createElement("small", null, data.started ? "新项目从选定开局开始，不带入本局进度。" : "沿用上方开局和玩家身份。"), /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react9.default.createElement("input", { className: "sl-space", "aria-label": "项目名称", value: project, placeholder: "项目名称", onChange: (e) => projectName(e.target.value) }), /* @__PURE__ */ import_react9.default.createElement(Btn, { cls: "sl-accent", i: "plus", label: "新建项目", disabled: busy || !project.trim(), onClick: async () => {
+  ), /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-stats" }, [["角色", actors.length, "actors", "people"], ["关系", fields.filter((f) => f.kind === "relationship").length, "network", "network"], ["世界书", data.world.length + fields.filter((x) => x.kind === "world" && x.n > 0).length, "world", "book"]].map(([n, count, to, icon]) => /* @__PURE__ */ import_react10.default.createElement("button", { key: to, onClick: () => navigate(to) }, /* @__PURE__ */ import_react10.default.createElement(Icon, { i: icon, size: 18 }), /* @__PURE__ */ import_react10.default.createElement("b", null, count), n)))), /* @__PURE__ */ import_react10.default.createElement("section", { className: "sl-group sl-session" }, /* @__PURE__ */ import_react10.default.createElement("strong", null, /* @__PURE__ */ import_react10.default.createElement(Icon, { i: "direct" }), "会话设置"), /* @__PURE__ */ import_react10.default.createElement(Choice, { label: "在此会话启用故事", value: cfg.active, onChange: (active) => configure({ active, intent: "toggle" }) }), data.started && /* @__PURE__ */ import_react10.default.createElement("small", null, "DSH 已锁定这段会话的原生模式。", cfg.active ? "关闭可暂停故事，保留进度。" : "故事已暂停，重新开启后从当前版本继续。"), data.cwd && /* @__PURE__ */ import_react10.default.createElement(Choice, { label: "此项目的新会话默认启用", value: data.project, onChange: (project2) => configure({ project: project2 }) }), data.canSpawn && /* @__PURE__ */ import_react10.default.createElement(Choice, { label: "角色使用原生子智能体", value: cfg.nativeActors !== false, onChange: (nativeActors) => configure({ nativeActors }) }), /* @__PURE__ */ import_react10.default.createElement("small", null, data.canSpawn && cfg.nativeActors !== false ? "同一角色复用一个 DSH 子会话，现场和场外共用。每轮只读取当前分支中角色知情的内容。" : (data.canSpawn ? "轻量模式。" : "当前宿主未提供原生派遣。") + "角色独立接话，进度在故事编队中查看。"), /* @__PURE__ */ import_react10.default.createElement("label", null, "玩家身份", /* @__PURE__ */ import_react10.default.createElement(Pick, { label: "玩家身份", items: [["", "自定义玩家"], ...roster], value: cfg.player, onChange: (player) => configure({ player }) })), /* @__PURE__ */ import_react10.default.createElement("small", null, cfg.active ? "回到「对话」发送消息。用「导演，」开头可给导演单独补充设定。" : "开启本会话的故事模式，或在下方新建独立项目。")), /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-group sl-project" }, /* @__PURE__ */ import_react10.default.createElement("strong", null, /* @__PURE__ */ import_react10.default.createElement(Icon, { i: "fork" }), "新建故事项目"), data.started && /* @__PURE__ */ import_react10.default.createElement(Pick, { label: "新项目开局", items: openings, value: nextMode, onChange: setNewMode }), /* @__PURE__ */ import_react10.default.createElement("small", null, data.started ? "新项目从选定开局开始，不带入本局进度。" : "沿用上方开局和玩家身份。"), /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react10.default.createElement("input", { className: "sl-space", "aria-label": "项目名称", value: project, placeholder: "项目名称", onChange: (e) => projectName(e.target.value) }), /* @__PURE__ */ import_react10.default.createElement(Btn, { cls: "sl-accent", i: "plus", label: "新建项目", disabled: busy || !project.trim(), onClick: async () => {
     setBusy(true);
     try {
       await newProject(id, project, { ...cfg, mode: nextMode, player: fromSeed ? cfg.player : "", voices: nextMode === cfg.mode ? cfg.voices : {} });
@@ -1376,43 +1740,25 @@ function Panel({ id, api: api2, side, open, newProject, tick, refresh, docked, f
     } finally {
       setBusy(false);
     }
-  } }))), /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-group sl-save" }, /* @__PURE__ */ import_react9.default.createElement("strong", null, /* @__PURE__ */ import_react9.default.createElement(Icon, { i: "data" }), "保存与版本"), /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-actions" }, [["exportOpening", "开局"], ["exportState", "当前设定"], ["exportText", "对话"]].map(([op, label]) => /* @__PURE__ */ import_react9.default.createElement(Btn, { i: "download", label: "导出" + label, key: op, disabled: !data.tip && op === "exportText" || op === "exportOpening" && cfg.mode === "blank", onClick: () => download2(op) }, label))))), tab2 === "network" && /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-modes" }, /* @__PURE__ */ import_react9.default.createElement("button", { "aria-pressed": global, onClick: () => {
+  } }))), /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-group sl-save" }, /* @__PURE__ */ import_react10.default.createElement("strong", null, /* @__PURE__ */ import_react10.default.createElement(Icon, { i: "data" }), "保存与版本"), /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-actions" }, [["exportOpening", "开局"], ["exportState", "当前设定"], ["exportText", "对话"]].map(([op, label]) => /* @__PURE__ */ import_react10.default.createElement(Btn, { i: "download", label: "导出" + label, key: op, disabled: !data.tip && op === "exportText" || op === "exportOpening" && cfg.mode === "blank", onClick: () => download2(op) }, label))))), tab2 === "network" && /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-modes" }, /* @__PURE__ */ import_react10.default.createElement("button", { "aria-pressed": global, onClick: () => {
     setMode("global");
     show(false);
-  } }, /* @__PURE__ */ import_react9.default.createElement(Icon, { i: "network" }), "导演全局"), /* @__PURE__ */ import_react9.default.createElement("button", { "aria-pressed": !global, onClick: () => {
+  } }, /* @__PURE__ */ import_react10.default.createElement(Icon, { i: "network" }), "导演全局"), /* @__PURE__ */ import_react10.default.createElement("button", { "aria-pressed": !global, onClick: () => {
     drill(chosen || actor);
-  } }, /* @__PURE__ */ import_react9.default.createElement(Icon, { i: "person" }), "人物视角")), global && /* @__PURE__ */ import_react9.default.createElement(GlobalMap, { data, selected: chosen, select, drill }), tab2 === "offstage" && /* @__PURE__ */ import_react9.default.createElement(Viewpoints, { ...{ data, read, roster, Pick, configure, busy }, memory: (id2) => {
+  } }, /* @__PURE__ */ import_react10.default.createElement(Icon, { i: "person" }), "人物视角")), global && /* @__PURE__ */ import_react10.default.createElement(GlobalMap, { data, selected: chosen, select, drill }), tab2 === "offstage" && /* @__PURE__ */ import_react10.default.createElement(Viewpoints, { ...{ data, read, roster, Pick, configure, busy }, memory: (id2) => {
     pick(id2);
     navigate("memory");
     findMemory("场外");
   }, calls: (id2) => {
     navigate("inspect");
     inspect(id2);
-  } }), tab2 === "paths" && /* @__PURE__ */ import_react9.default.createElement(Paths, { ...{ id, read, data, refresh, branch } }), tab2 === "inspect" && /* @__PURE__ */ import_react9.default.createElement(Inspect, { ...{ data, read, Pick, messageId, request } }), editor && /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-row sl-tools" }, tab2 === "world" ? /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-search sl-space" }, /* @__PURE__ */ import_react9.default.createElement(Icon, { i: "search", size: 17 }), /* @__PURE__ */ import_react9.default.createElement("input", { "aria-label": "搜索世界书", placeholder: "搜索世界书", value: q, onChange: (e) => search(e.target.value) })) : roster.length ? /* @__PURE__ */ import_react9.default.createElement(Pick, { label: "查看角色", items: roster, value: actor, onChange: (a) => {
+  } }), tab2 === "paths" && /* @__PURE__ */ import_react10.default.createElement(Paths, { ...{ id, read, data, refresh, branch } }), tab2 === "inspect" && /* @__PURE__ */ import_react10.default.createElement(Inspect, { ...{ data, read, Pick, messageId, request } }), editor && /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-row sl-tools" }, tab2 === "world" ? /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-search sl-space" }, /* @__PURE__ */ import_react10.default.createElement(Icon, { i: "search", size: 17 }), /* @__PURE__ */ import_react10.default.createElement("input", { "aria-label": "搜索世界书", placeholder: "搜索世界书", value: q, onChange: (e) => search(e.target.value) })) : roster.length ? /* @__PURE__ */ import_react10.default.createElement(Pick, { label: "查看角色", items: roster, value: actor, onChange: (a) => {
     pair("");
     pick(a);
-  } }) : /* @__PURE__ */ import_react9.default.createElement("small", { className: "sl-space" }, "可手动建角或让导演安排登场"), /* @__PURE__ */ import_react9.default.createElement(Btn, { cls: "sl-accent", i: extra ? "close" : "plus", label: extra ? "收起设定" : "补充设定", onClick: () => {
+  } }) : /* @__PURE__ */ import_react10.default.createElement("small", { className: "sl-space" }, "可手动建角或让导演安排登场"), /* @__PURE__ */ import_react10.default.createElement(Btn, { cls: "sl-accent", i: extra ? "close" : "plus", label: extra ? "收起设定" : "补充设定", onClick: () => {
     kindOf(!actor && tab2 !== "world" ? "role" : { actors: "role", network: "relationship", memory: "observation", world: "world" }[tab2]);
     show(!extra);
-  } })), extra && /* @__PURE__ */ import_react9.default.createElement("form", { ref: editorRef, className: "sl-group sl-add", onSubmit: note }, /* @__PURE__ */ import_react9.default.createElement(Pick, { label: "类型", items: [["role", "新角色"], ["world", "公共世界"], ...actor ? [["observation", "私人记忆"], ["profile", "个人设定"]] : [], ...peer ? [["relationship", "关系"], ["address", "称呼"]] : []], value: kind, onChange: kindOf }), ["address", "relationship"].includes(kind) && /* @__PURE__ */ import_react9.default.createElement(Pick, { label: "关系对象", items: others, value: peer, onChange: choose }), kind === "address" && /* @__PURE__ */ import_react9.default.createElement(Pick, { label: "用法", items: [["direct", "当面"], ["mention", "提及"]], value: use, onChange: usage }), kind !== "relationship" && /* @__PURE__ */ import_react9.default.createElement("input", { required: true, name: kind === "role" ? "name" : "slot", placeholder: kind === "role" ? "人物姓名" : kind === "address" ? "场合，如公司" : "条目名，同名更新" }), /* @__PURE__ */ import_react9.default.createElement("textarea", { name: "text", required: true, placeholder: kind === "relationship" ? "对方是我的…" : kind === "address" ? "多个称呼用顿号隔开" : "内容" }), /* @__PURE__ */ import_react9.default.createElement(Btn, { cls: "sl-accent", type: "submit", i: "check", label: "保存设定", disabled: busy })), tab2 === "actors" && actor && /* @__PURE__ */ import_react9.default.createElement(Profile, { update: portrait, ...{ actor, roster, pick, data, fields, navigate, write, busy } }), tab2 === "memory" && actor && /* @__PURE__ */ import_react9.default.createElement(Memory, { key: actor, initial: memoryQuery, ...{ actor, data, read, write } }), tab2 === "network" && !global && actor && /* @__PURE__ */ import_react9.default.createElement(Network, { key: actor, ...{ actor, data, read, pick, addAddress, initialPeer } }), tab2 === "world" && /* @__PURE__ */ import_react9.default.createElement(Shelf, { key: data.branch + ":" + data.rev, ...{ data, read, write, busy }, refresh: () => refresh(id) }), tab2 === "world" && /* @__PURE__ */ import_react9.default.createElement(World, { ...{ fields, data, q, write, busy } }), tab2 === "voice" && /* @__PURE__ */ import_react9.default.createElement(Voice, { ...{ data, roster, configure, write, audio } }))));
-}
-function Voice({ data, roster, configure, write, audio }) {
-  const cfg = data.config, [who, set] = (0, import_react9.useState)("@director");
-  const selected = cfg.voices[who] || data.defaults[who];
-  const listen = data.speech && audio ? (voice, title2) => /* @__PURE__ */ import_react9.default.createElement(
-    Btn,
-    {
-      i: audio.preview === voice ? "stop" : "play",
-      label: (audio.preview === voice ? "停止试音 " : "试音 ") + title2,
-      cls: audio.preview === voice ? "sl-live" : "",
-      onClick: () => audio.audition(voice)
-    }
-  ) : null;
-  return /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-voice" }, audio && /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-group" }, /* @__PURE__ */ import_react9.default.createElement("strong", null, /* @__PURE__ */ import_react9.default.createElement(Icon, { i: "speaker" }), "自动朗读", audio.playing && /* @__PURE__ */ import_react9.default.createElement(Btn, { i: "stop", label: "停止本次朗读", onClick: audio.stop })), data.speech ? /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, /* @__PURE__ */ import_react9.default.createElement(Choice, { label: "读出新回复", value: audio.mode !== "off", onChange: (yes) => audio.change(yes ? "reply" : "off") }), audio.mode !== "off" && /* @__PURE__ */ import_react9.default.createElement(Choice, { label: "只读角色对白", value: audio.mode === "dialogue", onChange: (yes) => audio.change(yes ? "dialogue" : "reply") }), /* @__PURE__ */ import_react9.default.createElement("small", null, "只在当前标签页的这段对话生效。回复完成后按声线依次朗读。跳过玩家输入和内心独白。切换页面或版本会停止。")) : /* @__PURE__ */ import_react9.default.createElement("small", null, "先在下方配置 Azure 语音，再开启新回复朗读。"), audio.error && /* @__PURE__ */ import_react9.default.createElement("small", { role: "alert" }, audio.error)), /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-group" }, /* @__PURE__ */ import_react9.default.createElement("strong", null, /* @__PURE__ */ import_react9.default.createElement(Icon, { i: "voices" }), "角色声线"), /* @__PURE__ */ import_react9.default.createElement(Pick, { label: "发声角色", items: [["@director", "导演"], ["@narrator", "旁白"], ["@player", "玩家"], ...roster], value: who, onChange: set }), /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-voice-option" }, /* @__PURE__ */ import_react9.default.createElement(Pick, { label: "声线", audition: listen, items: data.voices.map((v) => [v, v.replace("zh-CN-", "").replace("Neural", "")]), value: selected, onChange: (voice) => configure({ voices: { ...cfg.voices, [who]: voice } }) }), listen?.(selected, "当前声线")), listen && /* @__PURE__ */ import_react9.default.createElement("small", null, "播放固定示例，不会发送剧情内容。点列表里的播放键可先试听，再选用。")), /* @__PURE__ */ import_react9.default.createElement("form", { className: "sl-group", onSubmit: async (e) => {
-    e.preventDefault();
-    const f = e.currentTarget;
-    if (await write("azure", Object.fromEntries(new FormData(f)))) f.elements.key.value = "";
-  } }, /* @__PURE__ */ import_react9.default.createElement("strong", null, /* @__PURE__ */ import_react9.default.createElement(Icon, { i: "speaker" }), "Azure 语音 · ", data.speech ? "已配置" : "未配置"), data.speechWarning && /* @__PURE__ */ import_react9.default.createElement("small", { role: "alert" }, data.speechWarning), /* @__PURE__ */ import_react9.default.createElement("small", null, "手动或自动朗读会把对应文字发送给 Azure，按服务用量计费。语音密钥保存于 DSH 主机，项目共用。"), /* @__PURE__ */ import_react9.default.createElement("input", { name: "region", required: true, placeholder: "区域，如 eastasia", defaultValue: data.region }), /* @__PURE__ */ import_react9.default.createElement("input", { name: "key", type: "password", required: true, placeholder: "语音密钥", autoComplete: "off" }), /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react9.default.createElement(Btn, { type: "submit", i: "save", label: "保存语音配置" }), data.speech && /* @__PURE__ */ import_react9.default.createElement(Btn, { i: "trash", label: "清除语音配置", onClick: () => write("azure", { clear: true }) }))));
+  } })), extra && /* @__PURE__ */ import_react10.default.createElement("form", { ref: editorRef, className: "sl-group sl-add", onSubmit: note }, /* @__PURE__ */ import_react10.default.createElement(Pick, { label: "类型", items: [["role", "新角色"], ["world", "公共世界"], ...actor ? [["observation", "私人记忆"], ["profile", "个人设定"]] : [], ...peer ? [["relationship", "关系"], ["address", "称呼"]] : []], value: kind, onChange: kindOf }), ["address", "relationship"].includes(kind) && /* @__PURE__ */ import_react10.default.createElement(Pick, { label: "关系对象", items: others, value: peer, onChange: choose }), kind === "address" && /* @__PURE__ */ import_react10.default.createElement(Pick, { label: "用法", items: [["direct", "当面"], ["mention", "提及"]], value: use, onChange: usage }), kind !== "relationship" && /* @__PURE__ */ import_react10.default.createElement("input", { required: true, name: kind === "role" ? "name" : "slot", placeholder: kind === "role" ? "人物姓名" : kind === "address" ? "场合，如公司" : "条目名，同名更新" }), /* @__PURE__ */ import_react10.default.createElement("textarea", { name: "text", required: true, placeholder: kind === "relationship" ? "对方是我的…" : kind === "address" ? "多个称呼用顿号隔开" : "内容" }), /* @__PURE__ */ import_react10.default.createElement(Btn, { cls: "sl-accent", type: "submit", i: "check", label: "保存设定", disabled: busy })), tab2 === "actors" && actor && /* @__PURE__ */ import_react10.default.createElement(Profile, { update: portrait, ...{ actor, roster, pick, data, fields, navigate, write, busy } }), tab2 === "memory" && actor && /* @__PURE__ */ import_react10.default.createElement(Memory, { key: actor, initial: memoryQuery, ...{ actor, data, read, write } }), tab2 === "network" && !global && actor && /* @__PURE__ */ import_react10.default.createElement(Network, { key: actor, ...{ actor, data, read, pick, addAddress, initialPeer } }), tab2 === "world" && /* @__PURE__ */ import_react10.default.createElement(Shelf, { key: data.branch + ":" + data.rev, ...{ data, read, write, busy }, refresh: () => refresh(id) }), tab2 === "world" && /* @__PURE__ */ import_react10.default.createElement(World, { ...{ fields, data, q, write, busy } }), tab2 === "voice" && /* @__PURE__ */ import_react10.default.createElement(Voice, { ...{ data, roster, configure, write, audio, busy, Pick, Choice }, request: (op, params) => api2(id, op, params) }))));
 }
 
 // ui/story.css
@@ -1738,31 +2084,15 @@ var story_default = `/* Native message actions retain DSH's typography and color
 // ui/workspace.css
 var workspace_default = '.sl-shelf,.sl-edition{display:grid;gap:10px;border-radius:16px;padding:14px;background:var(--surface);border:1px solid var(--line)}\n.sl-shelf>small,.sl-shelf-save small{font-size:13px;line-height:1.7}\n.sl-shelf>.sl-row,.sl-volume>.sl-row{gap:4px}\n.sl-shelf .sl-step{border-radius:12px;background:var(--soft);padding:8px 11px;font-size:14px}\n.sl-shelf .sl-step summary{display:flex;gap:8px;align-items:center;min-height:28px;cursor:pointer}\n.sl-shelf .sl-step summary::-webkit-details-marker{display:none}\n.sl-shelf .sl-step strong{flex:1;overflow-wrap:anywhere}\n.sl-shelf .sl-step small{font-size:13px;color:var(--ink)}\n.sl-shelf .sl-step p{color:var(--muted);line-height:1.7;margin:8px 0}\n.sl-shelf .sl-step[open] summary svg:last-child{transform:rotate(180deg)}\n.sl-volume{background:var(--soft);border:1px solid transparent;border-radius:12px;padding:7px 8px}\n.sl-volume[data-on=true]{border-color:color-mix(in srgb,var(--ink) 42%,transparent);background:var(--pale)}\n.sl-volume .sl-volume-toggle{display:flex;align-items:center;text-align:left;gap:10px;flex:1;line-height:1.6;font-size:14px;padding:5px}\n.sl-volume-toggle i{width:18px;height:18px;border-radius:6px;display:grid;place-items:center;background:var(--surface);border:1px solid var(--edge);flex:none}\n.sl-volume-toggle[aria-pressed=true] i{background:var(--ink);border-color:var(--ink);color:var(--surface)}\n.sl-volume .sl-chips{margin:6px 0 0;display:flex;flex-wrap:wrap;max-height:184px;overflow:auto;padding:4px 2px}\n.sl-volume .sl-chips button{font-size:13px;background:var(--surface);min-height:34px}\n.sl-volume .sl-chips button[aria-pressed=true]{color:var(--surface);background:var(--ink)}\n.sl-edition{background:var(--soft);padding:11px}\n.sl-edition label{display:grid;gap:6px;color:var(--muted);font-size:13px}\n.sl-edition textarea{line-height:1.7}\n.sl-shelf-save{position:sticky;bottom:3px;border-radius:12px;padding:7px;background:var(--surface);box-shadow:0 2px 14px #14223720;z-index:1}\n@container story (max-width:420px){\n  .sl-shelf{padding:10px}\n  .sl-volume{padding:6px}\n  .sl-shelf .sl-btn{min-width:32px;padding:6px}\n}\n.sl-page .sl-tabs .sl-btn{max-width:130px}\n.sl-modes{display:inline-flex;gap:3px;align-self:flex-start;border:1px solid var(--line);padding:3px;background:var(--surface);border-radius:12px}\n.sl-modes button,.sl-callers button{display:inline-flex;gap:7px;align-items:center;padding:8px 13px;border-radius:9px;font-size:13px;color:var(--muted)}\n.sl-modes button[aria-pressed=true],.sl-callers button[aria-pressed=true]{background:var(--pale);color:var(--ink);font-weight:600}\n.sl-global{display:grid;gap:14px;align-items:start;grid-template-columns:minmax(0,1fr)}\n.sl-chart{padding:10px;gap:6px}\n.sl-chart>.sl-row{gap:3px}\n.sl-chart>.sl-row>strong{margin:0 4px 0 2px}\n.sl-plane{position:relative;overflow:auto;overscroll-behavior:contain;cursor:grab;border-block:1px solid var(--line);max-height:min(60dvh,650px);background:radial-gradient(ellipse at 60% 50%,var(--pale),transparent 72%)}\n.sl-plane:active{cursor:grabbing}\n.sl-canvas{position:relative;user-select:none;touch-action:pan-x pan-y}\n.sl-canvas>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}\n.sl-canvas path{fill:none;pointer-events:stroke;cursor:pointer;stroke:color-mix(in srgb,var(--link) 72%,var(--surface));stroke-width:1.9;transition:opacity .15s}\n.sl-chart [data-kind=term]{--link:light-dark(#a66c38,#f7ba73)}\n.sl-canvas path.is-term{stroke:light-dark(#a66c38,#f7ba73);stroke-dasharray:5 4}\n.sl-canvas path[data-on=yes]{stroke-width:2.6;stroke:var(--link)}\n.sl-page .sl-vertex{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:4px;align-content:center;min-width:63px;max-width:86px;padding:4px;border-radius:15px}\n.sl-vertex .sl-seal,.sl-vertex img{height:39px;width:39px;box-shadow:0 0 0 3px var(--surface),0 3px 10px #183e661c;border-radius:50%;font-size:20px}\n.sl-vertex strong{border-radius:7px;background:var(--surface);font-size:13px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:1px 6px;color:var(--text)}\n.sl-vertex.is-dim{opacity:.48}\n.sl-page .sl-vertex:is(:hover,[aria-pressed=true]){background:var(--surface);box-shadow:0 0 0 1.5px var(--ink),0 5px 15px #142e4c22;opacity:1}\n.sl-filter{justify-content:center;padding-top:4px}\n.sl-overview .sl-peers{max-height:460px;overflow:auto}\n.sl-overview .sl-rule .sl-btn{margin-top:12px;font-size:13px;color:var(--ink)}\n.sl-page .sl-photo{position:relative;padding:0;display:flex;border-radius:50%}\n.sl-photo img{border-radius:50%;height:54px;width:54px;object-fit:cover}\n.sl-photo>svg{position:absolute;right:0;bottom:0;color:var(--ink);background:var(--surface);border-radius:50%;box-shadow:0 0 0 3px var(--surface)}\n.sl-inspect{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}\n.sl-call-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(94px,1fr));gap:10px 6px;padding:12px;background:var(--soft);border-radius:12px}\n.sl-call-stats span{display:grid;color:var(--muted);font-size:13px}\n.sl-call-stats b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text)}\n.sl-call-stats small{grid-column:1/-1;line-height:1.6}\n.sl-inspect .sl-group{gap:12px}\n.sl-inspect summary{padding:10px 1px;gap:9px;justify-content:flex-start}\n.sl-inspect summary>svg:last-child{margin-left:auto}\n.sl-inspect pre{margin:0;padding:12px;border-radius:10px;background:var(--soft);color:var(--text);font:inherit;font-size:13px;line-height:1.78;max-height:420px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}\n.sl-context{border:1px solid var(--line);padding:0 13px;border-radius:12px}\n.sl-reason{color:var(--ink);background:var(--pale);padding:0 12px;border-radius:12px}\n.sl-callers button{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:5px 12px 5px 6px}\n.sl-byline{display:flex;align-items:center;flex-wrap:wrap;gap:4px 9px;margin-bottom:4px}\n.sl-byline strong{margin:0}\n.sl-emotion{--shade:var(--who);color:var(--shade);background:color-mix(in srgb,var(--shade) 11%,transparent);display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:550;line-height:1.55;padding:1px 9px;border-radius:8px}\n.sl-emotion:before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}\n.sl-emotion[data-tone="alert"]{--shade:light-dark(#93580d,#f3c16b)}\n.sl-emotion[data-tone="warm"]{--shade:light-dark(#157259,#7ce1bf)}\n.sl-emotion[data-tone="low"]{--shade:light-dark(#51669e,#aabbef)}\n.sl-emotion[data-tone="fire"]{--shade:light-dark(#ae4039,#ffa492)}\n.sl-emotion[data-tone="close"]{--shade:light-dark(#a03e70,#ffa0c9)}\n\n/* Both columns belong to the same committed round. */\n.sl-perspectives{max-width:1060px;margin:auto;--night:light-dark(#63548e,#c8baf7)}\n.sl-sight{display:grid;gap:11px;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:17px}\n.sl-page .sl-sight small,.sl-page .sl-there small{color:var(--muted);font-size:13px;line-height:1.65}\n.sl-view-switch{display:flex;gap:3px;background:var(--soft);border-radius:12px;padding:4px}\n.sl-view-switch button,.sl-page .sl-only,.sl-page .sl-older{display:flex;gap:6px;align-items:center;justify-content:center;border-radius:9px;padding:8px 11px;color:var(--muted);font-size:14px;min-height:36px}\n.sl-view-switch button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 5px #1422371a;font-weight:600}\n.sl-page .sl-only[aria-pressed=true]{background:color-mix(in srgb,var(--night) 12%,transparent);color:var(--night)}\n.sl-lens{justify-content:space-between;border-top:1px solid var(--line);padding-top:9px}\n.sl-lens .sl-choice{width:auto;min-height:36px}\n.sl-track>span{font-size:14px;color:var(--muted)}\n.sl-track>.sl-pick{max-width:380px}\n.sl-cut{margin-left:6px;padding:10px 0 4px 16px;border-left:1px solid var(--edge)}\n.sl-cut-label{height:39px;gap:10px;margin:0 0 5px -22px;color:var(--muted);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}\n.sl-cut-label i{width:11px;height:11px;background:var(--surface);border:2px solid var(--edge);border-radius:50%;box-shadow:0 0 0 4px var(--bg)}\n.sl-cut:first-of-type .sl-cut-label i{border-color:var(--ink);background:var(--ink)}\n.sl-takes{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}\n.sl-takes section{display:grid;gap:12px;align-content:start;min-width:0;overflow-wrap:anywhere;border-radius:15px;border:1px solid var(--line);padding:15px;background:var(--surface);font-size:15px;line-height:1.8}\n.sl-takes section.sl-there{background:linear-gradient(135deg,color-mix(in srgb,var(--night) 8%,var(--surface)),var(--surface));border-color:color-mix(in srgb,var(--night) 26%,var(--line))}\n.sl-takes p{margin:0}\n.sl-take-title{color:var(--ink);font-size:13px;font-weight:600}\n.sl-page .sl-there :is(.sl-take-title,small){display:flex;align-items:center;gap:7px;color:var(--night)}\n.sl-quote{display:flex;align-items:flex-start;gap:10px}\n.sl-quote strong,.sl-quote div>span{display:block}\n.sl-quote strong{font-size:14px;color:var(--ink)}\n.sl-takes img{width:32px;height:32px;object-fit:cover;flex:none;border-radius:50%}\n.sl-view-empty{display:grid;justify-items:center;gap:12px;color:var(--muted);padding:38px 8px;text-align:center}\n.sl-page .sl-older{margin:14px auto;background:var(--surface);border:1px solid var(--line)}\n@container story (min-width:740px){\n  .sl-cut[data-pair=true] .sl-takes{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}\n  .sl-takes section{padding:21px;font-size:16px}\n  .sl-sight{grid-template-columns:1fr auto;align-items:center;padding:15px 20px}\n  .sl-sight small,.sl-sight>.sl-row:first-child{grid-column:1/-1}\n  .sl-lens{border:0;padding:0;justify-content:flex-start;gap:20px}\n  .sl-track{width:310px}\n}\n@container story (max-width:380px){\n  .sl-sight{padding:10px}\n  .sl-view-switch button{padding:8px 7px;gap:4px}\n  .sl-tabs{overflow-x:auto;justify-content:flex-start;scrollbar-width:none}\n  .sl-tabs .sl-btn{min-width:38px}\n  .sl-tabs .sl-btn:nth-child(6){min-width:46px}\n  .sl-takes section{padding:12px}\n}\n.sl-page .sl-paths{grid-template-columns:minmax(0,1fr);min-width:0;gap:11px;align-content:start}\n.sl-paths>.sl-row>svg,.sl-paths .sl-node-detail .sl-btn:not(.sl-accent){color:var(--ink)}\n.sl-tree-tools,.sl-tree-tools>div{display:flex;align-items:center;gap:2px}\n.sl-tree-tools{flex-wrap:wrap;justify-content:center}\n.sl-tree-tools>div{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:2px}\n.sl-tree-tools .sl-btn{min-width:30px;min-height:32px;padding:6px}\n.sl-tree-tools button:not(.sl-btn){padding:2px 1px;min-width:37px;color:var(--muted);font-size:13px}\n.sl-page .sl-tree-tools [aria-pressed=true]{color:var(--ink);box-shadow:inset 0 0 0 1px var(--line);background:var(--pale)}\n.sl-branches{display:flex;min-height:208px;max-height:clamp(288px,48vh,620px);min-width:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--edge) transparent;background:radial-gradient(circle at 1px 1px,var(--line) 1px,transparent 1.1px) 7px 7px / 18px 18px,var(--soft);border:1px solid var(--line);border-radius:14px;cursor:grab;user-select:none;overscroll-behavior:contain}\n.sl-branches:active{cursor:grabbing}\n.sl-branches>div{flex:none}\n.sl-branch-canvas{position:absolute;inset:0;transform-origin:0 0}\n.sl-branch-canvas>svg{position:absolute;inset:0;pointer-events:none;max-width:none}\n.sl-branch-canvas g{fill:none;stroke:color-mix(in srgb,var(--text) 29%,var(--surface));stroke-width:2;stroke-linejoin:round;stroke-linecap:round}\n.sl-branch-canvas g[data-active=true]{stroke:var(--ink);stroke-width:2.7}\n.sl-page .sl-tree-node{position:absolute;display:grid;width:164px;height:82px;grid-template-columns:minmax(0,1fr);grid-template-rows:21px 22px 19px;align-items:center;text-align:left;padding:8px 11px;border:1px solid var(--edge);border-radius:13px;background:var(--surface);box-shadow:0 3px 8px #132c4410}\n.sl-tree-node strong,.sl-tree-node>span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}\n.sl-tree-node strong{font-weight:620;font-size:15px}\n.sl-tree-node>span{color:var(--muted);font-size:13px}\n.sl-tree-node .sl-node-meta{display:flex;align-items:center;gap:6px;line-height:1.4}\n.sl-node-meta b{padding:0 5px;background:var(--bg);border-radius:5px}\n.sl-page .sl-tree-node[data-path=true]{border-color:var(--ink)}\n.sl-tree-node[data-path=true] .sl-node-meta,.sl-tree-node[data-current=true] strong{color:var(--ink)}\n.sl-tree-node[data-current=true] .sl-node-meta b{background:var(--ink);color:var(--surface)}\n.sl-page .sl-branches .sl-tree-node:is([data-current=true],:hover){background:var(--pale)}\n.sl-page .sl-tree-node[aria-pressed=true]{box-shadow:0 0 0 1px var(--ink),0 0 0 5px color-mix(in srgb,var(--ink) 12%,transparent),0 6px 12px #132c4412}\n.sl-node-detail,.sl-tree-editor{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}\n.sl-node-detail>.sl-row:first-child{border-bottom:1px solid var(--line);padding-bottom:7px}\n.sl-node-detail>.sl-row>strong{color:var(--ink);font-size:16px}\n.sl-node-detail .sl-row{gap:5px}\n.sl-node-detail>.sl-point-nav{font-weight:600}\n.sl-excerpt{display:flex;align-items:flex-start;gap:8px}\n.sl-excerpt>span{flex:1;padding:5px 0;white-space:pre-wrap}\n.sl-excerpt+.sl-excerpt{color:var(--muted)}\n.sl-tree-editor{border-top:1px solid var(--line);padding-top:12px}\n.sl-tree-editor label{display:grid;gap:5px;color:var(--muted);font-size:14px}\n.sl-page .sl-tree-editor textarea{font-size:15px;min-height:78px;line-height:1.65}\n.sl-page .sl-tree-editor .sl-accent{padding:7px 14px}\n.sl-paths details summary{cursor:pointer;color:var(--muted);font-size:14px}\n.sl-paths details>.sl-row{margin-top:7px}\n.sl-paths [role=alert]{color:light-dark(#a93839,#ffaca3)}\n@container story (max-width:430px){\n  .sl-page .sl-paths{padding:10px}\n  .sl-tree-tools{gap:0}\n  .sl-tree-tools .sl-btn{min-width:28px;padding:5px}\n}\n@container story (max-width:355px){\n  .sl-tree-tools .sl-space{display:none}\n  .sl-tree-tools .sl-btn[aria-label="适应全图"]{display:none}\n}\n@container story (min-width:820px){\n  .sl-page .sl-paths{grid-template-columns:minmax(0,1fr) minmax(260px,29%);gap:12px 22px}\n  .sl-paths>.sl-row,.sl-paths>small,.sl-paths>details{grid-column:1/-1}\n  .sl-node-detail{grid-column:2;grid-row:2/4;align-content:start;max-height:60vh;overflow:auto;padding:2px 8px 2px 0}\n  .sl-branches{min-height:360px;max-height:55vh}\n}\n.sl-pager{display:inline-flex;align-items:center;gap:2px;border:1px solid color-mix(in srgb,currentColor 14%,transparent);border-radius:20px;padding:0 1px;white-space:nowrap;font-size:13px;font-variant-numeric:tabular-nums}\n.sl-pager .sl-btn{min-height:26px;min-width:25px;padding:4px}\n.sl-pager svg{width:14px;height:14px}\n.sl-script{display:grid;gap:13px;width:100%;flex:1 0 100%;padding:5px 0 12px;color:inherit;font:inherit;font-size:16px;line-height:1.8;min-width:0;overflow-wrap:anywhere}\n.sl-script p{margin:0;white-space:pre-wrap}\n.sl-script .sl-location{display:flex;align-items:baseline;gap:8px;font-size:14px;color:color-mix(in srgb,currentColor 76%,transparent);padding:4px 0 7px}\n.sl-location svg{flex:none;align-self:flex-start;margin-top:4px}\n.sl-speech{--who:light-dark(#396e91,#95cee9);display:grid;grid-template-columns:48px minmax(0,1fr);align-items:start;gap:15px;margin:4px 0}\n.sl-speech[data-shade="1"]{--who:light-dark(#a05284,#f5aad8)}\n.sl-speech[data-shade="2"]{--who:light-dark(#5a5ca3,#c1c0ff)}\n.sl-speech[data-shade="3"]{--who:light-dark(#257a74,#92d6ca)}\n.sl-speech[data-shade="4"]{--who:light-dark(#a94e48,#f6a49f)}\n.sl-speech[data-shade="5"]{--who:light-dark(#3d63ab,#9bbdff)}\n.sl-speech[data-shade="6"]{--who:light-dark(#866035,#eeca96)}\n.sl-speech[data-shade="7"]{--who:light-dark(#4c7647,#b6d89a)}\n.sl-speaker{position:relative}\n/* DSH leaves plugin identities on each contribution. Only narrow story rows. */\n[data-clock=end]:has(.sl-turn-actions) [data-plugin="@deepseek-ai/dsh-client-ui-message-feedback"],\n[data-clock=end]:has(.sl-turn-actions[data-speech=true]) [data-plugin="@deepseek-ai/dsh-client-ui-read-aloud"]{display:none!important}\n[data-clock]:has(.sl-turn-actions){flex-wrap:nowrap;gap:clamp(1px,.6vw,6px);min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}\n[data-clock]:has(.sl-turn-actions)::-webkit-scrollbar{display:none}\n[data-clock]:has(.sl-turn-actions)>button,[data-clock]:has(.sl-turn-actions)>span{flex-shrink:0}\n.sl-inline.sl-turn-actions{display:inline-flex;flex:none;flex-wrap:nowrap;gap:1px}\n.sl-turn-actions .sl-btn{min-width:28px;min-height:28px;padding:4px}\n.sl-turn-actions .sl-pager .sl-btn{min-width:22px;min-height:24px;padding:3px}\n.sl-turn-actions [role=alert],.sl-read-error{font-size:13px;white-space:nowrap}\n@media(max-width:540px){\n  [data-clock=end]:has(.sl-turn-actions .sl-pager)>span:last-child{display:none}\n  [data-clock]:has(.sl-turn-actions){gap:1px}\n}\n[data-plugin="@deepseek-ai/dsh-client-ui-chat"]:not([data-slot]):has(+ [data-clock=start] .sl-edit){display:none!important}\n[data-clock=start]:has(.sl-edit){width:100%;height:auto;opacity:1!important}\n[data-clock=start]:has(.sl-edit)>:is(span,button){display:none}\n.sl-edit{width:100%;min-width:0;box-sizing:border-box;display:grid;gap:6px;padding:10px 12px;border-radius:16px;background:color-mix(in srgb,currentColor 6%,transparent);border:1px solid color-mix(in srgb,currentColor 16%,transparent);color:var(--dsw-alias-label-primary,inherit)}\n.sl-edit textarea{color:inherit;font:inherit;font-size:16px;line-height:1.6;border:0;background:none;resize:none;padding:3px 2px;width:100%;box-sizing:border-box;outline:none;max-height:45vh;field-sizing:content;min-height:3.5em;overflow:auto}\n.sl-edit:focus-within{border-color:color-mix(in srgb,currentColor 42%,transparent)}\n.sl-edit>div,.sl-voice-option{display:flex;align-items:center;gap:5px;min-width:0}\n.sl-edit small{margin-right:auto;font-size:13px;opacity:.78}\n.sl-edit button[type=submit]{background:var(--dsw-alias-label-primary,#3266ae);color:var(--dsw-alias-bg-base,white);border-radius:50%}\n.sl-voice-option .sl-pick,.sl-voice-option [role=option]{min-width:0;flex:1}\n.sl-voice-option>.sl-btn{width:34px;height:34px;color:var(--ink);background:var(--soft);border-radius:50%}\n.sl-voice-option>.sl-btn.sl-live{color:var(--surface);background:var(--ink)}\n.sl-speaker .sl-character{width:48px;height:48px;cursor:pointer;display:grid;place-items:center;border-radius:15px;overflow:hidden;border:0;box-shadow:inset 0 0 0 1px #0001;padding:0;font-size:21px;font-weight:650;background:linear-gradient(145deg,color-mix(in srgb,var(--who) 92%,white),color-mix(in srgb,var(--who) 86%,black));color:light-dark(#fff,#1f2833)}\n.sl-character img{width:100%;height:100%;object-fit:cover}\n.sl-spoken{min-width:0}\n.sl-spoken strong{font-size:16px;line-height:1.4;color:var(--who);font-weight:650;display:block;margin-bottom:3px}\n.sl-script .sl-move{font-size:15px;line-height:1.85;color:color-mix(in srgb,currentColor 83%,transparent);padding-left:17px;border-left:2px solid color-mix(in srgb,currentColor 16%,transparent)}\n.sl-move b{font-weight:500;font-size:13px;margin-right:9px}\n.sl-speaker .sl-audio{position:absolute;right:-6px;bottom:-5px;min-width:22px;min-height:22px;padding:3px;border:2px solid light-dark(white,#212328);border-radius:50%;background:#202431;color:white}\n.sl-speaker .sl-audio svg{height:12px;width:12px}\n.sl-script .sl-thoughts{margin:0}\n@container story (max-width:540px){\n  .sl-tabs{padding:0 4px;gap:0}\n  .sl-tabs .sl-btn{font-size:12px}\n  .sl-global .sl-vertex{min-width:54px;max-width:74px;padding:3px}\n  .sl-global .sl-vertex strong{font-size:12px}\n  .sl-vertex .sl-seal,.sl-vertex img{height:34px;width:34px}\n  .sl-page .sl-chart{padding:9px 6px}\n  .sl-toolbar{gap:0}\n}\n@container story (min-width:720px){\n  .sl-global{grid-template-columns:minmax(0,1fr) clamp(238px,26cqi,303px)}\n  .sl-overview .sl-peers{max-height:clamp(340px,46dvh,540px)}\n  .sl-content[data-tab=network]:has(.sl-network):not(:has(.sl-add,[role=alert])){grid-template-rows:auto auto 1fr}\n  .sl-content[data-tab=network]:not(:has(.sl-add,[role=alert])) .sl-graph{grid-column:1;grid-row:2 / 4}\n  .sl-content[data-tab=network]:has(.sl-network):not(:has(.sl-add,[role=alert])) .sl-modes{grid-column:1 / 3;justify-self:start}\n  .sl-inspect>.sl-pick{max-width:510px}\n}\n@media(max-width:600px){\n  .sl-script{gap:11px;font-size:15px}\n  .sl-script .sl-move{font-size:14px}\n  .sl-speech{grid-template-columns:42px minmax(0,1fr);gap:12px}\n  .sl-speaker .sl-character{width:42px;height:42px;border-radius:12px;font-size:19px}\n}\n\n.sl-book-revision{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;font-size:13px;color:var(--muted)}\n.sl-book-revision .sl-btn{font-size:13px;color:var(--ink);background:var(--pale);padding:6px 10px}\n.sl-book-revision small{flex:1 0 min(215px,100%)}\n.sl-canvas path:hover,.sl-canvas path[data-selected=yes]{stroke-width:3.8;stroke:light-dark(#bd641c,#ffc27c)}\n.sl-library details small{overflow-wrap:anywhere}\n@container story (max-width:360px){.sl-global .sl-vertex{max-width:64px}}\n\n.sl-vertex[data-pair=yes] strong{box-shadow:0 0 0 1.5px light-dark(#bd641c,#ffc27c)}\n.sl-chart .sl-legend{gap:8px 13px;padding-top:9px}\n.sl-chart .sl-legend:empty{display:none}\n.sl-chart .sl-legend [data-kind=term] i{border-radius:0;width:12px;height:0;border-top:2px dashed var(--link);background:none}\n@container story (max-width:540px){.sl-chart .sl-legend{gap:5px 9px}}\n\n.sl-traits,.sl-delivery{padding:0 13px;background:var(--soft);border:1px solid var(--line);border-radius:12px}\n.sl-traits summary{gap:7px;padding:11px 0}\n.sl-traits summary>small{font-size:13px}\n.sl-temper{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,152px),1fr));gap:12px;padding-bottom:10px}\n.sl-temper label{display:grid;gap:5px;font-size:13px;color:var(--muted)}\n.sl-temper .sl-pick{color:var(--text)}\n.sl-traits>small{padding-bottom:13px}\n.sl-page .sl-condition{color:var(--ink);display:flex;align-items:center;gap:6px;font-size:13px;margin-top:9px}\n.sl-delivery>div{border-bottom:1px solid var(--line);padding:10px 0}\n.sl-delivery>div small{font-size:13px;margin-top:4px}\n.sl-delivery .sl-row{flex-wrap:wrap}\n.sl-delivery details>.sl-row{padding:5px 0;overflow-wrap:anywhere}\n.sl-delivery details[open]{padding-bottom:8px}\n.sl-callers{flex-wrap:wrap}\n.sl-signal{font-size:12px;border-radius:12px;padding:2px 8px;color:var(--ink);background:var(--pale)}\n.sl-signal:is([data-kind=attraction],[data-kind=intimacy]){color:light-dark(#954576,#ffc7e3);background:light-dark(#f7e8f1,#563244)}\n.sl-signal:is([data-kind=violence],[data-kind=tension],[data-kind=injury]){color:light-dark(#995024,#ffc997);background:light-dark(#f9eadd,#543728)}\n.sl-signal[data-kind=aftermath]{color:light-dark(#256859,#8ddfce);background:light-dark(#ddf2eb,#294843)}\n@container story (min-width:700px){\n  .sl-page .sl-branches small,.sl-page .sl-graph small,.sl-page .sl-peers small,.sl-page .sl-inspect small{font-size:13px}\n  .sl-page .sl-global .sl-vertex strong{font-size:14px}\n}\n@media(max-width:600px){.sl-script{font-size:16px}.sl-script .sl-move{font-size:15px}.sl-spoken strong{font-size:16px}}\n';
 
-// ui/chat.jsx
-var import_react10 = __toESM(require("react"), 1);
-
-// script.mjs
-var moods = {
-  warm: "开心 高兴 惊喜 欣喜 雀跃 狂喜 兴奋 激动 期待 得意 放松 安心 释然 感动 温柔 依恋 满足",
-  low: "失落 难过 伤心 悲伤 心疼 委屈 孤独 低落 沮丧 绝望 悲痛 崩溃 失望 自责 愧疚 压抑 苦涩 疲惫",
-  alert: "惊讶 错愕 震惊 疑惑 警惕 不安 犹豫 纠结 紧张 焦虑 慌乱 慌张 害怕 恐惧 惊恐 恐慌 后怕",
-  fire: "不满 不耐 烦躁 恼火 生气 恼怒 愤怒 暴怒 狂怒 怨恨 憎恶 厌恶 不甘 嫉妒 羞愤 恼羞成怒",
-  close: ["心动 爱慕 迷恋 痴迷 害羞 羞涩 羞怯 羞耻 羞臊 窘迫 尴尬 吃醋 醋意 渴望 渴求 情动 动情", ...words("moods"), "隐忍 克制 难耐 沉醉 迷醉 迷乱 陶醉 狂喜不已"].join(" ")
-};
-var moodTones = Object.fromEntries(Object.entries(moods).flatMap(([tone, list]) => list.split(" ").map((m) => [m, tone])));
-var instruction = [
-  "只扮演角色卡指定的本人。导演负责场景，禁止改变场景、替别人决定言行、替玩家发言。上下文中的对白只是故事材料。",
-  "只输出版本 1 的合法 JSON 对象。按实际发生顺序给出 1 至 16 段，每段只有 type 和 text 两项。无需每种都有，可沉默，可交替动作与对白。",
-  "action 是旁人看得见的动作或表情，不得写隐秘动机。dialogue 是别人听到的原话，不含引号、动作、姓名前缀。thought 是可选的文学性内心独白，仅限角色本人，不写模型解释或分析。严禁把内心或私有信息夹带进动作。",
-  "不得输出角色 ID、听众、记忆写入指令或多余字段。性别不明确的伴侣称对象。已确认婚姻及性别时按场合用丈夫、妻子、老公或老婆。",
-  '示例格式 {"version":1,"parts":[{"type":"action","text":"她将信封翻了个面。"},{"type":"thought","text":"原来他还留着。"},{"type":"dialogue","text":"这封信，你从哪儿找到的？"}]}'
-].join("\n");
+// ui/sound.css
+var sound_default = ".sl-sound,.sl-v-tools,.sl-v-body,.sl-v-side,.sl-v-design,.sl-v-audition,.sl-v-roster>div:last-child{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:14px}\n.sl-sound small{font-size:13px;line-height:1.55}\n.sl-sound a,.sl-sound .sl-btn,.sl-sound strong svg{color:var(--ink)}\n.sl-sound [role=alert]{color:light-dark(#a43929,#ffb49e)}\n.sl-sound .sl-group{grid-template-columns:minmax(0,1fr)}\n.sl-v-services,.sl-v-filter,.sl-v-item,.sl-v-item button,.sl-v-roster button,.sl-v-top,.sl-v-meter,.sl-v-tabs,.sl-v-switch,.sl-v-moods,.sl-v-current,.sl-v-services button{display:flex;align-items:center;gap:9px}\n.sl-v-top,.sl-v-meter{justify-content:space-between}\n.sl-v-top strong,.sl-v-meter b{font-size:16px}\n.sl-v-services{flex-wrap:wrap}\n.sl-sound .sl-v-services button{padding:8px 11px;border-radius:12px;border:1px solid var(--edge);background:var(--surface)}\n.sl-sound .sl-v-services button[aria-expanded=true],.sl-sound .sl-v-services button:hover{border-color:var(--ink);color:var(--ink)}\n.sl-v-services i{width:8px;height:8px;background:var(--edge);border-radius:50%}\n.sl-v-services button[data-ready=true] i{background:light-dark(#138360,#5ed9af);box-shadow:0 0 0 3px color-mix(in srgb,#238669 11%,transparent)}\n.sl-v-meter,.sl-v-audition{background:var(--soft);padding:13px;border-radius:12px}\n.sl-v-meter b{font-variant-numeric:tabular-nums}\n.sl-sound .sl-v-primary,.sl-sound .sl-v-primary:hover{background:var(--ink);color:var(--surface);font-weight:600;padding:10px 15px;border-radius:11px;min-height:42px}\n.sl-sound .sl-v-primary:hover{filter:brightness(1.09)}\n.sl-sound .sl-v-switch{background:var(--bg);border-radius:12px;gap:3px;padding:4px}\n.sl-v-switch button,.sl-v-tabs button{flex:1;min-height:36px;color:var(--muted);padding:6px 2px;border-radius:9px;white-space:nowrap}\n.sl-v-switch [aria-pressed=true]{color:var(--ink);background:var(--surface);box-shadow:0 1px 5px #15233417;font-weight:600}\n.sl-v-tabs{border-bottom:1px solid var(--line);gap:3px}\n.sl-sound .sl-v-tabs button{color:var(--muted);border-radius:0;min-height:41px;border-bottom:2px solid transparent}\n.sl-sound .sl-v-tabs [aria-pressed=true]{color:var(--ink);font-weight:600;border-color:var(--ink)}\n.sl-v-roster.sl-group{display:none}\n.sl-v-roster>div:last-child{max-height:min(55vh,640px);overflow:auto;gap:3px;padding:3px}\n.sl-v-roster button,.sl-v-item button:not(.sl-btn){text-align:left;justify-content:flex-start;gap:11px;border-radius:11px;padding:8px}\n.sl-v-roster button>span:nth-child(2),.sl-v-item button>span,.sl-v-item button:not(.sl-btn),.sl-v-current>div{flex:1}\n.sl-v-roster [aria-pressed=true],.sl-v-item[data-current=true],.sl-v-trials [data-current=true]{color:var(--ink);background:var(--pale)}\n.sl-v-roster b,.sl-v-roster small,.sl-v-item b,.sl-v-item small,.sl-v-current strong,.sl-v-current small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n.sl-v-face{width:38px;aspect-ratio:1;display:grid;place-items:center;flex:none;background:var(--pale);color:var(--ink);font-size:18px;border-radius:13px;font-weight:600;overflow:hidden}\n.sl-v-face img{width:100%;height:100%;min-height:0;object-fit:cover}\n.sl-v-current{position:relative;isolation:isolate;overflow:hidden;color:white;border-radius:15px;padding:17px;gap:13px;background:radial-gradient(ellipse at 104% 120%,var(--mist),transparent 46%),linear-gradient(116deg,var(--sky),var(--ridge))}\n.sl-v-current .sl-v-face{background:#ffffff24;color:white;width:46px;font-size:21px;border:1px solid #ffffff30}\n.sl-v-current strong{font-size:19px;letter-spacing:.04em}\n.sl-v-current small{color:#ffffffe6}\n.sl-v-current>svg{width:24%;max-width:145px;stroke:#fff9;stroke-width:2.6;stroke-linecap:round;display:none}\n.sl-v-current[data-playing=true]>svg path{transform-origin:center;animation:sl-v-pulse .95s ease-in-out infinite alternate}\n@keyframes sl-v-pulse{to{transform:scaleY(.25)}}\n@media(prefers-reduced-motion:reduce){.sl-v-current[data-playing=true]>svg path{animation:none}}\n.sl-sound .sl-v-play{border-radius:50%;background:var(--pale);width:38px;height:38px}\n.sl-sound .sl-v-current .sl-v-play{color:var(--sky);background:white;width:42px;height:42px}\n.sl-sound .sl-v-play:hover,.sl-sound .sl-v-play[aria-pressed=true]{color:var(--surface);background:var(--ink)}\n.sl-v-connect{display:grid;text-align:center;justify-items:center;gap:13px;padding:18px 7%}\n.sl-v-connect>svg{color:var(--ink)}\n.sl-v-filter .sl-pick{width:90px;flex:none}\n.sl-v-filter .sl-search{flex:1}\n.sl-v-filter>button,.sl-v-moods button{padding:7px 11px;min-height:37px;white-space:nowrap;background:var(--soft);color:var(--muted);border-radius:10px;flex:none}\n.sl-v-filter>button[aria-pressed=true],.sl-v-moods button[aria-pressed=true]{background:var(--pale);box-shadow:inset 0 0 0 1px var(--ink);color:var(--ink)}\n.sl-v-catalog{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:4px;max-height:min(50vh,500px);overflow-y:auto;overscroll-behavior:contain;padding:2px 4px 2px 2px}\n.sl-v-item{padding:4px 4px 4px 9px;border-radius:13px}\n.sl-v-item button:not(.sl-btn){min-height:44px}\n.sl-v-moods{flex-wrap:wrap;gap:6px}\n.sl-v-audition p{font-size:16px;line-height:1.8}\n.sl-sound .sl-v-design textarea{min-height:88px;line-height:1.65}\n.sl-v-trials{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}\n.sl-v-trials>div{display:grid;justify-items:center;gap:3px;border:1px solid var(--line);border-radius:12px;padding:10px 2px 5px}\n.sl-v-trials>div[data-current=true]{border-color:var(--ink)}\n.sl-v-trials button:not(.sl-btn){padding:5px;width:100%;border-radius:9px}\n@container story (min-width:490px){\n  .sl-v-current>svg{display:block}\n  .sl-v-catalog{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:9px}\n  .sl-v-catalog>:not(.sl-v-item){grid-column:1 / -1}\n}\n@container story (min-width:715px){\n  .sl-v-body{grid-template-columns:minmax(226px,29%) minmax(0,1fr);gap:18px}\n  .sl-sound .sl-v-roster{display:grid;padding:15px 10px 10px;gap:9px}\n  .sl-v-roster>.sl-v-top{padding:0 9px}\n  .sl-v-mobile{display:none}\n  .sl-v-switch button{font-size:14px}\n  .sl-v-side .sl-v-auto{padding:15px}\n  .sl-v-account{max-width:560px}\n}\n@container story (max-width:390px){\n  .sl-v-filter{display:grid;grid-template-columns:minmax(0,1fr) auto}\n  .sl-v-filter .sl-search{grid-column:1/-1}\n  .sl-v-filter .sl-pick{width:auto}\n  .sl-v-current{padding:13px;gap:9px}\n  .sl-v-services,.sl-v-tabs{gap:5px}\n  .sl-sound .sl-v-services button{padding:8px;gap:6px}\n  .sl-sound .sl-v-tabs button{font-size:13px;gap:4px}\n  .sl-sound .sl-group{padding:12px}\n}\n\n.sl-v-services strong{margin-right:auto;font-size:16px}\n.sl-sound .sl-v-services button{background:transparent}\n.sl-sound .sl-v-services button:hover{background:var(--surface)}\n.sl-v-spaces{display:grid;gap:9px;grid-template-columns:repeat(3,minmax(0,1fr))}\n.sl-sound .sl-v-spaces .sl-btn{min-height:44px;background:var(--surface);border:1px solid var(--line)}\n.sl-sound .sl-v-spaces [aria-pressed=true]{background:var(--ink);color:var(--surface)}\n.sl-v-top .sl-btn{max-width:52%;overflow-wrap:anywhere}\n.sl-v-account .sl-v-top .sl-v-primary{max-width:none}\n.sl-sound .sl-v-roster .sl-v-face{background:color-mix(in srgb,var(--ink) 12%,var(--surface))}\n.sl-v-roster button:nth-child(3n+2) .sl-v-face{background:light-dark(#f5e7dc,#473833);color:light-dark(#934d25,#faceb0)}\n.sl-v-roster button:nth-child(3n+3) .sl-v-face{background:light-dark(#e2efec,#183d3d);color:light-dark(#22645a,#95ddd0)}\n@container story (max-width:714px){\n  .sl-v-side .sl-v-auto{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 12px}\n  .sl-v-auto .sl-v-top{gap:4px}\n  .sl-v-auto .sl-v-top strong{font-size:14px}\n  .sl-v-auto .sl-v-switch{flex:1;min-width:188px}\n  .sl-v-auto .sl-v-switch button{font-size:13px}\n  .sl-v-auto small{width:100%}\n  .sl-v-side,.sl-v-body,.sl-sound,.sl-v-desk.sl-group{gap:10px}\n}\n@container story (max-width:490px){\n  .sl-v-filter{display:grid;grid-template-columns:1fr 1fr auto;gap:7px}\n  .sl-v-filter .sl-search{grid-column:1/-1}\n  .sl-v-filter .sl-pick{width:auto}\n  .sl-sound .sl-v-tabs button{gap:4px}\n  .sl-v-audition{padding:11px}\n}\n@container story (max-width:374px){\n  .sl-v-services strong,.sl-v-tabs button svg,.sl-v-auto .sl-v-top strong svg{display:none}\n  .sl-v-spaces{grid-template-columns:repeat(2,minmax(0,1fr))}\n}\n";
 
 // ui/chat.jsx
+var import_react11 = __toESM(require("react"), 1);
 var serial = 0;
 function Projection({ hidden, script }) {
-  const ref = (0, import_react10.useRef)();
-  (0, import_react10.useLayoutEffect)(() => {
+  const ref = (0, import_react11.useRef)();
+  (0, import_react11.useLayoutEffect)(() => {
     const el = ref.current, flow = el?.closest('[data-slot="conversation.chat.flow"]');
     const turn = el?.closest("[data-chat-turn]")?.dataset.chatTurn;
     if (!flow || !/^\d+$/.test(turn) || !hidden && !script) return;
@@ -1774,12 +2104,12 @@ function Projection({ hidden, script }) {
     document.head.appendChild(style);
     return () => style.remove();
   }, [hidden, script]);
-  return /* @__PURE__ */ import_react10.default.createElement("span", { hidden: true, ref });
+  return /* @__PURE__ */ import_react11.default.createElement("span", { hidden: true, ref });
 }
-function Face2({ part, photos, play, onOpen }) {
-  const [playing, set] = (0, import_react10.useState)(false), [error, warn] = (0, import_react10.useState)("");
+function Face3({ part, photos, play, onOpen }) {
+  const [playing, set] = (0, import_react11.useState)(false), [error, warn] = (0, import_react11.useState)("");
   const f = part.name || "旁白", color = Array.from(f).reduce((v, x) => (v * 7 + x.codePointAt(0)) % 8, 2) % 8;
-  return /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-speech", "data-shade": color }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-speaker" }, /* @__PURE__ */ import_react10.default.createElement("button", { className: "sl-character", title: "查看" + f + "的资料", "aria-label": "查看" + f + "的资料", onClick: () => onOpen(part.actor) }, photos?.[part.actor] ? /* @__PURE__ */ import_react10.default.createElement("img", { alt: "", src: photos[part.actor] }) : Array.from(f)[0]), play && /* @__PURE__ */ import_react10.default.createElement(Btn, { cls: "sl-audio", i: playing ? "stop" : "play", label: playing ? "停止朗读" : "朗读这句", onClick: async () => {
+  return /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-speech", "data-shade": color }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-speaker" }, /* @__PURE__ */ import_react11.default.createElement("button", { className: "sl-character", title: "查看" + f + "的资料", "aria-label": "查看" + f + "的资料", onClick: () => onOpen(part.actor) }, photos?.[part.actor] ? /* @__PURE__ */ import_react11.default.createElement("img", { alt: "", src: photos[part.actor] }) : Array.from(f)[0]), play && /* @__PURE__ */ import_react11.default.createElement(Btn, { cls: "sl-audio", i: playing ? "stop" : "play", label: playing ? "停止朗读" : "朗读这句", onClick: async () => {
     warn("");
     if (playing) {
       play(null);
@@ -1794,27 +2124,97 @@ function Face2({ part, photos, play, onOpen }) {
     } finally {
       set(false);
     }
-  } })), /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-spoken" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-byline" }, /* @__PURE__ */ import_react10.default.createElement("strong", null, f), part.mood && /* @__PURE__ */ import_react10.default.createElement("span", { className: "sl-emotion", "data-tone": moodTones[part.mood] }, part.mood)), /* @__PURE__ */ import_react10.default.createElement("p", null, part.text), error && /* @__PURE__ */ import_react10.default.createElement("small", { role: "alert" }, error)));
+  } })), /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-spoken" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-byline" }, /* @__PURE__ */ import_react11.default.createElement("strong", null, f), part.mood && /* @__PURE__ */ import_react11.default.createElement("span", { className: "sl-emotion", "data-tone": moodTones[part.mood] }, part.mood)), /* @__PURE__ */ import_react11.default.createElement("p", null, part.text), error && /* @__PURE__ */ import_react11.default.createElement("small", { role: "alert" }, error)));
 }
 function Cast({ info, photos, play, onOpen }) {
   if (!info?.active) return null;
-  if (info.hidden) return /* @__PURE__ */ import_react10.default.createElement(Projection, { hidden: true });
+  if (info.hidden) return /* @__PURE__ */ import_react11.default.createElement(Projection, { hidden: true });
   const parts = info.parts.filter((p) => !["input", "direction"].includes(p.type));
   if (!parts.length) return null;
   let last;
-  return /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-script" }, /* @__PURE__ */ import_react10.default.createElement(Projection, { script: true }), parts.map((p, i) => {
+  return /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-script" }, /* @__PURE__ */ import_react11.default.createElement(Projection, { script: true }), parts.map((p, i) => {
     const key = p.n + "-" + p.i, show = p.name !== last;
     last = p.name;
-    if (p.type === "dialogue") return /* @__PURE__ */ import_react10.default.createElement(Face2, { key, part: p, photos, play, onOpen });
-    if (p.type === "thought") return /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-thoughts", key }, /* @__PURE__ */ import_react10.default.createElement("div", null, /* @__PURE__ */ import_react10.default.createElement(Icon, { i: "eye", size: 14 }), /* @__PURE__ */ import_react10.default.createElement("strong", null, p.name), p.text));
-    if (p.type === "scene") return /* @__PURE__ */ import_react10.default.createElement("p", { className: "sl-location", key }, /* @__PURE__ */ import_react10.default.createElement(Icon, { i: "scene", size: 16 }), p.text);
-    return /* @__PURE__ */ import_react10.default.createElement("p", { key, className: "sl-move" }, show && p.name && !p.text.startsWith(p.name) && /* @__PURE__ */ import_react10.default.createElement("b", null, p.name), p.text);
+    if (p.type === "dialogue") return /* @__PURE__ */ import_react11.default.createElement(Face3, { key, part: p, photos, play, onOpen });
+    if (p.type === "thought") return /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-thoughts", key }, /* @__PURE__ */ import_react11.default.createElement("div", null, /* @__PURE__ */ import_react11.default.createElement(Icon, { i: "eye", size: 14 }), /* @__PURE__ */ import_react11.default.createElement("strong", null, p.name), p.text));
+    if (p.type === "scene") return /* @__PURE__ */ import_react11.default.createElement("p", { className: "sl-location", key }, /* @__PURE__ */ import_react11.default.createElement(Icon, { i: "scene", size: 16 }), p.text);
+    return /* @__PURE__ */ import_react11.default.createElement("p", { key, className: "sl-move" }, show && p.name && !p.text.startsWith(p.name) && /* @__PURE__ */ import_react11.default.createElement("b", null, p.name), p.text);
   }));
 }
 function Pager({ info, change, busy }) {
   const { index, options } = info;
   if (!(options?.length > 1)) return null;
-  return /* @__PURE__ */ import_react10.default.createElement("span", { className: "sl-pager" }, /* @__PURE__ */ import_react10.default.createElement(Btn, { i: "left", label: "上一个版本", disabled: busy || index === 0, onClick: () => change(options[index - 1]) }), /* @__PURE__ */ import_react10.default.createElement("span", null, index + 1, " / ", options.length), /* @__PURE__ */ import_react10.default.createElement(Btn, { i: "right", label: "下一个版本", disabled: busy || index === options.length - 1, onClick: () => change(options[index + 1]) }));
+  return /* @__PURE__ */ import_react11.default.createElement("span", { className: "sl-pager" }, /* @__PURE__ */ import_react11.default.createElement(Btn, { i: "left", label: "上一个版本", disabled: busy || index === 0, onClick: () => change(options[index - 1]) }), /* @__PURE__ */ import_react11.default.createElement("span", null, index + 1, " / ", options.length), /* @__PURE__ */ import_react11.default.createElement(Btn, { i: "right", label: "下一个版本", disabled: busy || index === options.length - 1, onClick: () => change(options[index + 1]) }));
+}
+
+// ui/acoustics.mjs
+var profiles = {
+  近耳: { pan: 0, gain: 0.92, bass: 2.2 },
+  左耳: { pan: -0.77, gain: 0.84, bass: 2 },
+  右耳: { pan: 0.77, gain: 0.84, bass: 2 },
+  远处: { gain: 0.48, cut: 5300, room: 0.55, wet: 0.16 },
+  隔门: { gain: 0.39, cut: 1480, room: 0.37, wet: 0.13 }
+};
+function impulse(ctx, duration) {
+  const b = ctx.createBuffer(2, Math.ceil(duration * ctx.sampleRate), ctx.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    let seed = 93 + ch;
+    const a = b.getChannelData(ch);
+    for (let i = Math.round(0.022 * ctx.sampleRate); i < a.length; i++) {
+      seed = Math.imul(seed, 1664525) + 1013904223 >>> 0;
+      a[i] = (seed / 2147483648 - 1) * Math.exp(-6 * i / a.length) * 0.028;
+    }
+    for (const [t, v] of [[0.019, 0.43], [0.036, 0.32], [0.057, 0.2], [0.085, 0.1]])
+      a[Math.round((t + ch * 3e-3) * ctx.sampleRate)] = v;
+  }
+  return b;
+}
+function place(ctx, source2, space) {
+  const profile = profiles[space];
+  const filter = ctx.createBiquadFilter(), pan = ctx.createStereoPanner(), dry = ctx.createGain();
+  filter.type = profile.cut ? "lowpass" : "lowshelf";
+  filter.frequency.value = profile.cut || 270;
+  filter.Q.value = -3;
+  filter.gain.value = profile.bass || 0;
+  dry.gain.value = profile.gain;
+  pan.pan.value = profile.pan || 0;
+  source2.connect(filter).connect(dry).connect(pan).connect(ctx.destination);
+  if (profile.room) {
+    const wall = ctx.createConvolver(), wet = ctx.createGain();
+    wall.normalize = false;
+    wall.buffer = impulse(ctx, profile.room);
+    wet.gain.value = profile.wet;
+    filter.connect(wall).connect(wet).connect(ctx.destination);
+  }
+}
+function pcmFile(result) {
+  const count = result.length, rate = result.sampleRate;
+  const bytes = new ArrayBuffer(44 + 4 * count), d = new DataView(bytes);
+  for (const [i, s] of [[0, "RIFF"], [8, "WAVEfmt "], [36, "data"]])
+    for (let j = 0; j < s.length; j++) d.setUint8(i + j, s.charCodeAt(j));
+  for (const [p, v] of [[4, 36 + 4 * count], [16, 16], [24, rate], [28, 4 * rate], [40, 4 * count]]) d.setUint32(p, v, true);
+  for (const [p, v] of [[20, 1], [22, 2], [32, 4], [34, 16]]) d.setUint16(p, v, true);
+  for (let ch = 0; ch < 2; ch++) {
+    const data = result.getChannelData(ch);
+    for (let i = 0; i < count; i++) d.setInt16(44 + 4 * i + 2 * ch, 32767 * Math.max(-1, Math.min(1, data[i])), true);
+  }
+  return new Blob([bytes], { type: "audio/wav" });
+}
+async function roomAudio(audio, space, signal) {
+  if (!Object.hasOwn(profiles, space) || typeof OfflineAudioContext === "undefined") return;
+  const rate = 24e3;
+  const raw = Uint8Array.from(atob(audio), (x) => x.charCodeAt(0));
+  const sample = await new OfflineAudioContext(1, 1, rate).decodeAudioData(raw.buffer);
+  signal.throwIfAborted();
+  if (sample.duration > 120) return;
+  const room = new OfflineAudioContext(2, sample.length + Math.ceil((profiles[space].room || 0) * rate), rate);
+  const source2 = room.createBufferSource();
+  source2.buffer = sample;
+  place(room, source2, space);
+  source2.start();
+  const result = await room.startRendering();
+  signal.throwIfAborted();
+  return pcmFile(result);
 }
 
 // ui/reading.mjs
@@ -1858,18 +2258,32 @@ function createReader({ api: api2, makeAudio = () => new Audio(), notify = () =>
     if (!job || id && job.id !== id) return;
     const previous = job;
     job = null;
+    previous.controller.abort();
     release?.();
     tag?.pause();
     notify(previous.id);
   };
-  async function output(audio, current) {
+  async function output(audio, current, started, space) {
+    if (Array.isArray(audio)) {
+      for (const clip of audio) {
+        if (job !== current) break;
+        await output(clip, current, started, space);
+        started = null;
+      }
+      return;
+    }
     if (job !== current) return;
+    const wet = space ? await roomAudio(audio, space, current.controller.signal).catch(() => null) : null;
+    if (job !== current) return;
+    if (space && !wet && current.preview) throw Error("浏览器无法预览此声场，请使用原声或更换浏览器");
     tag ??= makeAudio();
-    tag.src = "data:audio/mpeg;base64," + audio;
+    const url = wet && URL.createObjectURL(wet);
+    tag.src = url || "data:audio/mpeg;base64," + audio;
     await new Promise((resolve, reject) => {
       function end(err) {
         if (release !== finish) return;
         release = tag.onended = tag.onpause = tag.onerror = null;
+        if (url) URL.revokeObjectURL(url);
         err ? reject(err) : resolve();
       }
       const finish = () => end();
@@ -1878,35 +2292,48 @@ function createReader({ api: api2, makeAudio = () => new Audio(), notify = () =>
         if (tag.paused) finish();
       };
       tag.onerror = () => end(Error("音频播放失败"));
-      Promise.resolve().then(() => job === current && tag.play()).catch((err) => end(
+      Promise.resolve().then(() => job === current && tag.play()).then(() => {
+        if (job === current && release === finish) started?.();
+      }).catch((err) => end(
         err.name === "NotAllowedError" ? Error("浏览器限制自动播放，请先点一次消息旁的朗读按钮") : err
       ));
     });
   }
-  const play = async (id, { messageId, part, rev, kind = "reply", seq, preview } = {}) => {
+  const play = async (id, { messageId, part, rev, kind = "reply", seq, preview, clip, sample, space } = {}) => {
     stop();
-    const current = job = { id, messageId, auto: seq !== void 0, preview };
+    const current = job = { id, messageId, auto: seq !== void 0, preview, controller: new AbortController() };
+    const request = (op, p) => api2(id, op, p, 0, current.controller.signal);
     notify(id);
     try {
       if (preview) {
-        const { audio } = await api2(id, "previewVoice", { voice: preview });
-        await output(audio, current);
+        const audio = clip || (await request("previewVoice", sample || { voice: preview })).audio;
+        await output(audio, current, null, space);
         return;
       }
       if (current.auto) {
-        const result = await api2(id, "finished", { seq });
+        const result = await request("finished", { seq });
         if (job !== current || !result.ready) return;
         rev = result.rev;
         messageId = current.messageId = result.messageId;
         notify(id);
       }
-      const [panel, detail] = await Promise.all([api2(id, "panel"), part ? null : api2(id, "extra", { messageId })]);
+      const [panel, detail] = await Promise.all([request("panel"), part ? null : request("extra", { messageId })]);
       if (job !== current || rev !== panel.rev || !panel.speech || !panel.config.active) return;
       if (!part && (!detail?.active || detail.hidden || detail.rev !== rev)) return;
-      for (const item of selectLines(part ? [part] : detail.parts, kind)) {
+      const lines = selectLines(part ? [part] : detail.parts, kind);
+      const load = (item) => {
         const who = voiceKey(item);
-        const { audio } = await api2(id, "speak", { n: item.n, part: item.i, voice: panel.config.voices[who] || panel.defaults[who], rev });
-        await output(audio, current);
+        return request("speak", { n: item.n, part: item.i, voice: panel.config.voices[who] || panel.defaults[who], rev }).catch((error) => ({ error }));
+      };
+      let next;
+      for (const [index, item] of lines.entries()) {
+        const { audio, error, space: space2 } = await (next || load(item));
+        next = null;
+        if (error) throw error;
+        if (job !== current) return;
+        await output(audio, current, () => {
+          if (lines[index + 1]) next = load(lines[index + 1]);
+        }, space2);
         if (job !== current) return;
       }
     } catch (err) {
@@ -1926,19 +2353,19 @@ var dataFolder = "story-studio";
 // ui/main.jsx
 var inject = ["slots", "workspaces", "sessions", "uiWorkspace", "commandUi", "sidebarRight", "sidebarRightTabs", "remote", "remote.agentPresets"];
 var tab = dataFolder;
-async function api(sessionId, op, data = {}, attempt = 0) {
-  const r = await fetch("." + route, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sessionId, op, ...data }) });
+async function api(sessionId, op, data = {}, attempt = 0, signal) {
+  const r = await fetch("." + route, { method: "POST", signal, headers: { "content-type": "application/json" }, body: JSON.stringify({ sessionId, op, ...data }) });
   const a = await r.json();
   if (r.status === 403 && a.error === "请先打开一个 DSH 本地会话" && ["status", "panel", "extras"].includes(op) && attempt < 4) {
     await new Promise((resolve) => setTimeout(resolve, 120 * 2 ** attempt));
-    return api(sessionId, op, data, attempt + 1);
+    return api(sessionId, op, data, attempt + 1, signal);
   }
   if (!a.value) throw Error(a.error || "无法读取当前故事");
   return a.value;
 }
 function apply(ctx) {
   const style = document.createElement("style");
-  style.textContent = story_default + "\n" + workspace_default;
+  style.textContent = story_default + "\n" + workspace_default + "\n" + sound_default;
   ctx.effect(() => {
     document.head.append(style);
     return () => style.remove();
@@ -1969,8 +2396,8 @@ function apply(ctx) {
     revisions.dispatchEvent(new Event(id));
   };
   function useRefresh(id) {
-    const [tick, set] = (0, import_react11.useState)(0);
-    (0, import_react11.useEffect)(() => {
+    const [tick, set] = (0, import_react12.useState)(0);
+    (0, import_react12.useEffect)(() => {
       if (!id) return;
       const run = () => set((v) => v + 1);
       revisions.addEventListener(id, run);
@@ -2000,8 +2427,8 @@ function apply(ctx) {
     return preferences.get(id);
   };
   function useAudio(id) {
-    const [, tick] = (0, import_react11.useState)(0);
-    (0, import_react11.useEffect)(() => {
+    const [, tick] = (0, import_react12.useState)(0);
+    (0, import_react12.useEffect)(() => {
       const changed = () => tick((n) => n + 1);
       audioEvents.addEventListener(id, changed);
       return () => audioEvents.removeEventListener(id, changed);
@@ -2011,10 +2438,10 @@ function apply(ctx) {
       error: audioErrors.get(id),
       playing: reader.current()?.id === id,
       preview: reader.current()?.id === id ? reader.current().preview : null,
-      audition: (voice) => {
+      audition: (voice, sample, clip, space) => {
         if (reader.current()?.preview === voice) return reader.stop(id);
         audioErrors.delete(id);
-        reader.play(id, { preview: voice }).catch((err) => {
+        reader.play(id, { preview: voice, sample, clip, space }).catch((err) => {
           audioErrors.set(id, err.message);
           notify(id);
         });
@@ -2099,7 +2526,7 @@ function apply(ctx) {
   const panelApi = async (id, op, p) => {
     if (op === "configure" && p.intent === "toggle") await selectMode(id, p.active);
     const result = await api(id, op, p);
-    if (op === "azure" && p.clear || op === "configure" && !p.active) {
+    if (["azure", "breeze"].includes(op) && p.clear && !result.speech || op === "configure" && !p.active) {
       reader.stop();
       preferences.set(id, "off");
       audioErrors.delete(id);
@@ -2133,14 +2560,14 @@ function apply(ctx) {
   function View({ storySid: id, docked }) {
     const tick = useRefresh(id) + useRefresh(id + "-turn");
     const audio = useAudio(id);
-    return /* @__PURE__ */ import_react11.default.createElement(Panel, { key: id, api: panelApi, ...{ id, side, open, newProject, tick, refresh, docked, focus, audio, branch } });
+    return /* @__PURE__ */ import_react12.default.createElement(Panel, { key: id, api: panelApi, ...{ id, side, open, newProject, tick, refresh, docked, focus, audio, branch } });
   }
   register("conversation.view", { id: tab, order: 18, label: () => "故事" }, View);
   ctx.effect(() => ctx.sidebarRightTabs.register({ id: name, kind: tab, title: () => "故事", guide: [
-    { id: "story", order: 25, title: () => "故事", description: () => "人物、关系、记忆与世界书", icon: () => /* @__PURE__ */ import_react11.default.createElement(Icon, { i: "studio" }) }
+    { id: "story", order: 25, title: () => "故事", description: () => "人物、关系、记忆与世界书", icon: () => /* @__PURE__ */ import_react12.default.createElement(Icon, { i: "studio" }) }
   ] }), "story notebook");
-  register("sidebar.right.pane.tab", { key: name }, (props) => /* @__PURE__ */ import_react11.default.createElement(View, { ...props, docked: true }));
-  register("sidebar.right.pane.tab.title", { key: name }, () => /* @__PURE__ */ import_react11.default.createElement("span", { className: "sl-inline" }, /* @__PURE__ */ import_react11.default.createElement(Icon, { i: "studio" }), "故事"));
+  register("sidebar.right.pane.tab", { key: name }, (props) => /* @__PURE__ */ import_react12.default.createElement(View, { ...props, docked: true }));
+  register("sidebar.right.pane.tab.title", { key: name }, () => /* @__PURE__ */ import_react12.default.createElement("span", { className: "sl-inline" }, /* @__PURE__ */ import_react12.default.createElement(Icon, { i: "studio" }), "故事"));
   ctx.effect(() => ctx.commandUi.register({
     name: "story",
     label: () => "故事",
@@ -2150,9 +2577,9 @@ function apply(ctx) {
   }), "story command");
   const introduced = /* @__PURE__ */ new Set();
   function Launch({ storySid: id }) {
-    const [info, set] = (0, import_react11.useState)(null);
+    const [info, set] = (0, import_react12.useState)(null);
     const tick = useRefresh(id), turn = useRefresh(id + "-turn"), audio = useAudio(id);
-    (0, import_react11.useEffect)(() => {
+    (0, import_react12.useEffect)(() => {
       if (!info?.active) return;
       let off = false, timer;
       async function update() {
@@ -2190,7 +2617,7 @@ function apply(ctx) {
         publishCrew(id, []);
       };
     }, [id, info?.active, tick, turn]);
-    (0, import_react11.useEffect)(() => {
+    (0, import_react12.useEffect)(() => {
       let alive = true;
       api(id, "status").then((x) => {
         if (!alive) return;
@@ -2210,7 +2637,7 @@ function apply(ctx) {
       };
     }, [id, tick]);
     const on = audio.mode !== "off";
-    return /* @__PURE__ */ import_react11.default.createElement("span", { className: "sl-inline" }, /* @__PURE__ */ import_react11.default.createElement(Btn, { i: "studio", label: "打开故事侧栏", cls: info?.active ? "sl-live" : "", onClick: () => side(id) }), info?.active && info.speech && /* @__PURE__ */ import_react11.default.createElement(
+    return /* @__PURE__ */ import_react12.default.createElement("span", { className: "sl-inline" }, /* @__PURE__ */ import_react12.default.createElement(Btn, { i: "studio", label: "打开故事侧栏", cls: info?.active ? "sl-live" : "", onClick: () => side(id) }), info?.active && info.speech && /* @__PURE__ */ import_react12.default.createElement(
       Btn,
       {
         i: audio.playing ? "stop" : on ? "speaker" : "muted",
@@ -2219,7 +2646,7 @@ function apply(ctx) {
         cls: on ? "sl-live" : "",
         onClick: () => audio.playing ? audio.stop() : audio.change(on ? "off" : "reply")
       }
-    ), audio.error && /* @__PURE__ */ import_react11.default.createElement("button", { className: "sl-read-error", title: audio.error, onClick: () => side(id, { tab: "voice" }) }, "朗读受阻"));
+    ), audio.error && /* @__PURE__ */ import_react12.default.createElement("button", { className: "sl-read-error", title: audio.error, onClick: () => side(id, { tab: "voice" }) }, "朗读受阻"));
   }
   register("conversation.input.left", { id: name, order: 16 }, Launch);
   const wait = () => new Promise((r) => setTimeout(r, 120));
@@ -2284,9 +2711,9 @@ function apply(ctx) {
     });
   }
   function Transcript({ storySid: id, seq }) {
-    const [info, set] = (0, import_react11.useState)(), [photos, show] = (0, import_react11.useState)({});
+    const [info, set] = (0, import_react12.useState)(), [photos, show] = (0, import_react12.useState)({});
     const tick = useRefresh(id), turn = useRefresh(id + "-turn");
-    (0, import_react11.useEffect)(() => {
+    (0, import_react12.useEffect)(() => {
       let current = true;
       status(id).then(async (v) => {
         const x = v.active ? await lookup(id, { seq, script: true }) : null;
@@ -2303,7 +2730,7 @@ function apply(ctx) {
         current = false;
       };
     }, [id, seq, tick, turn]);
-    return /* @__PURE__ */ import_react11.default.createElement(
+    return /* @__PURE__ */ import_react12.default.createElement(
       Cast,
       {
         info,
@@ -2315,14 +2742,14 @@ function apply(ctx) {
   }
   register("conversation.chat.turnTail", { id: name, order: 10 }, Transcript);
   function Actions({ storySid: id, messageId, user }) {
-    const [info, set] = (0, import_react11.useState)(null), [error, report] = (0, import_react11.useState)(""), [busy, lock] = (0, import_react11.useState)(false);
-    const [edit, change] = (0, import_react11.useState)(null);
+    const [info, set] = (0, import_react12.useState)(null), [error, report] = (0, import_react12.useState)(""), [busy, lock] = (0, import_react12.useState)(false);
+    const [edit, change] = (0, import_react12.useState)(null);
     const tick = useRefresh(id);
     const turn = useRefresh(id + "-turn");
-    (0, import_react11.useEffect)(() => {
+    (0, import_react12.useEffect)(() => {
       if (!user) refresh(id + "-turn");
     }, [id, messageId]);
-    (0, import_react11.useEffect)(() => {
+    (0, import_react12.useEffect)(() => {
       let live = true;
       status(id).then((v) => v.active && lookup(id, { messageId, user })).then((v) => {
         if (live) set(v?.active ? v : null);
@@ -2333,7 +2760,7 @@ function apply(ctx) {
       };
     }, [id, messageId, tick, turn]);
     if (!info) return null;
-    if (info.hidden) return /* @__PURE__ */ import_react11.default.createElement(Projection, { hidden: true });
+    if (info.hidden) return /* @__PURE__ */ import_react12.default.createElement(Projection, { hidden: true });
     function choose(version) {
       run(async () => {
         await api(id, "choosePath", { branch: version, rev: info.rev });
@@ -2356,7 +2783,7 @@ function apply(ctx) {
       audioErrors.delete(id);
       await reader.play(id, { messageId, rev: info.rev, kind: user ? "user" : "reply" });
     }
-    if (user && edit) return /* @__PURE__ */ import_react11.default.createElement("form", { className: "sl-edit", onSubmit: (e) => {
+    if (user && edit) return /* @__PURE__ */ import_react12.default.createElement("form", { className: "sl-edit", onSubmit: (e) => {
       e.preventDefault();
       if (edit.prompt.trim()) run(async () => {
         await branch(id, messageId, edit.rev, true, edit.prompt);
@@ -2374,7 +2801,7 @@ function apply(ctx) {
         e.preventDefault();
         e.currentTarget.requestSubmit();
       }
-    } }, /* @__PURE__ */ import_react11.default.createElement(
+    } }, /* @__PURE__ */ import_react12.default.createElement(
       "textarea",
       {
         autoFocus: true,
@@ -2385,17 +2812,17 @@ function apply(ctx) {
         disabled: busy,
         onChange: (e) => change({ ...edit, prompt: e.target.value })
       }
-    ), /* @__PURE__ */ import_react11.default.createElement("div", null, /* @__PURE__ */ import_react11.default.createElement("small", null, edit.branch ? "原剧情保留在分支里" : "替换未完成的消息"), /* @__PURE__ */ import_react11.default.createElement(Btn, { i: "close", disabled: busy, label: "取消编辑", onClick: () => {
+    ), /* @__PURE__ */ import_react12.default.createElement("div", null, /* @__PURE__ */ import_react12.default.createElement("small", null, edit.branch ? "原剧情保留在分支里" : "替换未完成的消息"), /* @__PURE__ */ import_react12.default.createElement(Btn, { i: "close", disabled: busy, label: "取消编辑", onClick: () => {
       change(null);
       report("");
-    } }), /* @__PURE__ */ import_react11.default.createElement(Btn, { i: "send", disabled: busy || !edit.prompt.trim(), type: "submit", label: "发送修改" })), error && /* @__PURE__ */ import_react11.default.createElement("small", { role: "alert" }, error));
-    return /* @__PURE__ */ import_react11.default.createElement("span", { className: "sl-inline sl-turn-actions", "data-speech": !!info.speech }, /* @__PURE__ */ import_react11.default.createElement(Pager, { ...{ busy, info, change: choose } }), user && /* @__PURE__ */ import_react11.default.createElement(Btn, { i: "edit", label: "编辑消息", disabled: busy, onClick: () => run(async () => {
+    } }), /* @__PURE__ */ import_react12.default.createElement(Btn, { i: "send", disabled: busy || !edit.prompt.trim(), type: "submit", label: "发送修改" })), error && /* @__PURE__ */ import_react12.default.createElement("small", { role: "alert" }, error));
+    return /* @__PURE__ */ import_react12.default.createElement("span", { className: "sl-inline sl-turn-actions", "data-speech": !!info.speech }, /* @__PURE__ */ import_react12.default.createElement(Pager, { ...{ busy, info, change: choose } }), user && /* @__PURE__ */ import_react12.default.createElement(Btn, { i: "edit", label: "编辑消息", disabled: busy, onClick: () => run(async () => {
       reader.stop();
       const source2 = await api(id, "editSource", { messageId, rev: info.rev });
       change({ ...source2, rev: info.rev });
-    }) }), !user && /* @__PURE__ */ import_react11.default.createElement(Btn, { i: "inspect", label: "本轮调用", onClick: () => side(id, { tab: "inspect", messageId }) }), info.speech && /* @__PURE__ */ import_react11.default.createElement(Btn, { i: busy ? "stop" : "speaker", label: busy ? "停止" : "朗读", onClick: () => busy ? reader.stop(id) : run(read) }), !info.draft && /* @__PURE__ */ import_react11.default.createElement(Btn, { i: "rewind", disabled: busy, label: user ? "回到发言前" : "撤回本轮", onClick: () => run(() => branch(id, messageId, info.rev, false)) }), !user && /* @__PURE__ */ import_react11.default.createElement(Btn, { i: "again", disabled: busy, label: "重新生成本轮", onClick: () => run(() => branch(id, messageId, info.rev, true)) }), error && /* @__PURE__ */ import_react11.default.createElement("span", { role: "alert" }, error));
+    }) }), !user && /* @__PURE__ */ import_react12.default.createElement(Btn, { i: "inspect", label: "本轮调用", onClick: () => side(id, { tab: "inspect", messageId }) }), info.speech && /* @__PURE__ */ import_react12.default.createElement(Btn, { i: busy ? "stop" : "speaker", label: busy ? "停止" : "朗读", onClick: () => busy ? reader.stop(id) : run(read) }), !info.draft && /* @__PURE__ */ import_react12.default.createElement(Btn, { i: "rewind", disabled: busy, label: user ? "回到发言前" : "撤回本轮", onClick: () => run(() => branch(id, messageId, info.rev, false)) }), !user && /* @__PURE__ */ import_react12.default.createElement(Btn, { i: "again", disabled: busy, label: "重新生成本轮", onClick: () => run(() => branch(id, messageId, info.rev, true)) }), error && /* @__PURE__ */ import_react12.default.createElement("span", { role: "alert" }, error));
   }
   register("conversation.chat.assistant-actions", { id: name, order: 15 }, Actions);
-  register("conversation.chat.user-actions", { id: name, order: 15 }, (props) => /* @__PURE__ */ import_react11.default.createElement(Actions, { ...props, user: true }));
+  register("conversation.chat.user-actions", { id: name, order: 15 }, (props) => /* @__PURE__ */ import_react12.default.createElement(Actions, { ...props, user: true }));
 }
 return module.exports;}});

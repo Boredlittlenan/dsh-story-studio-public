@@ -27,11 +27,14 @@ export function validateParts(parts){
   if(!Array.isArray(parts)||parts.length<1||parts.length>16)invalid();
   let size=0;
   return parts.map(p=>{
-    if(!p||typeof p!=='object'||Object.keys(p).some(k=>!['type','text','mood'].includes(k))||
+    if(!p||typeof p!=='object'||Object.keys(p).some(k=>!['type','text','mood','delivery','space'].includes(k))||
+      p.space!==undefined&&(!spaces.includes(p.space)||p.type!=='dialogue')||
+      p.delivery!==undefined&&(typeof p.delivery!=='string'||!Object.hasOwn(deliveries,p.delivery)||p.type!=='dialogue')||
       p.mood!==undefined&&(!publicMood(p.mood)||p.type!=='dialogue')||
       !['action','thought','dialogue'].includes(p.type)||typeof p.text!=='string'||
       !p.text.trim()||p.text.length>2000||(size+=p.text.length)>8000)invalid();
-    return {type:p.type,text:p.text.trim(),...p.mood?{mood:publicMood(p.mood)}:{}};
+    return {type:p.type,text:p.text.trim(),...p.mood?{mood:publicMood(p.mood)}:{},
+      ...p.delivery?{delivery:p.delivery}:{},...p.space?{space:p.space}:{}};
   });
 }
 export function parseScript(text){
@@ -54,3 +57,13 @@ export const scripted=generate=>async request=>{
   return {parts,text:parts.map(x=>x.text).join('\n')};
 };
 export const eventType={action:'action',thought:'thought',dialogue:'speech'};
+export const spaces=['近耳','左耳','右耳','远处','隔门'];
+// Closed, observable speaking styles only. Never send freeform model notes to TTS.
+export const deliveries={
+  低声:'把音量放低，近距离说话，仍要吐字清晰',耳语:'贴近耳边轻声说，用少量气声，不要喊',
+  扬声:'把声音送远，像在招呼稍远的人',急促:'语速加快，短句相接，保留换气',
+  轻快:'语速轻快，收音干净',迟疑:'起句稍缓，停一拍再接下去',缓慢:'稍放慢语速，字句间自然留白',
+  含笑:'像正看着熟悉的人，声音里带一点笑意',哽咽:'发声略微发颤，停顿换气后说完',
+  冷淡:'语调平直干净，收尾短，不额外加重情绪',反问:'将重音落在质疑的词上，末尾略抬',
+  坚定:'声音平稳，句尾落下，重音明确',喘息:'换气较短，声音微颤，保证字句清楚'
+};

@@ -4,7 +4,9 @@ import {perform} from './native-stream.mjs';
 import {dialogueMood} from './script.mjs';
 import {tendenciesFor} from './scene.mjs';
 import {openingWorld} from './openings.mjs';
-import {azureSpeech,voices} from './voices.mjs';
+import {azureSpeech,voices,defaults} from './voices.mjs';
+import {AudioCache,Breeze} from './breeze.mjs';
+import {casting,cleanCast,sampleLine} from './performance.mjs';
 import {homedir} from 'node:os';
 import {mkdirSync,existsSync,readFileSync,writeFileSync,renameSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
@@ -17,7 +19,7 @@ const eligible=s=>s&&!['side','subagent'].includes(s.header.origin);
 const nativeId=id=>'dsh-native-v1/'+id;
 const fresh=()=>({mode:'blank',active:false,player:'',offstage:true,thoughts:false,voices:{}});
 export class NativeStories {
-  constructor(file,dir,preset=session=>session.header.agentPreset,actors){
+  constructor(file,dir,preset=session=>session.header.agentPreset,actors,transport=fetch){
     this.actors=actors;
     this.stage=new Stage(file);
     this.db=this.stage.db;
@@ -31,12 +33,15 @@ export class NativeStories {
     this.paths=new Map();
     this.errors=new Map();
     this.lenses=new Map();
+    this.transport=transport;
+    this.azureCache=new AudioCache();
     if(dir){
+      this.breeze=new Breeze(dir,transport);
       this.speechFile=join(dir,'azure-speech.json');
       if(existsSync(this.speechFile)){
         try{
           const data=JSON.parse(readFileSync(this.speechFile,'utf8'));
-          this.stage.speech=azureSpeech(data);this.region=data.region;
+          this.stage.speech=azureSpeech({...data,transport});this.region=data.region;
         }catch{this.speechWarning='语音配置无法读取，请重新保存或清除。'}
       }
     }
@@ -197,12 +202,24 @@ export class NativeStories {
     const lens=this.lenses.get(session.id);
     if(!c.parent&&lens?.rev===c.rev&&lens.root===c.root&&lens.branch===c.branch)input.lens=lens.actor;
     const engine=config.nativeActors!==false&&this.actors?this.actors.bind(session,runtime,selected.root):runtime;
-    yield* perform(engine,options,{db:this.db,c,config,input,prepare:round=>{
+    const voiceDirection=id=>this.breeze?.ready&&config.casting?.[id]?.level!=='off'&&
+      casting(config,id,{},this.breeze.settings).provider==='breeze';
+    yield* perform(engine,options,{db:this.db,c,config,input,voiceDirection,prepare:round=>{
       expect(this.live.get(session.id)===input&&this.db.cursor(selected.root).rev===selected.rev,'本轮已经失效');
       Object.assign(input,{round,c});
     }});
   }
-  async handle(id,p,session){
+  get canRead(){return !!(this.stage.speech||this.breeze?.ready)}
+  async renderVoice(text,cast,part,signal,check){
+    if(cast.provider==='breeze'){
+      expect(this.breeze?.ready,'请先连接 BreezeBlue，或为该角色另选 Azure 声线');
+      return this.breeze.speak(text,cast,part,signal,check);
+    }
+    expect(this.stage.speech,'请先连接 Azure，或为该角色另选 BreezeBlue 声线');
+    expect(voices.includes(cast.azure),'请检查声线');
+    return this.azureCache.get([cast.azure,text],()=>this.stage.speech(text,cast.azure,signal),signal);
+  }
+  async handle(id,p,session,signal){
     expect(eligible(session),'请在普通 DSH 项目会话打开故事');
     const {op}=p;
     if(op==='createProject'){
@@ -240,16 +257,27 @@ export class NativeStories {
     let config=this.config(session);
     const busy=this.live.has(id);
     if(op==='previewVoice'){
-      expect(this.stage.speech,'尚未配置 Azure 语音');
-      expect(voices.includes(p.voice),'请检查声线');
-      const audio=await this.stage.speech('你好，能听见我的声音吗？雨停了，我们出去走走吧。',p.voice);
-      return {audio};
+      const cast=p.provider==='breeze'?cleanCast({preview:p}).preview:{provider:'azure',azure:p.voice};
+      const part={type:'dialogue',text:sampleLine,mood:p.mood};
+      return {audio:await this.renderVoice(sampleLine,cast,part,signal)};
     }
-    if(op==='status')return {active:config.active,busy,thoughts:config.thoughts,speech:!!this.stage.speech,
+    if(['breezeList','breezeCredit','breezeDesign','breezeSave'].includes(op)){
+      const b=this.breeze;
+      expect(b?.ready,'请先连接 BreezeBlue');
+      if(op==='breezeList')return b.list(p);
+      if(op==='breezeDesign')return b.design(p,id);
+      if(op==='breezeSave')return b.save(p,id);
+      const account=b.settings;
+      const credit=await b.credit();
+      expect(account===b.settings,'语音账号已切换');
+      Object.assign(b,credit);
+      return b.info();
+    }
+    if(op==='status')return {active:config.active,busy,thoughts:config.thoughts,speech:this.canRead,
       preset:this.preset(session)===storyPreset,started:!!this.j.last(id),tip:config.active?this.cursor(id,config).tip:0};
     if(op==='finished'){
       const last=this.finished.get(id);
-      if(!last||busy||!config.active||!this.stage.speech||last.seq!==p.seq)return {ready:false};
+      if(!last||busy||!config.active||!this.canRead||last.seq!==p.seq)return {ready:false};
       const c=this.cursor(id,config);
       return c.rev===last.rev&&this.routes(id,c).get(last.messageId)?.selected
         ?{ready:true,messageId:last.messageId,rev:c.rev}:{ready:false};
@@ -387,7 +415,7 @@ export class NativeStories {
         const c=cursor??=this.cursor(id,config);
         const route=this.routes(id,c).get(r.answerId);
         if(!route?.selected)return {active:true,hidden:true,rev:c.rev};
-        const base={active:true,rev:c.rev,speech:!!this.stage.speech,index:route.index,options:route.options};
+        const base={active:true,rev:c.rev,speech:this.canRead,index:route.index,options:route.options};
         if(op==='extras'&&!seq)return base;
         if(op==='extras'&&!config.thoughts&&!item.script)return {...base,parts:[]};
         const lines=this.db.transcript(c,r.beforeN+1,r.afterN);
@@ -411,6 +439,8 @@ export class NativeStories {
       const assigned={};
       for(const [key,value] of Object.entries(p.voices??{}))if(voices.includes(value))assigned[key]=value;
       config={...config,active,mode,player,thoughts,voices:assigned};
+      if(p.casting)config.casting=cleanCast(p.casting);
+      if(typeof p.spatial==='boolean')config.spatial=p.spatial;
       if(typeof p.offstage==='boolean')config.offstage=p.offstage;
       if(config.offstage===false||!active||config.player===this.lenses.get(id)?.actor)this.lenses.delete(id);
       if(typeof p.nativeActors==='boolean')config.nativeActors=p.nativeActors;
@@ -419,18 +449,23 @@ export class NativeStories {
         const basePlayer=player&&mode!=='blank'&&/^role-\d+$/.test(player)?player:'';
         this.j.setProject(session.header.cwd,project?{...config,player:basePlayer,active:true,parent:undefined}:null);
       }
+    }else if(op==='breeze'){
+      expect(this.breeze,'当前环境不支持存储语音设置');
+      await this.breeze.configure(p,!!this.stage.speech);
+      config=this.config(session);
     }else if(op==='azure'){
       expect(this.speechFile,'当前环境不支持存储语音设置');
       if(p.clear===true){
         rmSync(this.speechFile,{force:true});this.stage.speech=null;this.region='';
       }else{
         expect(typeof p.key==='string'&&p.key.trim()&&p.key.length<=500&&typeof p.region==='string','请填写语音区域与密钥');
-        const data={region:p.region.trim(),key:p.key.trim()},speech=azureSpeech(data);
+        const data={region:p.region.trim(),key:p.key.trim()},speech=azureSpeech({...data,transport:this.transport});
         const tmp=this.speechFile+'.'+randomUUID();
         writeFileSync(tmp,JSON.stringify(data),{mode:0o600,flag:'wx'});
         renameSync(tmp,this.speechFile);this.stage.speech=speech;this.region=data.region;
       }
       this.speechWarning='';
+      this.azureCache=new AudioCache();
     }else if(op==='importOpening'){
       const {id:book}=this.db.installOpening(p.data);
       return {library:this.db.library(),book};
@@ -459,7 +494,13 @@ export class NativeStories {
         const c=this.cursor(id,config);
         expect(this.db.versions(c.root).some(v=>v.branch===p.branch&&v.tip===c.tip),'跨轮次回退请用消息旁的按钮');
       }
-      const result=await this.stage.handle(nativeId(id),{...p,mode:config.mode,showThoughts:config.thoughts});
+      const render=op==='speak'?(text,who,part,c,check)=>{
+        expect(config.active,'请在故事模式下朗读');
+        // Authoritative casting and mood come from this exact branch, never from client text.
+        const cast=casting(config,who,defaults(this.db.snapshot(c.branch).actors),this.breeze?.settings);
+        return this.renderVoice(text,cast,part,signal,check);
+      }:null;
+      const result=await this.stage.handle(nativeId(id),{...p,mode:config.mode,showThoughts:config.thoughts,spatial:config.spatial},render);
       if(!['role','note','editMemory','deleteMemory','switch'].includes(op))return result;
     }
     const c=this.cursor(id,config),db=this.db;
@@ -473,6 +514,7 @@ export class NativeStories {
       return {id:person.id,body,desire,conflict};
     });
     return {...view,currentBook,shelf:db.worldbooks(),links:db.worldLinks(c.branch),progress:db.progress(c.branch),faces:this.j.faces(id),fields:info.fields,config,started:!!this.j.last(id),busy,region:this.region||'',speechWarning:this.speechWarning,
+      speech:this.canRead,azure:!!this.stage.speech,breeze:this.breeze?.info()??{ready:false},
       cwd:session.header.cwd,project:!!this.j.project(session.header.cwd),canSpawn:!!this.actors?.available(),
       error:this.errors.get(id),cards,world};
   }

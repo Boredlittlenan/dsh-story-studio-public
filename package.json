@@ -1,6 +1,6 @@
 {
   "name": "dsh-story-studio",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "license": "PolyForm-Noncommercial-1.0.0",
   "repository": {
     "type": "git",
@@ -39,6 +39,8 @@
     "continuity.mjs",
     "scene.mjs",
     "voices.mjs",
+    "breeze.mjs",
+    "performance.mjs",
     "director.mjs",
     "memory.mjs",
     "story-store.mjs",

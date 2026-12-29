@@ -76,3 +76,34 @@ test('浏览器拒绝自动播放时中止队列并给用户恢复入口',async(
   assert.equal(f.sent.length,1);
   assert.equal(r.current(),null);
 });
+test('分段顺序播放，只预取下一句，停止后取消未完成的请求',async()=>{
+  const f=fixture(),loaded=[],begun=Promise.withResolvers(),played=[];
+  let audio,signal;
+  const reader=createReader({...f,makeAudio:()=>audio={play(){played.push(this.src.split(',')[1]);return Promise.resolve()},pause(){}},
+    api:async(id,op,p,attempt,abort)=>{
+      if(op!=='speak')return f.api(id,op,p);
+      loaded.push(p.n);
+      if(loaded.length===1)return {audio:['one','two']};
+      signal=abort;
+      begun.resolve();
+      return new Promise((resolve,reject)=>abort.addEventListener('abort',()=>reject(abort.reason)));
+    }});
+  const promise=reader.play('a',{seq:12});
+  await begun.promise;
+  assert.equal(loaded.length,2);
+  assert.deepEqual(played,['one']);
+  audio.onended();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(played,['one','two']);
+  assert.equal(loaded.length,2);
+  reader.stop('a');
+  await promise;
+  assert.ok(signal.aborted);
+  assert.equal(reader.current(),null);
+});
+
+test('试听已经生成的候选直接使用音频，不重复请求云端',async()=>{
+  const f=fixture(),reader=createReader({...f,api:()=>assert.fail('不应产生请求')});
+  await reader.play('a',{preview:'candidate',clip:'test-clip'});
+  assert.deepEqual(f.played,['test-clip']);
+});

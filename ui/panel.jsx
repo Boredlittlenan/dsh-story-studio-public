@@ -2,6 +2,7 @@ import {tendencies,triggers} from '../scene.mjs';
 import React,{useState,useEffect,useRef} from 'react';
 import {importFiles} from '../tavern.mjs';
 import {Icon,Btn} from './icon.jsx';
+import {Voice} from './sound.jsx';
 
 import {GlobalMap} from './global.jsx';
 import {Paths,Inspect,Portrait} from './versions.jsx';
@@ -287,43 +288,8 @@ export function Panel({id,api,side,open,newProject,tick,refresh,docked,focus,aud
         {tab==='network'&&!global&&actor&&<Network key={actor} {...{actor,data,read,pick,addAddress,initialPeer}}/>}
         {tab==='world'&&<Shelf key={data.branch+':'+data.rev} {...{data,read,write,busy}} refresh={()=>refresh(id)}/>}
         {tab==='world'&&<World {...{fields,data,q,write,busy}}/>}
-        {tab==='voice'&&<Voice {...{data,roster,configure,write,audio}}/>}
+        {tab==='voice'&&<Voice {...{data,roster,configure,write,audio,busy,Pick,Choice}} request={(op,params)=>api(id,op,params)}/>}
       </div>
     </div>
-  </div>
-}
-function Voice({data,roster,configure,write,audio}){
-  const cfg=data.config,[who,set]=useState('@director');
-  const selected=cfg.voices[who]||data.defaults[who];
-  const listen=data.speech&&audio?(voice,title)=>(
-    <Btn i={audio.preview===voice?'stop':'play'} label={(audio.preview===voice?'停止试音 ':'试音 ')+title}
-      cls={audio.preview===voice?'sl-live':''} onClick={()=>audio.audition(voice)}/>
-  ):null;
-  return <div className="sl-voice">
-    {audio&&<div className="sl-group">
-      <strong><Icon i="speaker"/>自动朗读{audio.playing&&<Btn i="stop" label="停止本次朗读" onClick={audio.stop}/>}</strong>
-      {data.speech?<><Choice label="读出新回复" value={audio.mode!=='off'} onChange={yes=>audio.change(yes?'reply':'off')}/>
-        {audio.mode!=='off'&&<Choice label="只读角色对白" value={audio.mode==='dialogue'} onChange={yes=>audio.change(yes?'dialogue':'reply')}/>}
-        <small>只在当前标签页的这段对话生效。回复完成后按声线依次朗读。跳过玩家输入和内心独白。切换页面或版本会停止。</small>
-      </>:<small>先在下方配置 Azure 语音，再开启新回复朗读。</small>}
-      {audio.error&&<small role="alert">{audio.error}</small>}
-    </div>}
-    <div className="sl-group"><strong><Icon i="voices"/>角色声线</strong>
-      <Pick label="发声角色" items={[[ '@director','导演' ],['@narrator','旁白'],['@player','玩家'],...roster]} value={who} onChange={set}/>
-      <div className="sl-voice-option">
-        <Pick label="声线" audition={listen} items={data.voices.map(v=>[v,v.replace('zh-CN-','').replace('Neural','')])} value={selected} onChange={voice=>configure({voices:{...cfg.voices,[who]:voice}})}/>
-        {listen?.(selected,'当前声线')}
-      </div>
-      {listen&&<small>播放固定示例，不会发送剧情内容。点列表里的播放键可先试听，再选用。</small>}
-    </div>
-    <form className="sl-group" onSubmit={async e=>{
-      e.preventDefault();const f=e.currentTarget;if(await write('azure',Object.fromEntries(new FormData(f))))f.elements.key.value='';
-    }}>
-      <strong><Icon i="speaker"/>Azure 语音 · {data.speech?'已配置':'未配置'}</strong>
-      {data.speechWarning&&<small role="alert">{data.speechWarning}</small>}
-      <small>手动或自动朗读会把对应文字发送给 Azure，按服务用量计费。语音密钥保存于 DSH 主机，项目共用。</small>
-      <input name="region" required placeholder="区域，如 eastasia" defaultValue={data.region}/><input name="key" type="password" required placeholder="语音密钥" autoComplete="off"/>
-      <div className="sl-row"><Btn type="submit" i="save" label="保存语音配置"/>{data.speech&&<Btn i="trash" label="清除语音配置" onClick={()=>write('azure',{clear:true})}/>}</div>
-    </form>
   </div>
 }

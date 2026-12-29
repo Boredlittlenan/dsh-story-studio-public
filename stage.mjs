@@ -47,7 +47,7 @@ export class Stage {
       branch:c.branch,versions:db.versions(c.root),fields:fields.filter(x=>x.n>0||x.kind==='address'||x.kind==='relationship'),
       online:!!this.generate,hasPack:!!this.packDir,speech:!!this.speech,voices,defaults:defaults(actors)};
   }
-  async handle(sessionId,p){
+  async handle(sessionId,p,renderVoice){
     const {mode,op}=p;
     expect(typeof sessionId==='string'&&sessionId.length>0&&(['blank','pack'].includes(mode)||typeof mode==='string'&&/^book:[a-f0-9]{64}$/.test(mode))&&
       (mode!=='pack'||this.packDir),'无法打开该故事');
@@ -108,15 +108,19 @@ export class Stage {
       return this.view(c,Infinity,showThoughts);
     }
     if(op==='speak'){
-      expect(this.speech,'尚未配置 Azure 语音');
+      expect(renderVoice||this.speech,'请先连接语音服务');
       expect(Number.isSafeInteger(p.n)&&p.n>0,'请检查消息序号');
       const row=db.transcript(c,p.n,p.n)[0];
-      expect(row&&voices.includes(p.voice),'请检查声线和消息');
+      expect(row&&(renderVoice||voices.includes(p.voice)),'请检查声线和消息');
       const part=row.parts?.[p.part];
       if(row.parts)expect(Number.isSafeInteger(p.part)&&part&&part.type!=='thought','不朗读内心独白');
-      const audio=await this.speech(part?.text??row.body,p.voice);
-      expect(db.cursor(root).rev===p.rev,'版本已变动，取消朗读');
-      return {audio,speaker:part?.type==='action'?'@narrator':voiceOf(row)};
+      const speaker=part?.type==='action'?'@narrator':voiceOf(row);
+      const check=()=>expect(db.cursor(root).rev===p.rev,'版本已变动，取消朗读');
+      const audio=renderVoice
+        ?await renderVoice(part?.text??row.body,speaker,part,c,check)
+        :await this.speech(part?.text??row.body,p.voice);
+      check();
+      return {audio,speaker,...part?.space&&p.spatial?{space:part.space}:{}};
     }
     const external=(op==='direct'||op==='replan'||(['retry','reply'].includes(op)&&!p.manual));
     const entry={job:p.job,rev:p.rev};

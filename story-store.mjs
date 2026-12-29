@@ -678,7 +678,7 @@ export class StoryStore {
       let pos=1;
       for(const [i,p] of parts.entries()){
         const text=p.type==='thought'?undefined:take(i);
-        if(text&&text!==p.text){p.text=text;delete p.mood}
+        if(text&&text!==p.text){p.text=text;delete p.mood;delete p.delivery;delete p.space}
         must(events[pos]?.owner===actor&&events[pos].kind===eventType[p.type],'角色记录不完整');
         events[pos++].body=p.text;
         while(events[pos]?.key.startsWith('heard-')){

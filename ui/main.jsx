@@ -3,26 +3,27 @@ import {Btn,Icon} from './icon.jsx';
 import {Panel} from './panel.jsx';
 import css from './story.css';
 import layout from './workspace.css';
+import sound from './sound.css';
 import {Cast,Pager,Projection} from './chat.jsx';
 import {createReader,watchTurns} from './reading.mjs';
 import {name,route,dataFolder} from '../identity.mjs';
 export {name};
 export const inject=['slots','workspaces','sessions','uiWorkspace','commandUi','sidebarRight','sidebarRightTabs','remote','remote.agentPresets'];
 const tab=dataFolder;
-async function api(sessionId,op,data={},attempt=0){
-  const r=await fetch('.'+route,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({sessionId,op,...data})});
+async function api(sessionId,op,data={},attempt=0,signal){
+  const r=await fetch('.'+route,{method:'POST',signal,headers:{'content-type':'application/json'},body:JSON.stringify({sessionId,op,...data})});
   const a=await r.json();
   // The native view can mount before DSH attaches its session after a reload.
   // Only repeat idempotent reads while the binding becomes available.
   if(r.status===403&&a.error==='请先打开一个 DSH 本地会话'&&['status','panel','extras'].includes(op)&&attempt<4){
     await new Promise(resolve=>setTimeout(resolve,120*(2**attempt)));
-    return api(sessionId,op,data,attempt+1);
+    return api(sessionId,op,data,attempt+1,signal);
   }
   if(!a.value)throw Error(a.error||'无法读取当前故事');
   return a.value;
 }
 export function apply(ctx){
-  const style=document.createElement('style');style.textContent=css+'\n'+layout;
+  const style=document.createElement('style');style.textContent=css+'\n'+layout+'\n'+sound;
   ctx.effect(()=>{document.head.append(style);return ()=>style.remove()},'story styles');
   const revisions=new EventTarget();
   const crewRows=new Map(),crewEvents=new EventTarget(),emptyCrew=[];
@@ -77,10 +78,10 @@ export function apply(ctx){
     },[id]);
     return {mode:preference(id),error:audioErrors.get(id),playing:reader.current()?.id===id,
       preview:reader.current()?.id===id?reader.current().preview:null,
-      audition:voice=>{
+      audition:(voice,sample,clip,space)=>{
         if(reader.current()?.preview===voice)return reader.stop(id);
         audioErrors.delete(id);
-        reader.play(id,{preview:voice}).catch(err=>{audioErrors.set(id,err.message);notify(id)});
+        reader.play(id,{preview:voice,sample,clip,space}).catch(err=>{audioErrors.set(id,err.message);notify(id)});
       },
       stop:()=>reader.stop(id),change:mode=>{
         reader.stop(id);audioErrors.delete(id);preferences.set(id,mode);
@@ -135,7 +136,7 @@ export function apply(ctx){
   const panelApi=async(id,op,p)=>{
     if(op==='configure'&&p.intent==='toggle')await selectMode(id,p.active);
     const result=await api(id,op,p);
-    if(op==='azure'&&p.clear||op==='configure'&&!p.active){
+    if(['azure','breeze'].includes(op)&&p.clear&&!result.speech||op==='configure'&&!p.active){
       reader.stop();
       preferences.set(id,'off');audioErrors.delete(id);notify(id);
       try{sessionStorage.removeItem(name+'.read.'+id)}catch{}

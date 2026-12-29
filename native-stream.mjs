@@ -6,7 +6,7 @@ import {lore,accomplishments,phaseEntries} from './openings.mjs';
 import {randomUUID} from 'node:crypto';
 import {parsePlan} from './director.mjs';
 import {addressChange,describeAddress,applicableForms} from './address.mjs';
-import {eventType,validateParts,publicMood,moods} from './script.mjs';
+import {eventType,validateParts,publicMood,moods,deliveries,spaces} from './script.mjs';
 
 const directorRules=[
   '你是多人故事的导演。只返回一个 JSON 对象，不要代码围栏。人物表按需选择，严禁代替玩家发言。请用现代口语。承接完整前文，按事件需要伸缩时间。略过已经决定的琐碎过程，交代可见结果，把篇幅留给人物的目的、分歧和选择。地点没变就别重报时间地点。',
@@ -84,9 +84,9 @@ function changes(items,text,actors,proof,{publish,participants,direction}){
 }
 
 // Parse incrementally. A partial prefix or private monologue is never part of public text.
-function actorParser(){
+function actorParser(directed=false,spatial=false){
   const parts=[];
-  let line='',sent=0,mood;
+  let line='',sent=0,mood,delivery,space;
   function push(chunk,end=false){
     let visible='';
     const rows=chunk.split('\n');
@@ -94,18 +94,22 @@ function actorParser(){
       line+=str;
       const final=end||i<rows.length-1;
       while(line){
-        const match=line.match(/^\s*(?:[-*] )?(?:\*\*)?(动作|对白|内心|情绪)(?:\*\*)?\s*[｜|：:]\s*(.*)$/u);
+        const match=line.match(/^\s*(?:[-*] )?(?:\*\*)?(动作|对白|内心|情绪|语气|声场)(?:\*\*)?\s*[｜|：:]\s*(.*)$/u);
         if(!match){
           if(final&&line.trim()&&!/^```(?:text)?$/i.test(line.trim()))throw Error('角色没有按动作、对白、内心分行，请重试');
           break;
         }
         // Some streams omit a newline between fields. Hold only the possible
         // marker suffix, even across token boundaries, until it is unambiguous.
-        const type=match[1]==='情绪'?'mood':recognized[match[1]],rest=match[2];
-        const next=rest.search(/(?:动作|对白|内心|情绪)[ \t]*[｜|]|(?:内心|情绪)[ \t]*[：:]/u);
-        const body=next>=0?rest.slice(0,next):final?rest:rest.replace(/(?:动|对|内|情|(?:动作|对白|内心|情绪)[ \t]*)$/u,'');
-        if(type==='mood'){
-          if(final||next>=0)mood=publicMood(body);
+        const type=recognized[match[1]],rest=match[2];
+        const next=rest.search(/(?:动作|对白|内心|情绪|语气|声场)[ \t]*[｜|]|(?:内心|情绪)[ \t]*[：:]/u);
+        const body=next>=0?rest.slice(0,next):final?rest:rest.replace(/(?:动|对|内|情|语|声|(?:动作|对白|内心|情绪|语气|声场)[ \t]*)$/u,'');
+        if(!type){
+          if(final||next>=0){
+            if(match[1]==='情绪')mood=publicMood(body);
+            if(match[1]==='语气')delivery=directed&&Object.hasOwn(deliveries,body.trim())?body.trim():undefined;
+            if(match[1]==='声场')space=spatial&&spaces.includes(body.trim())?body.trim():undefined;
+          }
           if(next<0)break;
           line=rest.slice(next);sent=0;continue;
         }
@@ -115,8 +119,9 @@ function actorParser(){
         }
         if((final||next>=0)&&body.trim()){
           if(type==='action')visible+='*';
-          parts.push({type,text:body.trim(),...type==='dialogue'&&mood?{mood}:{}});
-          mood=undefined;
+          parts.push({type,text:body.trim(),...type==='dialogue'&&mood?{mood}:{},
+            ...type==='dialogue'&&delivery?{delivery}:{},...type==='dialogue'&&space?{space}:{}});
+          mood=delivery=space=undefined;
         }
         if(next<0)break;
         line=rest.slice(next);sent=0;
@@ -196,7 +201,7 @@ function* prose(state,text){
   yield b.start;yield b.add(text);yield b.end();
 }
 
-export async function* perform(runtime,source,{db,c,config,input,prepare}){
+export async function* perform(runtime,source,{db,c,config,input,prepare,voiceDirection}){
   const text=input.text;
   check(text&&text.length<=16000,'故事模式请发送文字，每次不超过 16000 字');
   const state={index:0,calls:input.calls,usage:{inputTokens:0,outputTokens:0}};
@@ -517,7 +522,10 @@ export async function* perform(runtime,source,{db,c,config,input,prepare}){
       '接下来只写「'+name+'」本人。每行必须以 动作｜ 或 对白｜ 或 内心｜ 开头。'+
       '当且仅当这句能听出明确情绪，紧挨这句前加一行 情绪｜加一个情绪词。平常说话只写对白行。';
     yield* prose(state,'\n\n**'+escape(name)+'**');
-    const parser=actorParser();
+    const vocal=!!voiceDirection?.(id);
+    if(vocal)actor.voiceCue='仅当现场有明确可听的说话方式时，可按人物性格和场合在该句对白及情绪行之前加一行 语气｜词语。从以下词中选一个，不描述私事。平常省略，不改台词。'+Object.keys(deliveries).join('、');
+    if(config.spatial)actor.acoustics='仅当本句明确从特殊位置传来，在对白和其他标注前加一行 声场｜词语。可选'+spaces.join('、')+'。仅按实际听者和已确认的距离、左右方位、关闭的门判定。普通说话、位置不明、只提及门窗或回忆、比喻时省略，不添加动作。';
+    const parser=actorParser(vocal,config.spatial);
     yield* model(runtime,source,actorRules+'\n'+JSON.stringify(actor),state,parser,name,delivery);
     const parts=validateParts(parser.parts),audience=ids.filter(x=>x!==id);
     const events=[event('@director','reply',parts.map(p=>p.text).join('\n'))];

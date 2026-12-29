@@ -20,7 +20,7 @@
 
 ## 安装成品
 
-从[发行页](https://github.com/Boredlittlenan/dsh-story-studio-public/releases)取得 `dsh-story-studio-0.6.1.tgz`，在目标主机的下载目录执行对应命令。也可自行[从源码打包](development.md)。从旧 ID 换装时请先看上节。
+从[发行页](https://github.com/Boredlittlenan/dsh-story-studio-public/releases)取得 `dsh-story-studio-0.7.0.tgz`，在目标主机的下载目录执行对应命令。也可自行[从源码打包](development.md)。从旧 ID 换装时请先看上节。
 
 下载同一发行页的 `SHA256SUMS`。Linux 可运行 `sha256sum -c SHA256SUMS`，Windows 可用 `Get-FileHash .\dsh-story-studio-*.tgz -Algorithm SHA256` 对照文件里的摘要。出现不一致时请停止安装。源码 ZIP 不能直接替代 tgz。
 
@@ -31,7 +31,7 @@
 使用运行 DSH 的同一系统用户，保持原来的数据目录。在服务所在主机上运行。路径也可以写成绝对路径。
 
 ```sh
-dsh plugin --profile web add --offline --ignore-scripts ./dsh-story-studio-0.6.1.tgz
+dsh plugin --profile web add --offline --ignore-scripts ./dsh-story-studio-0.7.0.tgz
 ```
 
 重启该 Web 服务并刷新网页。在普通会话中确认输入框有书本图标，「对话」「轨迹」旁有「故事」。如果页面窄，查看顶部的更多菜单。也能输入 `/story`。请勿将试演地址当作部署地址。
@@ -41,14 +41,14 @@ dsh plugin --profile web add --offline --ignore-scripts ./dsh-story-studio-0.6.1
 首次使用先让桌面应用完成初始化。完全退出后，在安装包所在目录运行，再重新打开应用。
 
 ```powershell
-$package = (Resolve-Path -LiteralPath '.\dsh-story-studio-0.6.1.tgz').Path
+$package = (Resolve-Path -LiteralPath '.\dsh-story-studio-0.7.0.tgz').Path
 dsh plugin --profile desktop add --offline --ignore-scripts $package
 ```
 
 如果电脑上的 `dsh` 快捷命令指向旧安装，可直接使用当前 DSH 的启动器。下面只在调用期间让 Electron 执行应用自带的命令行工具。修改安装目录和目标配置即可。
 
 ```powershell
-$package = (Resolve-Path -LiteralPath '.\dsh-story-studio-0.6.1.tgz').Path
+$package = (Resolve-Path -LiteralPath '.\dsh-story-studio-0.7.0.tgz').Path
 $profileName = 'desktop'
 $install = Join-Path $env:ProgramFiles 'DeepSeek Harness'
 $exe = Join-Path $install 'DeepSeek Harness.exe'
@@ -71,7 +71,19 @@ try {
 - 对应配置可用 `dsh plugin --profile web remove dsh-story-studio` 或 `dsh plugin --profile desktop remove dsh-story-studio` 移除。存档与插件依赖目录分开。
 - 若升级 DSH 后提示缺少模型适配接口，请核对 DSH 版本。插件会停止这轮故事生成，避免带普通聊天上下文继续写入。
 
-## 可选的 Azure 朗读
+## 连接语音服务
+
+两种服务都可单独使用。在「故事 → 语音」上方点服务名称打开设置。下方声源切换用于浏览音色。点音色名称才会采用，改动仅影响所选角色。DSH 的对话模型和密钥不变。
+
+### BreezeBlue
+
+1. 在 [BreezeBlue 开发者控制台](https://breezeblue.ai/app/developer/api-keys) 创建语音密钥，在 DSH 语音设置中粘贴，点「连接并保存」。DSH 主机需要能通过 HTTPS 访问 `api.breeze.blue`。主机会先查询余额和中文声线，验证成功再替换现有密钥。
+2. 已有 Azure 时，启用 BreezeBlue 默认保留原有分配。可勾选「未分配角色默认用 BreezeBlue」，让没有明确声线的角色使用一组中文公共音色。明确选择过的 Azure 声线仍保留。两种服务可单独断开。切换账号可能导致原有私有声音失效，请重新选择。
+3. 每日积分上限可填 0 表示不限制。按 UTC 日计算本机预估，试音、朗读与设计都计入，缓存命中不计入。请求前先按加权字符数预扣，失败或中断也可能占用本机限额。设计多个候选按一份试读文字预估。余额需要手动刷新，可能有结算延迟，实际费用以[官方计费](https://docs.breezeblue.ai/concepts/pricing)为准。上限仅管本机插件，不能限制其他设备或网页的用量。
+4. 密钥以明文写入 DSH 主机的 `story-studio/breeze-speech.json`，同一主机的项目共用。计数另存于 `breeze-usage.json`。这些文件不打包，也不随开局或 SQLite 备份导出。请限制主机、会话和文件的访问权限。断开只清除当前服务的本机连接，不会删除云端账号中的音色。
+5. 试音使用示例句，音色设计使用你确认提交的描述和台词。实际朗读将选中的片段和演绎说明交给对应服务。自动朗读默认关闭，内心独白、角色卡、剧情记忆和完整对话不会作为语音上下文提交。不要在说明中填写私密资料。请先了解 [BreezeBlue 隐私政策](https://breezeblue.ai/legal/privacy) 与[服务条款](https://breezeblue.ai/legal/terms)。
+
+### Azure
 
 在故事页进入「语音」，填写 Azure Speech 资源所在区域和密钥并保存。按导演、旁白、玩家和角色分别选声线。此密钥只用于语音。
 

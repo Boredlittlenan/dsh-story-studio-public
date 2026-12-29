@@ -1,18 +1,20 @@
 # <img src="assets/story-studio.svg" width="46" height="46" alt="" align="absmiddle"> DSH Story Studio
 
-Create branching stories in DeepSeek Harness with a director, a cast of AI characters and individual memories. Import Tavern V2/V3 character cards and lorebooks in JSON format.
+Create branching stories in DeepSeek Harness with a director, a cast of AI characters and individual memories. Import Tavern V2/V3 character cards and lorebooks in JSON format. Give each character a voice with Azure or BreezeBlue.
 
 用 **Story Studio（故事工作室）** 在 DeepSeek Harness 项目里写多人故事。玩家继续使用原生输入框、模型选择、停止、流式回复、思考和轨迹。故事工具可以停在右栏，也可以在「对话」「轨迹」旁打开完整的「故事」页。
 
-[下载安装包](https://github.com/Boredlittlenan/dsh-story-studio-public/releases/latest) · [使用指南](docs/usage.md) · [让 AI 帮你开局](AGENTS.md) · [更新记录](CHANGELOG.md)
+[下载安装包](https://github.com/Boredlittlenan/dsh-story-studio-public/releases/latest) · [界面预览](#界面预览) · [使用指南](docs/usage.md) · [让 AI 帮你开局](AGENTS.md) · [更新记录](CHANGELOG.md)
 
-![导演视角并排查看现场和场外](assets/perspectives.png)
+![在 DSH 对话里听两位角色接话，在右栏查看角色档案](assets/dialogue.png)
+
+**0.7.0 新增双声源配音。** 旁白可以沿用 Azure，角色可以用 BreezeBlue 设计新声音。戴上耳机，用同一句台词试试近耳和隔门的区别。[看配音界面](#角色配音) · [连接语音服务](docs/install.md#连接语音服务)
 
 ## 开始一局
 
 **从 0.5.x 或更早版本换用本版**，请先[备份、导出资料并卸载旧插件](docs/install.md#从旧标识换到-story-studio)。新版使用独立目录，从新会话开始。
 
-1. 从[发行页](https://github.com/Boredlittlenan/dsh-story-studio-public/releases)下载 `dsh-story-studio-0.6.1.tgz`。按[桌面或 Web 安装说明](docs/install.md)或 [Docker 部署指南](docs/docker.md)安装。当前适配 **DSH 0.3.0-rc.5、0.4.0-rc.1** 和 Node.js 24。
+1. 从[发行页](https://github.com/Boredlittlenan/dsh-story-studio-public/releases)下载 `dsh-story-studio-0.7.0.tgz`。按[桌面或 Web 安装说明](docs/install.md)或 [Docker 部署指南](docs/docker.md)安装。当前适配 **DSH 0.3.0-rc.5、0.4.0-rc.1** 和 Node.js 24。
 2. 首页点「标准模式 → 故事模式」，选择工作区后即可开局。已有会话点输入框旁的书本，或输入 `/story`。选空白故事，或上传自己的资料。
 3. 选玩家身份。填写项目名并点击加号，DSH 会打开新项目。已有项目也能直接开启「在此会话启用故事」。
 4. 在「对话」里选择 DSH 已配置的模型，直接说第一句。给导演的单独提示用「导演，」开头。
@@ -46,10 +48,49 @@ Create branching stories in DeepSeek Harness with a director, a cast of AI chara
 - **版本** 点消息下方的铅笔编辑，左右箭头切换版本。「分支」页有纵向和横向故事树。点卡片采用，选一轮即可分出、修改玩家发言或直接改写正文。删除的分支可以恢复。[操作说明](docs/usage.md#回撤重新生成与分支)
 - **调用** 可按轮次查看导演和每位出场角色当时的上下文、实际发送的世界书条目、命中条件以及模型返回的思考片段。
 - **资料** 开局包固定。对话中的角色、称呼、关系和世界变化单独记录。支持故事 JSON、酒馆角色卡 JSON 和世界书 JSON。
-- **语音** 在「语音」页给导演、旁白、玩家和角色试音、分配 Azure 声线。可开启新回复自动朗读，或只听角色对白。语言模型沿用 DSH 配置。
+- **语音** 在「语音」给导演、旁白、玩家和各角色单独选择 Azure 或 BreezeBlue。可设计音色、试听同一句的不同情绪，或让声音随角色所在位置改变。自动朗读可只听对白。语言模型沿用 DSH 配置。[连接语音服务](docs/install.md#连接语音服务) · [配音与空间试听](docs/usage.md#外观语音和导出)
 - **外观** 可跟随 DSH、指定浅色或深色。调色板提供深海蓝、湖青、月夜紫和莓果红。
 
-![同一会话内切换故事分支](assets/branches.png)
+## 界面预览
+
+以下画面来自独立的 DSH 演示项目。人物、剧情和模型回复均为虚构示例。语音服务采用模拟数据，音色名称和候选时长仅用于展示操作。点图可查看原图。
+
+### 角色配音
+
+在左栏选人，右边点播放键试音，点音色名称才会采用。图中值班员用 BreezeBlue，司机和旁白用 Azure。选择「仅对白」后，自动朗读会跳过旁白和内心独白。
+
+![桌面语音页分别给导演、旁白、玩家和两位角色分配声线](assets/voices.png)
+
+手机上可以用角色选择器切换人物。下面三张图展示了同一位角色的设置。
+
+<table>
+<tr><th width="33%">设计音色</th><th width="33%">试读情绪</th><th width="33%">试听空间</th></tr>
+<tr>
+<td valign="top"><a href="assets/design.png"><img src="assets/design.png" alt="输入声线描述与试读台词，从三个候选中挑选一个保存"></a></td>
+<td valign="top"><a href="assets/emotion.png"><img src="assets/emotion.png" alt="选择情绪强度、常用语气，用紧张的情绪试读例句"></a></td>
+<td valign="top"><a href="assets/space.png"><img src="assets/space.png" alt="对比原声、近耳、左右耳、远处和隔门"></a></td>
+</tr>
+</table>
+
+「设计」和「演绎」使用 BreezeBlue。两种声源都能用「空间」，默认关闭。开启后，只有带明确位置标注的新对白才会加上空间效果。[了解试音和朗读](docs/usage.md#外观语音和导出)
+
+### 导演视角
+
+玩家在门厅问票时，另一位角色正在放映室找线索。导演可以同时看见两处，玩家视角只显示现场。
+
+![现场与场外按同一轮并排显示](assets/perspectives.png)
+
+### 关系和称呼
+
+在全局图上点一个人，查看和谁有往来。选中另一人后，右栏会列出双方的关系和不同场合下的称呼。
+
+![深色模式下的八人关系图和一对角色的双向称呼](assets/relations.png)
+
+### 故事分支
+
+在同一会话里切换版本，或选中历史节点再分出一条路。对话、记忆和场外事件会跟着切换。
+
+![故事树高亮当前路径，右侧可以修改发言和正文](assets/branches.png)
 
 ## 文档
 

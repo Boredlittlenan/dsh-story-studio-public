@@ -198,6 +198,11 @@ try{
   await click(txt('故事'));
   await wait(350);
   const full=loc('.sl-page[data-docked=false]:visible');
+  await click(full.getByRole('button',{name:'语音',exact:true}));
+  await full.locator('.sl-v-account input[name=key]').waitFor();
+  await click(full.getByRole('button',{name:'Azure 设置',exact:true}));
+  await full.locator('.sl-v-account input[name=region]').waitFor();
+  assert.ok(await full.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   await click(full.getByRole('button',{name:'分支',exact:true}));
   await full.locator('[data-version="6"]').waitFor();
   await click(full.getByRole('button',{name:'适应全图',exact:true}));

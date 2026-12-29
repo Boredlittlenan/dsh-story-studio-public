@@ -1298,3 +1298,34 @@ test('上一幕明确说有事要办且本人离开后，可独立接续自己�
   assert.doesNotMatch(JSON.stringify(sent[2]),/看表|钟表慢了/);
   assert.match((await timeline(api)).rows[0].away.text,/回执/);
 });
+
+test('两名演员可混用声源，语气跟随一条对白，不传给下一人或旁白，服务器决定朗读内容',async t=>{
+  const {instance,api,enable}=fixture(t);
+  const view=await enable(),[a,b]=view.actors;
+  const clips=[],azure=[],sent=[];
+  instance.breeze={ready:true,settings:{},info:()=>({ready:true}),
+    speak:async(text,cast,part)=>{clips.push({text,cast,part});return 'audio'}};
+  instance.stage.speech=async(text,voice)=>{azure.push({text,voice});return 'audio'};
+  await api('configure',{...view.config,spatial:true,casting:{[a.id]:{provider:'breeze',voice:'voc_actor',level:'rich'}}});
+  const {visible}=await run(instance,1,{sent,answers:[JSON.stringify(plan),
+    '内心｜这是秘密。\n声场｜左耳\n语气｜耳语情绪｜紧张对白｜别作声。\n对白｜有人来了。\n语气｜自由内容\n对白｜走。',
+    '声场｜隔门\n语气｜低声\n对白｜谁在那边？']});
+  assert.doesNotMatch(visible,/耳语|紧张|语气|秘密|左耳|隔门|自由内容/);
+  assert.match(JSON.stringify(sent[1]),/voiceCue/);
+  assert.doesNotMatch(JSON.stringify(sent.at(-1)),/voiceCue|耳语|秘密/);
+  const {parts,rev}=await api('extra',{messageId:'a1',script:true});
+  const effects=[];
+  for(const {n,i,type} of parts)if(['scene','dialogue','action'].includes(type)){
+    const {space}=await api('speak',{n,part:i,rev,voice:'fake',text:'不要发送',mood:'惊喜',space:'远处'});
+    if(space)effects.push(space);
+  }
+  assert.deepEqual(effects,['左耳','隔门']);
+  assert.deepEqual(clips.map(r=>r.part.delivery),['耳语',undefined,undefined]);
+  assert.deepEqual(clips.map(r=>r.part.mood),['紧张',undefined,undefined]);
+  assert.equal(clips[0].cast.voice,'voc_actor');
+  assert.equal(azure.at(-1).voice,view.defaults[b.id]);
+  assert.equal(azure[0].voice,view.defaults['@narrator']);
+  assert.doesNotMatch(JSON.stringify([clips,azure]),/秘密|不要发送|自由内容/);
+  const first=parts.find(p=>p.type==='dialogue');
+  await assert.rejects(api('speak',{n:first.n,rev,part:0}),/不朗读/);
+});

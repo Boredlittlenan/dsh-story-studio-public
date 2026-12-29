@@ -40,9 +40,36 @@ if(publicMode){
   assert.ok(!manifest.scripts['release:public']);
 }
 const pictures=new Map([
-  ['assets/branches.png','9e115fda4ddb98409a8e278d29eed8452187967dddbefe7c5f3c02e7a789dd79'],
-  ['assets/perspectives.png','e9baf23a988156c4d2c9efd47e1cf97c8755b7406093ca85e846bc51d74b845e']
+  ['assets/branches.png','7555e3a183b9bac98b79b3295e61d4be5e438d59b09df497d0cf6991f197e0e6'],
+  ['assets/design.png','4139f8ac5e2af5633ef1fdd66c6af31aa885e27eac25b265b3a86ae4f22f901d'],
+  ['assets/dialogue.png','275abeef153ef15d6cb0158f7ce3a8719afca98933361f6a6166435bc24eb9fe'],
+  ['assets/emotion.png','71e95e16d29c66754b842c3f0e41807514a957548ad9bdd619e459a69e525cd7'],
+  ['assets/perspectives.png','1a228f9efc56511eb72dee055c942dc169a8ce59b4e8b1357c58c1d9e4cfeb95'],
+  ['assets/relations.png','98ad803fb9cffbd0f92795a445d787aca493d60a2e5c1392a81076ec21504709'],
+  ['assets/space.png','6a2ed0db81ea1168e88cf33dfdb056a0b02ada60e71c384121b46a2e77f5e07f'],
+  ['assets/voices.png','4898e11c959d79bb9239826eb7a06d6ca688df8a299279bc58afb329b0f88a95']
 ]);
+const images=new Set(files.filter(file=>file.endsWith('.png')));
+assert.deepEqual(images,new Set(pictures.keys()),'Only reviewed screenshots belong in the public tree');
+const readme=readFileSync(join(root,'README.md'),'utf8');
+assert.deepEqual(new Set(readme.match(/assets\/[\w-]+\.png/g)),images,'Check the README screenshot gallery');
+function checkScreenshot(path,data){
+  assert.equal(createHash('sha256').update(data).digest('hex'),pictures.get(path),'Review new screenshot before updating its digest');
+  assert.equal(data.subarray(0,8).toString('hex'),'89504e470d0a1a0a',path);
+  // Direct browser captures contain no text, EXIF, profiles or data after IEND.
+  let pos=8;
+  const chunks=[];
+  while(pos+12<=data.length){
+    const kind=data.toString('latin1',pos+4,pos+8);
+    assert.ok(['IHDR','IDAT','IEND'].includes(kind),'Unexpected PNG chunk in '+path);
+    chunks.push(kind);
+    const size=data.readUInt32BE(pos);
+    if(kind==='IEND')assert.equal(size,0,path);
+    pos+=size+12;
+  }
+  assert.equal(pos,data.length,path);
+  assert.match(chunks.join(''),/^IHDR(?:IDAT)+IEND$/,path);
+}
 const handoff=path=>/^handoff\/[^/]+\.md$/.test(path);
 assert.ok(!files.some(p=>/^(handoff|internal)\//.test(p)),'Private notes in allowlist');
 assert.deepEqual(new Set([...tracked].filter(path=>publicMode||!handoff(path)&&!/^internal\/(?:publish|parity)\.mjs$/.test(path))),allowed,'Review the exact list of public source files');
@@ -56,14 +83,15 @@ assert.ok([...shipped].every(p=>allowed.has(p)),'Package contains a non-public p
 assert.deepEqual(shipped,expected,'Unexpected package inventory. Review files and the allowlist.');
 assert.ok(shipped.has('LICENSE'));
 const denied=/(?:^|\/)(?:sessions?|backups?|credentials?|library|director|exports?|private|saves?|imports?|\.dsh)(?:\/|$)|(?:^|\/)\.env(?:\.|$)|\.(?:sqlite\S*|db|tgz|pem|key|zip|log|dump|mp3|wav|png|jpe?g|webp|jsonl\S*|har|bundle|story\.json)$/i;
-const secret=/(?:-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9_]{24,}|github_pat_[A-Za-z0-9_]{35,}|sk-[a-zA-Z0-9_-]{27,}|Bearer\s+[A-Za-z0-9_.-]{24,}|[A-Z]:[\\/]Users[\\/][^\\/\s]+[\\/]|\/(?:home|Users)\/[^/\s]+\/\.dsh\/)/i;
+const secret=/(?:-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9_]{24,}|github_pat_[A-Za-z0-9_]{35,}|brz_[a-zA-Z0-9_-]{12,}|sk-[a-zA-Z0-9_-]{27,}|Bearer\s+[A-Za-z0-9_.-]{24,}|[A-Z]:[\\/]Users[\\/][^\\/\s]+[\\/]|\/(?:home|Users)\/[^/\s]+\/\.dsh\/)/i;
 for(const path of new Set([...tracked,...shipped])){
   assert.ok(tracked.has(path),'Untracked release file');
   const file=join(root,path);
   assert.ok(lstatSync(file).isFile(),'Expected regular file');
   const data=readFileSync(file);
   if(pictures.has(path)){
-    assert.equal(createHash('sha256').update(data).digest('hex'),pictures.get(path),'Review new screenshot before updating its digest');
+    assert.ok(!shipped.has(path),'Keep screenshots out of the installer');
+    checkScreenshot(path,data);
     continue;
   }
   if(denied.test(path)||data.includes(0)||secret.test(data.toString('utf8')))throw Error('Review local content in '+path);
