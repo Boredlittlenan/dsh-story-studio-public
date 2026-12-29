@@ -1,12 +1,13 @@
 {
-  "name": "dsh-story-lab",
-  "version": "0.5.3",
+  "name": "dsh-story-studio",
+  "version": "0.6.1",
   "license": "PolyForm-Noncommercial-1.0.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Boredlittlenan/dsh-story-studio-public.git"
   },
-  "description": "DSH 原生会话中的故事导演 · 多人接话、人物关系、记忆与世界书",
+  "description": "DSH Story Studio · 故事工作室，多角色对话、人物关系、记忆与世界书",
+  "icon": "./assets/story-studio.svg",
   "private": true,
   "type": "module",
   "main": "host.mjs",
@@ -16,10 +17,16 @@
   "exports": {
     ".": "./host.mjs",
     "./client": "./client.js",
+    "./icon": "./assets/story-studio.svg",
+    "./locale/*.json": "./locale/*.json",
     "./package.json": "./package.json"
   },
   "files": [
     "host.mjs",
+    "assets/story-studio.svg",
+    "identity.mjs",
+    "locale/en.json",
+    "locale/zh.json",
     "actor-runtime.mjs",
     "LICENSE",
     "openings.mjs",

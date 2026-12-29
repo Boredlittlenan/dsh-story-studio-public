@@ -1,3 +1,4 @@
+import {name as pluginName} from './identity.mjs';
 const base={
   '@director':'zh-CN-YunyangNeural','@narrator':'zh-CN-XiaochenNeural','@player':'zh-CN-YunyeNeural'
 };
@@ -22,7 +23,7 @@ export function azureSpeech({region,key,transport=fetch}){
     const timeout=AbortSignal.timeout(30000);
     const res=await transport('https://'+region+'.tts.speech.microsoft.com/cognitiveservices/v1',{
       method:'POST',redirect:'error',signal:signal?AbortSignal.any([signal,timeout]):timeout,body,
-      headers:{'Ocp-Apim-Subscription-Key':key,'Content-Type':'application/ssml+xml','X-Microsoft-OutputFormat':'audio-24khz-48kbitrate-mono-mp3','User-Agent':'dsh-story-lab'}
+      headers:{'Ocp-Apim-Subscription-Key':key,'Content-Type':'application/ssml+xml','X-Microsoft-OutputFormat':'audio-24khz-48kbitrate-mono-mp3','User-Agent':pluginName}
     });
     if(!res.ok||!res.headers.get('content-type')?.includes('audio/'))throw Error('语音合成失败，请核对区域、密钥和声线');
     return Buffer.from(await res.arrayBuffer()).toString('base64');

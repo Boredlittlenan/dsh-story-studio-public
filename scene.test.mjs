@@ -370,13 +370,13 @@ test('穿戴物仅在主动调情时补充本人的表演资料，无意触碰�
     const result=followThrough(assess(args),args);
     return lore(entries,[input],{actor:'甲',signals:[result]});
   };
-  for(const input of ['（下班后她故意用袖口在桌边轻轻碰了碰我的手）嗯？','她用袖口挑逗我。','她借整理衣领撩我。']){
+  for(const input of ['（下班后她故意用袖口在桌边轻轻碰了碰我的手）嗯？','她用袖口撩拨我。','她借整理衣领撩我。']){
     assert.equal(attempt(input).length,1,input);
   }
-  for(const input of ['袖口不小心碰到了我的脚。','她用袖口勾住掉在地上的东西。','她穿着白衬衫。','她没有用袖口挑逗我。','小说里写了用袖口挑逗我。','别用袖口挑逗我。','如果她用袖口撩我。','她整理衣领。','我请她停下，她用袖口挑逗我。','昨天她用袖口挑逗我。第二天我们领表。'])
+  for(const input of ['袖口不小心碰到了我的脚。','她用袖口勾住掉在地上的东西。','她穿着白衬衫。','她没有用袖口撩拨我。','小说里写了用袖口撩拨我。','别用袖口撩拨我。','如果她用袖口撩我。','她整理衣领。','我请她停下，她用袖口撩拨我。','昨天她用袖口撩拨我。第二天我们领表。'])
     assert.deepEqual(attempt(input),[],input);
   for(const options of [{traits:pair('同事','17岁')},{traits:pair('亲人','25岁')},{turns:undefined},{hold:true}])
-    assert.deepEqual(attempt('她用袖口挑逗我。',options),[]);
+    assert.deepEqual(attempt('她用袖口撩拨我。',options),[]);
 });
 
 test('只保留当事人亲历的本场背景，不能把邀请或同意延长到以后',()=>{
@@ -455,7 +455,7 @@ test('普通肯定不代表答应另一个要求，人物与衣物的动作分�
   assert.match(probe('（低下头）嗯，亲吧。','','我想亲你。').guide,/兑现/);
   for(const line of ['行，抱吧。','行，亲吧。不过不是现在。','（推开她）嗯，亲吧。'])
     assert.doesNotMatch(probe(line,'','我想亲你。').guide,/兑现/);
-  for(const line of ['她不停用袖口挑逗我。','她情不自禁地用袖口撩我。','她忍不住用袖口撩我。'])
+  for(const line of ['她不停用袖口撩拨我。','她情不自禁地用袖口撩我。','她忍不住用袖口撩我。'])
     assert.ok(probe(line,'').why.includes('衣着与主动调情'),line);
 });
 
@@ -474,7 +474,7 @@ test('角色持有主动权不等于替另一方做决定，拒绝、转述和�
   assert.match(act('我想亲你。','我抓住袖口退开。').guide,/立刻停下/);
   assert.ok(!act('我想亲你。','好。','她妹妹坐在旁边看手机。').actorLead);
   assert.ok(act('光是坐着不太够了。今晚我想让你吻我，就在这儿。','（低头吻上去）好，就在这儿。').actorLead);
-  assert.ok(act('','（下班后她用袖口挑逗我）嗯？','店里下班后只剩两人。').why.includes('衣着与主动调情'));
+  assert.ok(act('','（下班后她用袖口撩拨我）嗯？','店里下班后只剩两人。').why.includes('衣着与主动调情'));
 });
 
 test('否定限定在所指的事，日常玩笑不追加服饰表演',()=>{

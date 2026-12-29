@@ -16,31 +16,33 @@ docker exec "$ct" sh -c 'printf "%s\n" "$DSH_HOME"; node -v; dsh --version'
 
 ## 2. 备份和安装
 
+原来安装了 `dsh-story-lab` 的用户，先按[旧版换装说明](install.md#从旧标识换到-story-studio)备份并卸载旧包。下方命令只备份新 ID 对应的目录。首次安装可直接执行。
+
 下面用 node 用户举例。先等当前生成结束。升级前请备份平台配置、原生会话和已有故事数据库。数据库备份命令使用 SQLite 在线备份。保留原始安装包，重建容器时相对文件依赖还会用到。
 
 ```sh
 set -eu
 runas=node
-pkg=dsh-story-lab-0.5.3.tgz
+pkg=dsh-story-studio-0.6.1.tgz
 docker exec -u "$runas" "$ct" sh -ec '
   cd "${DSH_HOME:?请先确认数据目录}"
   test -f profiles/web/package.json
   test -w profiles/web
   umask 077
-  mkdir -p story-lab/packages
+  mkdir -p story-studio/packages
   dir="story-backup-$(date +%Y%m%d-%H%M%S)"
   mkdir "$dir"
   cp -a profiles/web/cordis*.yml profiles/web/package.json profiles/web/pnpm-lock.yaml "$dir/"
   if test -f profiles/web/pnpm-workspace.yaml; then
     cp -a profiles/web/pnpm-workspace.yaml "$dir/"
   fi
-  if test -f story-lab/stories.sqlite; then
-    node profiles/web/node_modules/dsh-story-lab/story-data.mjs backup "$dir/stories.sqlite"
+  if test -f story-studio/stories.sqlite; then
+    node profiles/web/node_modules/dsh-story-studio/story-data.mjs backup "$dir/stories.sqlite"
   fi
   echo "$dir"
 '
 docker exec -i -u "$runas" "$ct" sh -ec '
-  cd "${DSH_HOME:?}/story-lab/packages"
+  cd "${DSH_HOME:?}/story-studio/packages"
   umask 077
   cat > "$1.new"
   mv "$1.new" "$1"
@@ -61,7 +63,7 @@ docker exec -i -u "$runas" "$ct" sh -ec '
 ```sh
 docker restart -t 40 "$ct"
 docker exec -u "$runas" "$ct" sh -ec '
-  cd "${DSH_HOME:?}/profiles/web/node_modules/dsh-story-lab"
+  cd "${DSH_HOME:?}/profiles/web/node_modules/dsh-story-studio"
   node -p "require(\"./package.json\").version"
   node story-data.mjs list
 '
@@ -73,13 +75,13 @@ docker exec -u "$runas" "$ct" sh -ec '
 docker exec -i -u "$runas" "$ct" sh -ec '
   cd "${DSH_HOME:?}"
   umask 077
-  f=$(mktemp "$PWD/story-lab/import.XXXXXXXX")
+  f=$(mktemp "$PWD/story-studio/import.XXXXXXXX")
   trap "rm -f -- \"$f\"" EXIT
   cat > "$f"
-  tool=profiles/web/node_modules/dsh-story-lab/story-data.mjs
+  tool=profiles/web/node_modules/dsh-story-studio/story-data.mjs
   node "$tool" check "$f"
   node "$tool" import "$f"
 ' < /path/to/opening.story.json
 ```
 
-只导入资料不会开局或迁移聊天记录。要恢复旧版本，使用同一账号和目标配置重新添加前一版包，重启后核对原对话。新装后要卸载可运行 `dsh plugin --profile web remove dsh-story-lab`。卸载前保留数据及备份，不要用旧库直接覆盖新进度。
+只导入资料不会开局或迁移聊天记录。回滚到旧 ID 时先移除新版，再使用同一账号和目标配置添加前一版包，重启后核对原对话。新装后要卸载可运行 `dsh plugin --profile web remove dsh-story-studio`。卸载前保留数据及备份，不要用旧库直接覆盖新进度。

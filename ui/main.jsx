@@ -5,11 +5,12 @@ import css from './story.css';
 import layout from './workspace.css';
 import {Cast,Pager,Projection} from './chat.jsx';
 import {createReader,watchTurns} from './reading.mjs';
-export const name='dsh-story-lab';
+import {name,route,dataFolder} from '../identity.mjs';
+export {name};
 export const inject=['slots','workspaces','sessions','uiWorkspace','commandUi','sidebarRight','sidebarRightTabs','remote','remote.agentPresets'];
-const tab='story-lab';
+const tab=dataFolder;
 async function api(sessionId,op,data={},attempt=0){
-  const r=await fetch('./api/dsh-story-lab/v1/stage',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({sessionId,op,...data})});
+  const r=await fetch('.'+route,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({sessionId,op,...data})});
   const a=await r.json();
   // The native view can mount before DSH attaches its session after a reload.
   // Only repeat idempotent reads while the binding becomes available.
@@ -53,7 +54,7 @@ export function apply(ctx){
   const side=(id,target)=>{
     if(target)focus.set(id,target);
     ctx.sidebarRight.openTabIn(id,tab);
-    if(target)window.dispatchEvent(new Event('story-lab-focus'));
+    if(target)window.dispatchEvent(new Event('story-studio-focus'));
   };
   const audioEvents=new EventTarget();
   const audioErrors=new Map(),preferences=new Map();
@@ -62,7 +63,7 @@ export function apply(ctx){
   const preference=id=>{
     if(!preferences.has(id)){
       let value;
-      try{value=sessionStorage.getItem('dsh-story-lab.read.'+id)}catch{}
+      try{value=sessionStorage.getItem(name+'.read.'+id)}catch{}
       preferences.set(id,['reply','dialogue'].includes(value)?value:'off');
     }
     return preferences.get(id);
@@ -83,7 +84,7 @@ export function apply(ctx){
       },
       stop:()=>reader.stop(id),change:mode=>{
         reader.stop(id);audioErrors.delete(id);preferences.set(id,mode);
-        try{sessionStorage.setItem('dsh-story-lab.read.'+id,mode)}catch{}
+        try{sessionStorage.setItem(name+'.read.'+id,mode)}catch{}
         notify(id);
       }};
   }
@@ -137,7 +138,7 @@ export function apply(ctx){
     if(op==='azure'&&p.clear||op==='configure'&&!p.active){
       reader.stop();
       preferences.set(id,'off');audioErrors.delete(id);notify(id);
-      try{sessionStorage.removeItem('dsh-story-lab.read.'+id)}catch{}
+      try{sessionStorage.removeItem(name+'.read.'+id)}catch{}
     }
     return result;
   };
@@ -161,10 +162,10 @@ export function apply(ctx){
   }
   register('conversation.view',{id:tab,order:18,label:()=>'故事'},View);
   ctx.effect(()=>ctx.sidebarRightTabs.register({id:name,kind:tab,title:()=>'故事',guide:[
-    {id:'story',order:25,title:()=>'故事',description:()=>'人物、关系、记忆与世界书',icon:()=> <Icon i="book"/>}
+    {id:'story',order:25,title:()=>'故事',description:()=>'人物、关系、记忆与世界书',icon:()=> <Icon i="studio"/>}
   ]}),'story notebook');
   register('sidebar.right.pane.tab',{key:name},props=><View {...props} docked/>);
-  register('sidebar.right.pane.tab.title',{key:name},()=> <span className="sl-inline"><Icon i="book"/>故事</span>);
+  register('sidebar.right.pane.tab.title',{key:name},()=> <span className="sl-inline"><Icon i="studio"/>故事</span>);
   ctx.effect(()=>ctx.commandUi.register({name:'story',label:()=>'故事',description:()=>'在右侧查看人物、关系与记忆',
     available:s=>!!s.sessionId,ui:{kind:'action',run:s=>side(s.sessionId)}}),'story command');
   const introduced=new Set();
@@ -209,7 +210,7 @@ export function apply(ctx){
     },[id,tick]);
     const on=audio.mode!=='off';
     return <span className="sl-inline">
-      <Btn i="book" label="打开故事侧栏" cls={info?.active?'sl-live':''} onClick={()=>side(id)}/>
+      <Btn i="studio" label="打开故事侧栏" cls={info?.active?'sl-live':''} onClick={()=>side(id)}/>
       {info?.active&&info.speech&&<Btn i={audio.playing?'stop':on?'speaker':'muted'} aria-pressed={on}
         label={audio.playing?'停止本次朗读':on?'关闭自动朗读':'开启自动朗读'} cls={on?'sl-live':''}
         onClick={()=>audio.playing?audio.stop():audio.change(on?'off':'reply')}/>}

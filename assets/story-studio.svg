@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Story Studio">
+  <defs>
+    <radialGradient id="night" cx=".5" cy=".58" r=".72">
+      <stop stop-color="#4b305c"/>
+      <stop offset=".62" stop-color="#251d44"/>
+      <stop offset="1" stop-color="#14152f"/>
+    </radialGradient>
+    <linearGradient id="velvet" x2=".22" y2="1">
+      <stop stop-color="#ff9164"/>
+      <stop offset=".46" stop-color="#ff5259"/>
+      <stop offset="1" stop-color="#c62e55"/>
+    </linearGradient>
+    <linearGradient id="paper" x2="0" y2="1">
+      <stop stop-color="#fffef2"/>
+      <stop offset="1" stop-color="#ffd59b"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="29" fill="url(#night)"/>
+  <path fill="#ae294f" d="M0 29A29 29 0 0 1 29 0H43Q39 27 11 45Q19 53 20 63L0 74ZM128 29A29 29 0 0 0 99 0H85Q89 27 117 45Q109 53 108 63L128 74Z"/>
+  <path fill="url(#velvet)" d="M0 29A29 29 0 0 1 29 0H47Q38 29 7 42Q13 50 13 63L0 70V43ZM128 29A29 29 0 0 0 99 0H81Q90 29 121 42Q115 50 115 63L128 70V43Z"/>
+  <path fill="#98284f" fill-opacity=".54" d="M24 1Q19 23 0 35V27Q12 16 16 4ZM104 1Q109 23 128 35V27Q116 16 112 4Z"/>
+  <path d="M64 79V51M64 76Q63 57 39 48M64 76Q65 57 89 48" stroke="#ffb655" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <g fill="#ffdb80">
+    <circle cx="38" cy="47" r="5.5"/>
+    <circle cx="90" cy="47" r="5.5"/>
+    <path d="M64 12C67 27 70 31 83 34C70 37 67 41 64 55C61 41 58 37 45 34C58 31 61 27 64 12Z"/>
+  </g>
+  <path fill="#ff9e62" d="M12 77L19 75V95Q43 93 64 108Q85 93 109 95V75L116 77V103Q90 100 68 115H60Q38 100 12 103Z"/>
+  <path fill="url(#paper)" d="M24 62Q43 61 61 81V100Q44 87 24 89ZM104 62Q85 61 67 81V100Q84 87 104 89Z"/>
+</svg>

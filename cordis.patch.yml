@@ -1,11 +1,11 @@
 - insert:
-    - id: dsh-story-lab
-      name: dsh-story-lab
-    - id: preset-dsh-story-lab
+    - id: dsh-story-studio
+      name: dsh-story-studio
+    - id: preset-dsh-story-studio
       name: '@deepseek-ai/dsh-agent-preset'
       config:
-        id: dsh-story-lab
+        id: dsh-story-studio
         name: 故事模式
-        description: 由导演和角色接力演绎。选择工作区后，点书本选择开局，或直接写下第一幕。
+        description: Story Studio 让导演和角色接力演绎。选择工作区后，点书本选择开局，或直接写下第一幕。
         order: 15
         plugins: []

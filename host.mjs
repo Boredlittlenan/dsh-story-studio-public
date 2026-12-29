@@ -5,9 +5,9 @@ import {homedir} from 'node:os';
 import {NativeStories} from './native.mjs';
 import {ActorRuntime} from './actor-runtime.mjs';
 
-export const name='dsh-story-lab';
+import {name,route,dataFolder} from './identity.mjs';
+export {name,route};
 export const inject=[];
-export const route='/api/dsh-story-lab/v1/stage';
 
 export function handler(getStage,attached){
   const respond=(obj,status=200)=>Response.json(obj,{status,headers:{'cache-control':'no-store'}});
@@ -38,13 +38,13 @@ export function apply(ctx){
   const actors=new ActorRuntime(ctx);
   const getStage=()=>{
     if(stage)return stage;
-    const dir=join(resolve(process.env.DSH_HOME||join(homedir(),'.dsh')),'story-lab');
+    const dir=join(resolve(process.env.DSH_HOME||join(homedir(),'.dsh')),dataFolder);
     mkdirSync(dir,{recursive:true});
     // An empty conversation can change presets after its immutable header was created.
     return stage=new NativeStories(join(dir,'stories.sqlite'),dir,
       session=>ctx.get('agentPresets')?.presetForSession(session)??session.header.agentPreset,actors);
   };
-  ctx.effect(()=>()=>stage?.close(),'story-lab storage');
+  ctx.effect(()=>()=>stage?.close(),'story-studio storage');
   ctx.on('session/event',(session,e)=>{
     if(session.header.origin==='subagent')return;
     if(['agent-preset/selected','turn/start','turn/end','user/message','assistant/message'].includes(e.type))getStage().event(session,e);
@@ -64,6 +64,6 @@ export function apply(ctx){
         if(scope.get('remoteAccess')?.allows({kind:'session',id})===false)return;
         return scope.get('agents')?.get(id)?.session??scope.get('sessions')?.get(id);
       })
-    }),'story-lab session tools');
+    }),'story-studio session tools');
   });
 }

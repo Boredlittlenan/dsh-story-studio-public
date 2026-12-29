@@ -7,7 +7,25 @@ import {fileURLToPath} from 'node:url';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
 
-export async function preview(install='D:/Program Files/DeepSeek Harness',peers=[]){
+function desktopInstall(){
+  const standard=[process.env.ProgramFiles,process.env['ProgramFiles(x86)'],
+    process.env.LOCALAPPDATA&&join(process.env.LOCALAPPDATA,'Programs')].filter(Boolean)
+    .map(dir=>join(dir,'DeepSeek Harness')).find(dir=>existsSync(join(dir,'DeepSeek Harness.exe')));
+  if(standard||process.platform!=='win32')return standard;
+  // Only look for this app's registered location. A path argument always takes precedence.
+  try{
+    const shell=join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe');
+    const query=String.raw`[Console]::OutputEncoding=[Text.Encoding]::UTF8
+      Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue |
+      Where-Object { $_.DisplayName -eq 'DeepSeek Harness' -and $_.InstallLocation } |
+      Select-Object -First 1 -ExpandProperty InstallLocation`;
+    return execFileSync(shell,['-NoProfile','-NonInteractive','-Command',query],
+      {encoding:'utf8',windowsHide:true,timeout:6000,stdio:['ignore','pipe','ignore']}).trim();
+  }catch{return undefined}
+}
+
+export async function preview(install=desktopInstall(),peers=[]){
+  if(!install)throw Error('没有找到 DeepSeek Harness。请在命令后指定桌面应用安装目录。');
   const bin=join(install,'DeepSeek Harness.exe');
   const cli=join(install,'resources',existsSync(join(install,'resources/app/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js'))?'app':'app.asar','dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js');
   const npm=process.env.npm_execpath??join(dirname(process.execPath),'node_modules/npm/bin/npm-cli.js');

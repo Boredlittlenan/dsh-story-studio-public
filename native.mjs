@@ -1,3 +1,4 @@
+import {name as storyPreset} from './identity.mjs';
 import {Stage,idFor} from './stage.mjs';
 import {perform} from './native-stream.mjs';
 import {dialogueMood} from './script.mjs';
@@ -44,7 +45,7 @@ export class NativeStories {
   config(session){
     if(!eligible(session))return fresh();
     const bound=this.j.get(session.id);
-    const story=this.preset(session)==='dsh-story-lab';
+    const story=this.preset(session)===storyPreset;
     if(bound)return bound;
     const project=this.j.project(session.header.cwd);
     if(project&&session.header.createdAt>=project.created&&!session.header.isSeeded){
@@ -118,9 +119,9 @@ export class NativeStories {
     if(e.type==='agent-preset/selected'){
       const preset=e.data.agentPreset;
       const bound=this.j.get(id);
-      if(!bound&&preset!=='dsh-story-lab'&&!this.j.project(session.header.cwd))return;
+      if(!bound&&preset!==storyPreset&&!this.j.project(session.header.cwd))return;
       const config=bound??this.config(session);
-      this.j.put(id,{...config,active:preset==='dsh-story-lab'});
+      this.j.put(id,{...config,active:preset===storyPreset});
       this.pending.delete(id);this.finished.delete(id);
       return;
     }
@@ -195,7 +196,7 @@ export class NativeStories {
     input.calls=[];
     const lens=this.lenses.get(session.id);
     if(!c.parent&&lens?.rev===c.rev&&lens.root===c.root&&lens.branch===c.branch)input.lens=lens.actor;
-    const engine=config.nativeActors!==false&&this.actors?this.actors.bind(session,runtime):runtime;
+    const engine=config.nativeActors!==false&&this.actors?this.actors.bind(session,runtime,selected.root):runtime;
     yield* perform(engine,options,{db:this.db,c,config,input,prepare:round=>{
       expect(this.live.get(session.id)===input&&this.db.cursor(selected.root).rev===selected.rev,'本轮已经失效');
       Object.assign(input,{round,c});
@@ -245,7 +246,7 @@ export class NativeStories {
       return {audio};
     }
     if(op==='status')return {active:config.active,busy,thoughts:config.thoughts,speech:!!this.stage.speech,
-      preset:this.preset(session)==='dsh-story-lab',started:!!this.j.last(id),tip:config.active?this.cursor(id,config).tip:0};
+      preset:this.preset(session)===storyPreset,started:!!this.j.last(id),tip:config.active?this.cursor(id,config).tip:0};
     if(op==='finished'){
       const last=this.finished.get(id);
       if(!last||busy||!config.active||!this.stage.speech||last.seq!==p.seq)return {ready:false};

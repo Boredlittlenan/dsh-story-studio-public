@@ -1,6 +1,8 @@
-# DSH 故事模式
+# <img src="assets/story-studio.svg" width="46" height="46" alt="" align="absmiddle"> DSH Story Studio
 
-直接在 DeepSeek Harness 项目里写多人故事。玩家继续使用原生输入框、模型选择、停止、流式回复、思考和轨迹。故事工具可以停在右栏，也可以在「对话」「轨迹」旁打开完整的「故事」页。
+Create branching stories in DeepSeek Harness with a director, a cast of AI characters and individual memories. Import Tavern V2/V3 character cards and lorebooks in JSON format.
+
+用 **Story Studio（故事工作室）** 在 DeepSeek Harness 项目里写多人故事。玩家继续使用原生输入框、模型选择、停止、流式回复、思考和轨迹。故事工具可以停在右栏，也可以在「对话」「轨迹」旁打开完整的「故事」页。
 
 [下载安装包](https://github.com/Boredlittlenan/dsh-story-studio-public/releases/latest) · [使用指南](docs/usage.md) · [让 AI 帮你开局](AGENTS.md) · [更新记录](CHANGELOG.md)
 
@@ -8,7 +10,9 @@
 
 ## 开始一局
 
-1. 从[发行页](https://github.com/Boredlittlenan/dsh-story-studio-public/releases)下载 `dsh-story-lab-0.5.3.tgz`。按[桌面或 Web 安装说明](docs/install.md)或 [Docker 部署指南](docs/docker.md)安装。当前适配 **DSH 0.3.0-rc.5、0.4.0-rc.1** 和 Node.js 24。
+**从 0.5.x 或更早版本换用本版**，请先[备份、导出资料并卸载旧插件](docs/install.md#从旧标识换到-story-studio)。新版使用独立目录，从新会话开始。
+
+1. 从[发行页](https://github.com/Boredlittlenan/dsh-story-studio-public/releases)下载 `dsh-story-studio-0.6.1.tgz`。按[桌面或 Web 安装说明](docs/install.md)或 [Docker 部署指南](docs/docker.md)安装。当前适配 **DSH 0.3.0-rc.5、0.4.0-rc.1** 和 Node.js 24。
 2. 首页点「标准模式 → 故事模式」，选择工作区后即可开局。已有会话点输入框旁的书本，或输入 `/story`。选空白故事，或上传自己的资料。
 3. 选玩家身份。填写项目名并点击加号，DSH 会打开新项目。已有项目也能直接开启「在此会话启用故事」。
 4. 在「对话」里选择 DSH 已配置的模型，直接说第一句。给导演的单独提示用「导演，」开头。
@@ -17,7 +21,7 @@
 
 - 想单独说话可以写「（只和司机聊）今晚还发车吗？」。下一轮可直接追问，直到其他人进场或你主动切换。
 - 想给开发者留意见，在消息开头写 `反馈：`。这条消息留在当前对话里，不调用模型、不推进故事，也不会自动发送给任何人。
-- 生成时在 DSH 的「会话面板 → 子智能体」看原生派遣，点人名打开子会话。看当轮上下文和等待次序用「故事编队」。长局可以在会话设置里关闭原生派遣，保留独立记忆和调用记录。
+- 生成时在 DSH 的「会话面板 → 子智能体」看原生派遣。同一角色在本局复用一个子会话，点人名可以连着看历次演出。看当轮上下文和等待次序用「故事编队」。长局可以在会话设置里关闭原生派遣，保留独立记忆和调用记录。
 
 ### 第一次试用
 

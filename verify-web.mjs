@@ -22,9 +22,12 @@ try{
   mkdirSync('output/playwright',{recursive:true});
   // The first-run overlay can appear after the sidebar has been mounted.
   const welcome=p.getByText('继续',{exact:true}).filter({visible:true}).first();
-  await p.addLocatorHandler(welcome,async button=>button.click(),{times:1});
   await p.goto(app.url);
-  await click(btn('打开故事侧栏'));
+  // Wait for either first-run onboarding or an already interactive toolbar.
+  await welcome.or(btn('打开故事侧栏')).first().waitFor({timeout:30000});
+  await p.addLocatorHandler(welcome,async button=>button.click(),{times:1});
+  await btn('打开故事侧栏').click({timeout:30000});
+  await wait();
   await p.removeLocatorHandler(welcome);
   const project='末班车试演';
   await p.getByLabel('项目名称').fill(project);
@@ -47,6 +50,9 @@ try{
   await loc('.sl-callers button[aria-pressed=true]').filter({hasText:'周扬'}).waitFor();
   assert.match(await loc('.sl-call-stats').innerText(),/75\.0%/);
   assert.match(await loc('.sl-agent').innerText(),/DSH 子智能体 · cast-/);
+  const crewId=await loc('.sl-agent').getAttribute('title');
+  assert.ok(crewId);
+  assert.match(await loc('.sl-agent').innerText(),/首次/);
   console.log('Native DSH project, usage, subagents, activity jump and messages OK');
   const slots=await p.locator('[data-slot="conversation.chat.user-actions"],[data-slot="conversation.chat.assistant-actions"]').evaluateAll(rows=>rows.map(el=>[el.dataset.slot,...[...el.children].map(c=>[c.dataset.plugin,c.getBoundingClientRect().width,getComputedStyle(c).display])]));
   console.log('Action slots',JSON.stringify(slots));
@@ -99,7 +105,12 @@ try{
   await click(btn('下一个版本'));await version(2);
   await click(btn('本轮调用'));
   await loc('.sl-context').first().waitFor();
+  const driver=loc('.sl-callers button').filter({hasText:'周扬'});
+  await click(driver);
+  assert.equal(await loc('.sl-agent').getAttribute('title'),crewId);
+  assert.match(await loc('.sl-agent').innerText(),/续接/);
   await click(loc('.sl-callers button').nth(1));
+  assert.notEqual(await loc('.sl-agent').getAttribute('title'),crewId);
   assert.match(await loc('.sl-call-stats').innerText(),/75\.0%/);
   await click(loc('.sl-delivery summary').first());
   await click(loc('.sl-reason summary').first());
@@ -199,6 +210,21 @@ try{
   assert.equal(await loc('.sl-script:visible').count(),1);
   assert.equal(await loc('[role=treeitem]').count(),count);
   console.log('Avatar, thoughts, calls, retry, branch switching, rollback and recovery OK');
+  const continueWithDriver=async text=>{
+    if(!await prompt.isVisible())await click(txt('对话'));
+    const n=await loc('.sl-script:visible').count();
+    await prompt.click();await p.keyboard.insertText(text);await p.keyboard.press('Enter');
+    await loc('.sl-script:visible').nth(n).waitFor();
+    await btn('重新生成本轮').waitFor();
+    await click(p.getByRole('button',{name:'本轮调用',exact:true}).last());
+    await click(driver);
+    assert.equal(await loc('.sl-agent').getAttribute('title'),crewId);
+    assert.match(await loc('.sl-agent').innerText(),/续接/);
+    assert.equal(await loc('.sl-script:visible').count(),n+1);
+  };
+  await continueWithDriver('我问周扬，现在能上车吗？');
+  await continueWithDriver('我朝周扬点点头。');
+  console.log('One native child per actor across regeneration, rewind, branch switching and follow-ups OK');
   await click(txt('新会话'));await wait(600);
   if(!await btn('开局').isVisible())await click(btn('打开故事侧栏'));
   await click(btn('开局'));
@@ -273,6 +299,19 @@ try{
   await panel.locator('.sl-step').getByText('进行中',{exact:true}).waitFor();
   assert.deepEqual(errors,[]);
   console.log('Worldbook library, editor and per-role links OK');
+  await p.setViewportSize({width:1340,height:920});
+  await p.goto(app.url);
+  await click(btn('插件'));
+  const card=loc('[data-plugin-package="dsh-story-studio"]');
+  await card.getByText('Story Studio',{exact:true}).waitFor();
+  assert.equal(await card.count(),1);
+  const artwork=card.locator('img[src^="data:image/svg+xml;base64,"]').first();
+  await artwork.waitFor({state:'visible'});
+  await artwork.evaluate(img=>img.decode());
+  assert.ok(await artwork.evaluate(img=>img.naturalWidth===128&&img.naturalHeight===128));
+  await card.screenshot({path:'output/playwright/qa-plugin-card.png'});
+  assert.deepEqual(errors,[]);
+  console.log('Story Studio plugin card and installation ID OK');
 }catch(e){
   if(p)await p.screenshot({path:'output/playwright/qa-error.png'}).catch(()=>{});
   throw e;

@@ -83,7 +83,7 @@ export function Inspect({data,read,messageId,Pick,request}){
     {!info||info.busy&&!call?<small>正在读取调用记录…</small>:!call?<div className="sl-empty"><Icon i="inspect" size={28}/>这一轮没有调用快照<small>只有升级后完成的故事轮次会记录请求。</small></div>:<>
       <div className="sl-row sl-callers">{info.calls.map((c,i)=><button key={i} aria-pressed={i===selected} onClick={()=>focus(i)}><Seal name={c.name}/>{c.delivery?.offstage?'场外 · ':''}{c.name}{c.ms==null&&' · 生成中'}</button>)}</div>
       <section className="sl-group"><div className="sl-row"><strong>{call.name}</strong><small>{call.model}</small><span className="sl-space"/><small>{call.ms==null?'生成中':(call.ms/1000).toFixed(1)+' 秒'}{call.tokens?' · '+call.tokens+' tokens':''}</small></div>
-        {call.childId&&<small className="sl-agent" title={call.childId}>DSH 子智能体 · {call.agentName||'启动中'}</small>}
+        {call.childId&&<small className="sl-agent" title={call.childId}>DSH 子智能体 · {call.agentName||'启动中'}{call.reused!==undefined&&call.agentName&&(call.reused?' · 续接':' · 首次')}</small>}
         <CallStats call={call}/>
         <Delivery delivery={call.delivery}/>
         <details className="sl-reason"><summary><Icon i="thought"/><span className="sl-space">模型返回的思考</span><Icon i="down"/></summary><pre>{call.reasoning||'本次模型没有向 DSH 返回可展示的思考内容。'}</pre></details>

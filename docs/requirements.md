@@ -1,4 +1,4 @@
-# DSH 故事模式验收清单
+# DSH Story Studio 验收清单
 
 发布前检查以下操作，验证范围见[开发与验证](development.md)。
 

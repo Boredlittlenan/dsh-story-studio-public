@@ -35,17 +35,17 @@ function generator(answers,sent){
 }
 test('空白会话的模式双向切换保留开局资料，预设不接管普通聊天和子任务',async t=>{
   const {api,instance}=fixture(t);
-  let current='dsh-story-lab';
+  let current='dsh-story-studio';
   instance.preset=()=>current;
   assert.equal((await api('status')).active,true);
   assert.equal(instance.config({id:'s',header:{origin:'subagent'}}).active,false);
   const book='book:'+instance.db.installOpening(testOpening()).id;
   await api('configure',{mode:book,active:true,thoughts:true,player:''});
-  for(const choice of ['standard','dsh-story-lab','chat','dsh-story-lab']){
+  for(const choice of ['standard','dsh-story-studio','chat','dsh-story-studio']){
     current=choice;
     instance.event(session,{type:'agent-preset/selected',data:{agentPreset:choice}});
     const {config}=await api('panel');
-    assert.equal(config.active,choice==='dsh-story-lab');
+    assert.equal(config.active,choice==='dsh-story-studio');
     assert.equal(config.mode,book);
     assert.equal(config.thoughts,true);
   }

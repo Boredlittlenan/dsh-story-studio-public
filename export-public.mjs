@@ -24,7 +24,7 @@ console.log(npm(root,'run','check:release','--silent').trim());
 const snapshot=mkdtempSync(join(tmpdir(),'studio-src-'));
 const prefix='dsh-story-studio-'+version;
 for(const file of files){
-  if(file!=='.github/workflows/release.yml')assert.match(file,/^(?:(?:ui|docs|assets)\/)?[a-zA-Z0-9._-]+$/);
+  if(file!=='.github/workflows/release.yml')assert.match(file,/^(?:(?:ui|docs|assets|locale)\/)?[a-zA-Z0-9._-]+$/);
   assert.ok(!['.git','.','..'].includes(file.toLowerCase()));
   const dest=join(snapshot,file);
   mkdirSync(dirname(dest),{recursive:true});
@@ -66,7 +66,7 @@ git(snapshot,'archive','--format=zip','--prefix='+prefix+'/','--output='+join(de
 git(snapshot,'bundle','create',join(dest,bundle),'main');
 git(snapshot,'bundle','verify',join(dest,bundle));
 const [{filename}]=JSON.parse(npm(snapshot,'pack','--ignore-scripts','--json','--pack-destination',dest));
-assert.equal(filename,'dsh-story-lab-'+version+'.tgz');
+assert.equal(filename,prefix+'.tgz');
 writeFileSync(join(dest,'SHA256SUMS'),[zip,bundle,filename].map(file=>{
   assert.ok(existsSync(join(dest,file)));
   return createHash('sha256').update(readFileSync(join(dest,file))).digest('hex')+'  '+file+'\n';

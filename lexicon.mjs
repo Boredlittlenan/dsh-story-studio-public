@@ -2,7 +2,7 @@ import data from './lexicon.json' with {type:'json'};
 
 // Only literal phrases are configurable. Grammar, negation and scene boundaries
 // live in the engine. An empty slot must never match the empty string.
-const slots=['direct','overture','activity','proposal','reserved','low','restraint','feeling','drive','restless','details','outfit','fabric','gesture','moods'];
+const slots=['direct','overture','activity','proposal','reserved','low','restraint','feeling','drive','restless','details','outfit','fabric','gesture','moods','invite','kiss','touch','flirt'];
 export function vocabulary(source){
   if(!source||typeof source!=='object'||Array.isArray(source))throw Error('词表须为 JSON 对象');
   const table=new Map();

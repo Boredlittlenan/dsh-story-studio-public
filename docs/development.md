@@ -42,7 +42,9 @@ Windows PowerShell 若限制运行脚本，可把 npm 写成 `npm.cmd`。仓库�
 
 仅接管已启用故事的普通项目会话及为它单独派遣的角色请求。侧会话、宿主辅助调用、无关子代理和普通聊天继续走宿主原流程。原生发送仍使用 DSH 的会话生命周期。收到 `turn/start` 后，从用户来源的 `user/message` 提取文本。故事不读取普通聊天工具、系统附加消息或通用压缩摘要。
 
-角色派遣调用 `ctx.subagents.startActivation`，要求独立的 `spawn` 后端并指定 `delivery: 'caller'`。只接受预留 ID、正确父会话和来源匹配的首个模型请求。子会话不继承父历史，模型只读故事生成的独立请求。将同一响应流转发到主会话做格式解析。父会话等待子会话成功结束才提交。取消时停止转发并释放本次派遣。主会话用量已包含演员，在宿主外统计用量时不要再叠加子会话值。
+第一次出场由 actor-runtime.mjs 调用 ctx.subagents.startActivation，指定独立 spawn 和 delivery=caller。后续按主会话的 subagentCatalog、稳定故事根与角色名找到同一个子会话。重生成构建的是暂存分支，查找时必须用原故事根。只选择插件生成的名称格式，并校验子存档的来源、父会话和预设。宿主负责持久化，调用结束释放运行资源，离场期间不占用派遣名额。
+
+续接调用 ctx.subagents.sendMessage。该接口返回消息 ID，实际完成由同一 runId 的 subagent/end 确认。只消费匹配子任务在父会话中待处理的结算通知。子会话的历史仅供查看，模型收到的仍是当前分支里经过见证范围和记忆修订过滤的请求。中止时取消相应派遣，失败不另开子会话重发。主会话用量已包含演员，汇总时不要重复叠加。
 
 本版在 `llm/stream` 中沿用宿主已选的 provider、model、推理强度和取消信号。通过 **rc.5 的内部接口 `adapterStream`** 逐个请求导演和角色。模型配置由宿主解析，插件不收集模型密钥。每个演员根据存档获得独立上下文，彼此没有可随意读取的共享历史。原生正文和宿主返回的推理片段在各自的流中传输。模型接口属于版本相关实现，升级 DSH 后要重新验证。
 
@@ -94,8 +96,9 @@ story_worldbooks 按内容编号保存资料。每次应用将书号与角色 ID
 ```powershell
 npm.cmd install --no-save --package-lock=false playwright
 npx.cmd playwright install chromium
-node verify-web.mjs "D:\Program Files\DeepSeek Harness"
-node verify-web.mjs "D:\Program Files\DeepSeek Harness" "D:\fixtures\dsh-rewind-plugin" "D:\fixtures\dsh-context"
+node verify-web.mjs
+# 未自动识别时，把第一个参数替换为本机安装目录。后面的参数为可选的测试插件路径。
+node verify-web.mjs "$env:ProgramFiles\DeepSeek Harness" ".\fixtures\dsh-rewind-plugin" ".\fixtures\dsh-context"
 ```
 
 浏览器验证使用真实 DSH Web 临时配置和本机模拟模型，覆盖同一会话内切换、撤回、恢复、人物与称呼、调用记录和窄屏。长程测试在真实 SQLite 上执行，模型输出固定。Azure 测试替代了网络传输。手机视口检查不能代替真机测试。桌面和服务端插件配置相互独立。

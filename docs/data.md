@@ -159,7 +159,7 @@ node story-data.mjs backup '.\story-backup.sqlite' --db ./saves/example.sqlite
 
 正式库使用 `node story-data.mjs backup ./story-backup.sqlite`，省略上面示例中的 `--db`。请同时备份 DSH 主机的相应会话与项目路径。
 
-本地数据库默认在 `~/.dsh/story-lab/stories.sqlite`。若设置了 DSH_HOME，以该目录下的 `story-lab/stories.sqlite` 为准。旧参数 `--preview` 仅用于访问 0.2 版的 `preview.sqlite`，0.3 及以上版本的开发试演使用一次性的 DSH 配置目录。用 `--db <路径>` 可指定另一份独立库，不能同时使用 `--preview`。备份用 SQLite 在线备份接口，目标应为新路径。备份没有加密，包含全部分支、头像和已保存的模型调用快照。应置于代码仓库以外的受控目录。
+本地数据库默认在 `~/.dsh/story-studio/stories.sqlite`。若设置了 DSH_HOME，以该目录下的 `story-studio/stories.sqlite` 为准。旧参数 `--preview` 仅用于访问 0.2 版的 `preview.sqlite`，0.3 及以上版本的开发试演使用一次性的 DSH 配置目录。用 `--db <路径>` 可指定另一份独立库，不能同时使用 `--preview`。备份用 SQLite 在线备份接口，目标应为新路径。备份没有加密，包含全部分支、头像和已保存的模型调用快照。应置于代码仓库以外的受控目录。
 
 1. 在新目录留一份原始备份。对工作副本执行 `node story-data.mjs list --db 副本路径`，确认开局列表可读。
 2. 完全退出使用目标库的 DSH 和预览进程。保留当前库的独立备份。把原数据库及同名的 -wal、-shm 文件一起移至空的归档目录，确保没有旧的伴随文件留在目标位置。

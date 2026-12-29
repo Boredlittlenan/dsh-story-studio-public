@@ -134,8 +134,8 @@ export function Panel({id,api,side,open,newProject,tick,refresh,docked,focus,aud
       focus.delete(id);
       findMemory('');setTab(target.tab);if(target.actor)pick(target.actor);if(target.mode)setMode(target.mode);inspect(target.messageId||"");pin(target);show(false);search('');
     };
-    receive();window.addEventListener('story-lab-focus',receive);
-    return ()=>window.removeEventListener('story-lab-focus',receive);
+    receive();window.addEventListener('story-studio-focus',receive);
+    return ()=>window.removeEventListener('story-studio-focus',receive);
   },[id,docked,focus]);
   const [look,style]=useState(()=>localStorage.getItem('story-look')||'auto'),[tone,color]=useState(()=>localStorage.getItem('story-tone')||'sea');
   const [selected,pick]=useState(''),[prefs,toggle]=useState(false),[project,projectName]=useState('');
@@ -145,12 +145,12 @@ export function Panel({id,api,side,open,newProject,tick,refresh,docked,focus,aud
   const file=useRef(),generation=useRef(0),editorRef=useRef();
   useEffect(()=>{
     const sync=()=>{style(localStorage.getItem('story-look')||'auto');color(localStorage.getItem('story-tone')||'sea')};
-    window.addEventListener('story-lab-look',sync);
-    return ()=>window.removeEventListener('story-lab-look',sync);
+    window.addEventListener('story-studio-look',sync);
+    return ()=>window.removeEventListener('story-studio-look',sync);
   },[]);
   function preference(key,value){
     localStorage.setItem('story-'+key,value);
-    window.dispatchEvent(new Event('story-lab-look'));
+    window.dispatchEvent(new Event('story-studio-look'));
   }
   async function read(op,p={}){
     try{return await api(id,op,{rev:data?.rev,...p})}catch(e){report(e.message);return null}
@@ -219,7 +219,7 @@ export function Panel({id,api,side,open,newProject,tick,refresh,docked,focus,aud
     <div className="sl-cover">
       <Evening/>
       <div className="sl-head">
-      <div className="sl-space"><small><Icon i="book" size={15}/>{cfg.active?'故事进行中':'当前会话未启用'}<i/>{actors.length} 位角色</small><strong title={title}>{title}</strong></div>
+      <div className="sl-space"><small><Icon i="studio" size={15}/>{cfg.active?'故事进行中':'当前会话未启用'}<i/>{actors.length} 位角色</small><strong title={title}>{title}</strong></div>
       <div className="sl-toolbar">
       <Btn i={cfg.thoughts?'eye':'hidden'} label="角色内心" aria-pressed={cfg.thoughts} onClick={()=>configure({thoughts:!cfg.thoughts})}/>
       <Btn i="palette" label="外观" aria-expanded={prefs} onClick={()=>toggle(!prefs)}/>
@@ -247,7 +247,7 @@ export function Panel({id,api,side,open,newProject,tick,refresh,docked,focus,aud
           {data.started&&<small>DSH 已锁定这段会话的原生模式。{cfg.active?'关闭可暂停故事，保留进度。':'故事已暂停，重新开启后从当前版本继续。'}</small>}
           {data.cwd&&<Choice label="此项目的新会话默认启用" value={data.project} onChange={project=>configure({project})}/>}
           {data.canSpawn&&<Choice label="角色使用原生子智能体" value={cfg.nativeActors!==false} onChange={nativeActors=>configure({nativeActors})}/>}
-          <small>{data.canSpawn&&cfg.nativeActors!==false?'每次登场都在 DSH 子智能体中留下记录。关闭后使用轻量模式，适合长篇故事。':(data.canSpawn?'轻量模式。':'当前宿主未提供原生派遣。')+'角色独立接话，进度在故事编队中查看。'}</small>
+          <small>{data.canSpawn&&cfg.nativeActors!==false?'同一角色复用一个 DSH 子会话，现场和场外共用。每轮只读取当前分支中角色知情的内容。':(data.canSpawn?'轻量模式。':'当前宿主未提供原生派遣。')+'角色独立接话，进度在故事编队中查看。'}</small>
           <label>玩家身份<Pick label="玩家身份" items={[[ '','自定义玩家' ],...roster]} value={cfg.player} onChange={player=>configure({player})}/></label>
           <small>{cfg.active?'回到「对话」发送消息。用「导演，」开头可给导演单独补充设定。':'开启本会话的故事模式，或在下方新建独立项目。'}</small>
           </section>

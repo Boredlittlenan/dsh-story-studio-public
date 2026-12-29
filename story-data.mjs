@@ -2,6 +2,7 @@
 // This entry point is for DSH and local scripts. It never starts a model.
 import {readFileSync,statSync,mkdirSync,writeFileSync,existsSync} from 'node:fs';
 import {resolve,join,dirname} from 'node:path';
+import {dataFolder} from './identity.mjs';
 import {homedir} from 'node:os';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
@@ -43,7 +44,7 @@ async function run(){
   if(!Object.hasOwn(counts,cmd)||extra.length||counts[cmd]!==[a,b].filter(x=>x!==undefined).length||opts.db&&opts.preview)
     throw Error('参数错误，请用 --help 查看用法');
   const file=opts.db?resolve(opts.db):opts.preview?fileURLToPath(new URL('./preview.sqlite',import.meta.url)):
-    resolve(process.env.DSH_HOME||join(homedir(),'.dsh'),'story-lab/stories.sqlite');
+    resolve(process.env.DSH_HOME||join(homedir(),'.dsh'),dataFolder,'stories.sqlite');
   const prepared=['check','convert','import'].includes(cmd)?prepareOpening(load(a)):null;
   if(cmd==='check')return prepared.summary;
   if(cmd==='convert')return {...prepared.summary,path:output(b,prepared.data)};

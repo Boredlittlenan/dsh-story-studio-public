@@ -1,23 +1,55 @@
 import {randomUUID} from 'node:crypto';
 
-// Only the reserved child may claim this request. Let DSH own the session,
-// scheduling, transcript and lifecycle. Never forward a parent transcript,
-// workspace tools or a child settlement notice into another story turn.
+import {name as preset} from './identity.mjs';
+const belongs=(header,parent)=>header?.origin==='subagent'&&header.parentSession===parent.id&&header.agentPreset===preset;
+const authority=agent=>({kind:'ancestor',agent});
+
+// DSH owns each durable child. Activations and per-call requests are short lived.
+// The catalog is scoped to the direct parent (not inherited by a DSH fork).
 export class ActorRuntime {
   #jobs=new Map();
-  constructor(ctx){this.ctx=ctx}
+  #reservations=new Set();
+  constructor(ctx){
+    this.ctx=ctx;
+    ctx.on('subagent/start',info=>{
+      const job=this.#jobs.get(info.id);
+      if(job?.continuation&&info.local&&info.provider==='spawn'&&info.parentSessionId===job.parent.id)
+        job.runId=info.runId;
+    },{global:true});
+    ctx.on('agent/inbox/claimed',({agent,message})=>{
+      const job=this.#jobs.get(agent.id);
+      if(job?.continuation&&message.source?.kind==='agent-message'&&message.source.senderSessionId===job.parent.id)
+        job.claimId=message.id;
+    },{global:true});
+    // A cold sendMessage posts a settlement to the creator before subagent/end.
+    // Its output already flowed through #perform. Consume just this receipt,
+    // leaving every user message and other agent notification in the queue.
+    ctx.on('agent/inbox/inserted',({agent,message})=>{
+      if(message.source?.kind!=='subagent-settled')return;
+      const job=this.#jobs.get(message.source.senderSessionId);
+      if(job?.runId&&job.parent===agent&&!job.ended)agent.inbox.remove(message.id);
+    },{global:true,prepend:true});
+    ctx.on('subagent/end',info=>{
+      const job=this.#jobs.get(info.id);
+      if(!job?.runId||job.runId!==info.runId||info.parentSessionId!==job.parent.id)return;
+      job.ended=true;
+      job.continuation.resolve(info);
+    },{global:true});
+  }
   available(){
     const service=this.ctx.get('subagents');
     const spawn=service?.getProvider?.('spawn');
-    return !!(service?.startActivation&&spawn?.continuable&&spawn.inheritsParentContext===false);
+    return !!(service?.startActivation&&service.sendMessage&&service.interrupt&&
+      this.ctx.get('sessionProjections')?.getProjections&&this.ctx.get('sessionPersistence')?.stat&&
+      this.ctx.get('sessionQuery')&&spawn?.continuable&&spawn.inheritsParentContext===false);
   }
-  bind(session,model){
+  bind(session,model,root){
     if(!this.available())return model;
     const parent=this.ctx.get('agents')?.get(session.id);
-    if(!parent||parent.session!==session)return model;
+    if(!parent||parent.session!==session||!parent.inbox?.remove)return model;
     return {
       adapterStream:req=>model.adapterStream(req),
-      actorStream:(req,call)=>this.#start(parent,req,call)
+      actorStream:(req,call)=>this.#start(parent,req,call,root)
     };
   }
   intercept(model,options){
@@ -26,13 +58,17 @@ export class ActorRuntime {
     return this.#perform(model,options,job);
   }
   async *#perform(model,options,job){
+    // Admission can finish after the child's first synchronous inbox claim.
+    if(job.continuation)await job.admitted.promise;
     const child=this.ctx.get('agents')?.get(options.sessionId);
-    if(job.claimed||child?.session.header.origin!=='subagent'||child.session.header.parentSession!==job.parent)
+    if(job.claimed||!belongs(child?.session.header,job.parent)||
+        job.continuation&&(!job.messageId||job.messageId!==job.claimId))
       throw Error('角色子会话与调度记录不一致');
     job.claimed=true;
     const signal=AbortSignal.any([options.signal,job.signal].filter(Boolean));
-    // The actor receives the same versioned, witness-filtered request in both
-    // modes. The child model is called once. Its frames also drive the main UI.
+    signal.throwIfAborted();
+    // Never concatenate the child's DSH transcript. The request is reconstructed
+    // from the selected branch, effective memories and this actor's witnesses.
     for await(const part of model.adapterStream({...job.request,signal})){
       signal.throwIfAborted();
       if(part.type.startsWith('tool-')||part.type==='block-start'&&part.block?.type==='tool-call')
@@ -41,28 +77,75 @@ export class ActorRuntime {
       yield part;
     }
   }
-  async *#start(parent,request,call){
+  async #lookup(parent,prefix,label,signal){
+    const projections=this.ctx.get('sessionProjections');
+    const snapshot=projections.getProjections(parent.session,['subagentCatalog']);
+    const list=snapshot?.values?.subagentCatalog;
+    if(snapshot?.error||!Array.isArray(list))throw Error('无法读取角色派遣目录');
+    // Names are unique within an opening, including a guest re-introduced by
+    // regenerating its first appearance. Only accept this story's cast namespace.
+    const entry=list.findLast(e=>e.mode==='continuable'&&e.label===label&&
+      e.name===prefix+e.id.slice(0,8));
+    if(!entry)return;
+    const stored=await this.ctx.get('sessionPersistence').stat(entry.id,{signal});
+    signal.throwIfAborted();
+    if(this.#jobs.has(entry.id)||this.ctx.get('agents').get(entry.id))throw Error('角色子会话正在使用');
+    if(!stored)return; // Removed by the user. Never replace on a read error.
+    if(!belongs(stored.header,parent)||stored.header.id!==entry.id)throw Error('角色子会话来源不符');
+    return {id:entry.id,name:entry.name,header:stored.header};
+  }
+  async #resume(service,entry,job,prompt){
+    const {parent,request,signal}=job;
+    const {provider,model,reasoningEffort}=request;
+    const route=this.ctx.get('sessionProjections').getProjectionsFromCache?.(entry.header,['modelSelection'])?.values?.modelSelection?.next;
+    if(service.selectModel&&(!route||route.provider!==provider||route.model!==model||route.reasoningEffort!==reasoningEffort)){
+      await service.selectModel(entry.id,{provider,model,reasoningEffort},authority(parent),signal);
+    }
+    signal.throwIfAborted();
+    job.continuation=Promise.withResolvers();
+    job.admitted=Promise.withResolvers();
+    try{
+      job.messageId=await service.sendMessage(parent,entry.id,prompt,{signal});
+    }finally{
+      job.admitted.resolve();
+    }
+    return {name:entry.name,result:job.continuation.promise,dispose:async()=>{
+      if(job.ended)return;
+      const agent=this.ctx.get('agents')?.get(entry.id);
+      if(agent&&job.messageId&&!job.claimed)agent.inbox.remove(job.messageId);
+      service.interrupt(entry.id,authority(parent));
+      await job.continuation.promise;
+    }};
+  }
+  async *#start(parent,request,call,root){
     const service=this.ctx.get('subagents');
     const controller=new AbortController();
     const signal=AbortSignal.any([request.signal,controller.signal].filter(Boolean));
     signal.throwIfAborted();
-    const childId=randomUUID();
+    const slot=JSON.stringify([parent.id,root,call.name]);
+    if(this.#reservations.has(slot))throw Error('该角色正在接话，请稍后重试');
+    this.#reservations.add(slot);
     const frames=[];
-    let wake=Promise.withResolvers(),closed=false,failure,receipt;
+    let wake=Promise.withResolvers(),closed=false,failure,receipt,childId;
     const emit=part=>{frames.push(part);wake.resolve()};
-    const job={parent:parent.id,request,signal,emit,claimed:false};
-    this.#jobs.set(childId,job);
-    call.childId=childId;
+    const job={parent,request,signal,emit,claimed:false};
     const abort=()=>wake.resolve();
     signal.addEventListener('abort',abort,{once:true});
     try{
+      const prefix='cast-'+root.slice(0,12)+'-';
+      const entry=await this.#lookup(parent,prefix,call.name,signal);
+      signal.throwIfAborted();
+      childId=entry?.id??randomUUID();
+      this.#jobs.set(childId,job);
+      call.childId=childId;
+      call.reused=!!entry;
       const {model,provider,reasoningEffort,maxTokens,temperature}=request;
-      receipt=await service.startActivation({
+      const prompt=[{type:'text',text:'本次扮演「'+call.name+'」。本轮的可见资料和角色要求由故事模式单独提供。'}];
+      receipt=entry?await this.#resume(service,entry,job,prompt):await service.startActivation({
         parent,childId,provider:'spawn',delivery:'caller',signal,
-        name:'cast-'+childId.slice(0,10),label:call.name,
-        agentPreset:'dsh-story-lab',maxDepth:service.resolveMaxDepth(),
-        agentOptions:{provider,model,reasoningEffort,maxTokens,temperature},
-        prompt:[{type:'text',text:'本次扮演「'+call.name+'」。本轮的可见资料和角色要求由故事模式单独提供。'}]
+        name:prefix+childId.slice(0,8),label:call.name,
+        agentPreset:preset,maxDepth:service.resolveMaxDepth(),
+        agentOptions:{provider,model,reasoningEffort,maxTokens,temperature},prompt
       });
       call.agentName=receipt.name;
       receipt.result.then(result=>{
@@ -84,7 +167,10 @@ export class ActorRuntime {
     }finally{
       signal.removeEventListener('abort',abort);
       controller.abort();
-      try{await receipt?.dispose()}finally{this.#jobs.delete(childId)}
+      try{await receipt?.dispose()}finally{
+        if(this.#jobs.get(childId)===job)this.#jobs.delete(childId);
+        this.#reservations.delete(slot);
+      }
     }
   }
 }
