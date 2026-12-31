@@ -105,7 +105,7 @@ node verify-web.mjs
 node verify-web.mjs "$env:ProgramFiles\DeepSeek Harness" ".\fixtures\dsh-rewind-plugin" ".\fixtures\dsh-context"
 ```
 
-浏览器验证使用真实 DSH Web 临时配置和本机模拟模型，覆盖流式头像、草稿保留、人物改卡、称呼单项移除、关联书替换、分支恢复、调用记录和窄屏。长程测试在真实 SQLite 上执行，模型输出固定。Azure 和 BreezeBlue 的自动化测试模拟网络传输，改名和删除测试只用虚构的个人音色。手机视口检查不能代替真机测试。桌面和服务端插件配置相互独立。
+浏览器验证使用真实 DSH Web 临时配置和本机模拟模型，覆盖流式头像、草稿保留、人物改卡、称呼单项移除、关联书替换、分支恢复、调用记录，以及窄屏原生标签、触摸滑动、滚轮触底与横竖屏切换。长程测试在真实 SQLite 上执行，模型输出固定。Azure 和 BreezeBlue 的自动化测试模拟网络传输，改名和删除测试只用虚构的个人音色。手机视口检查不能代替真机测试。桌面和服务端插件配置相互独立。
 
 ## 参考
 

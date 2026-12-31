@@ -46,7 +46,7 @@
 .sl-v-filter .sl-search{flex:1}
 .sl-v-filter>button,.sl-v-moods button{padding:7px 11px;min-height:37px;white-space:nowrap;background:var(--soft);color:var(--muted);border-radius:10px;flex:none}
 .sl-v-filter>button[aria-pressed=true],.sl-v-moods button[aria-pressed=true]{background:var(--pale);box-shadow:inset 0 0 0 1px var(--ink);color:var(--ink)}
-.sl-v-catalog{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:4px;max-height:min(50vh,500px);overflow-y:auto;overscroll-behavior:contain;padding:2px 4px 2px 2px}
+.sl-v-catalog{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:4px;max-height:min(50vh,500px);overflow-y:auto;padding:2px 4px 2px 2px}
 .sl-v-item{padding:4px 4px 4px 9px;border-radius:13px}
 .sl-v-item button:not(.sl-btn){min-height:44px}
 .sl-v-moods{flex-wrap:wrap;gap:6px}

@@ -33,7 +33,7 @@
 .sl-chart{padding:10px;gap:6px}
 .sl-chart>.sl-row{gap:3px}
 .sl-chart>.sl-row>strong{margin:0 4px 0 2px}
-.sl-plane{position:relative;overflow:auto;overscroll-behavior:contain;cursor:grab;border-block:1px solid var(--line);max-height:min(60dvh,650px);background:radial-gradient(ellipse at 60% 50%,var(--pale),transparent 72%)}
+.sl-plane{position:relative;overflow:auto;overscroll-behavior-inline:contain;cursor:grab;border-block:1px solid var(--line);max-height:min(60dvh,650px);background:radial-gradient(ellipse at 60% 50%,var(--pale),transparent 72%)}
 .sl-plane:active{cursor:grabbing}
 .sl-canvas{position:relative;user-select:none;touch-action:pan-x pan-y}
 .sl-canvas>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -114,8 +114,8 @@
   .sl-sight{padding:10px}
   .sl-view-switch button{padding:8px 7px;gap:4px}
   .sl-tabs{overflow-x:auto;justify-content:flex-start;scrollbar-width:none}
-  .sl-tabs .sl-btn{min-width:38px}
-  .sl-tabs .sl-btn:nth-child(6){min-width:46px}
+  .sl-tabs .sl-btn{min-width:32px}
+  .sl-tabs .sl-btn:nth-child(6){min-width:42px}
   .sl-takes section{padding:12px}
 }
 .sl-page .sl-paths{grid-template-columns:minmax(0,1fr);min-width:0;gap:11px;align-content:start}
@@ -126,7 +126,7 @@
 .sl-tree-tools .sl-btn{min-width:30px;min-height:32px;padding:6px}
 .sl-tree-tools button:not(.sl-btn){padding:2px 1px;min-width:37px;color:var(--muted);font-size:13px}
 .sl-page .sl-tree-tools [aria-pressed=true]{color:var(--ink);box-shadow:inset 0 0 0 1px var(--line);background:var(--pale)}
-.sl-branches{display:flex;min-height:208px;max-height:clamp(288px,48vh,620px);min-width:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--edge) transparent;background:radial-gradient(circle at 1px 1px,var(--line) 1px,transparent 1.1px) 7px 7px / 18px 18px,var(--soft);border:1px solid var(--line);border-radius:14px;cursor:grab;user-select:none;overscroll-behavior:contain}
+.sl-branches{display:flex;min-height:208px;max-height:clamp(288px,48vh,620px);min-width:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--edge) transparent;background:radial-gradient(circle at 1px 1px,var(--line) 1px,transparent 1.1px) 7px 7px / 18px 18px,var(--soft);border:1px solid var(--line);border-radius:14px;cursor:grab;user-select:none;overscroll-behavior-inline:contain}
 .sl-branches:active{cursor:grabbing}
 .sl-branches>div{flex:none}
 .sl-branch-canvas{position:absolute;inset:0;transform-origin:0 0}

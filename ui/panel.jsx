@@ -1,5 +1,5 @@
 import {tendencies,triggers} from '../scene.mjs';
-import React,{useState,useEffect,useRef} from 'react';
+import React,{useState,useEffect,useLayoutEffect,useRef} from 'react';
 import {importFiles} from '../tavern.mjs';
 import {Icon,Btn} from './icon.jsx';
 import {Voice} from './sound.jsx';
@@ -171,7 +171,27 @@ export function Panel({id,api,side,open,newProject,tick,refresh,docked,focus,aud
       return v;
     }finally{setBusy(false)}
   }
-  if(!data)return <div className="sl-page" data-docked={!!docked}>{error||'正在读取故事…'}{error&&<Btn label="重新载入" i="reload" onClick={()=>refresh(id)}/>}</div>;
+  const page=useRef();
+  const shell={ref:page,className:'sl-page','data-docked':!!docked,
+    'data-conversation-composer-overlay':docked?undefined:''};
+  useLayoutEffect(()=>{
+    const root=page.current;
+    if(!root)return;
+    root.scrollTop=0;
+    const strip=root.querySelector('.sl-tabs'),active=strip?.querySelector('[aria-pressed=true]');
+    if(!active)return;
+    function reveal(){
+      if(strip.scrollWidth<=strip.clientWidth)return;
+      const item=active.getBoundingClientRect(),row=strip.getBoundingClientRect();
+      if(item.left<row.left)strip.scrollLeft+=item.left-row.left;
+      if(item.right>row.right)strip.scrollLeft+=item.right-row.right;
+    }
+    reveal();
+    const observer=new ResizeObserver(reveal);
+    observer.observe(strip);
+    return ()=>observer.disconnect();
+  },[tab,!!data]);
+  if(!data)return <div {...shell}>{error||'正在读取故事…'}{error&&<Btn label="重新载入" i="reload" onClick={()=>refresh(id)}/>}</div>;
   const {actors,fields,config:cfg}=data;
   const openings=[[ 'blank','空白故事' ],...data.library.filter(b=>!data.archive?.opening.some(a=>a.id===b.id)||cfg.mode==='book:'+b.id).map(b=>['book:'+b.id,b.title+' · '+b.characters+' 人'+(data.library.some(x=>x.id!==b.id&&x.title===b.title)?' · '+b.id.slice(0,6):'')])];
   const nextMode=data.started&&newMode||cfg.mode;
@@ -219,7 +239,7 @@ export function Panel({id,api,side,open,newProject,tick,refresh,docked,focus,aud
   }
   const scene=data.lines.findLast(row=>row.kind==='scene')?.body;
   const palette=<div className="sl-inline">{['sea','lake','iris','wine'].map(t=><button className="sl-dot" key={t} title={{sea:'深海蓝',lake:'湖青',iris:'月夜紫',wine:'莓果红'}[t]} data-tone={t} aria-pressed={tone===t} onClick={()=>{preference('tone',t)}}/>)}</div>;
-  return <div className="sl-page" data-docked={!!docked} data-tone={tone} data-theme={look}>
+  return <div {...shell} data-tone={tone} data-theme={look}>
     <div className="sl-cover">
       <Evening/>
       <div className="sl-head">

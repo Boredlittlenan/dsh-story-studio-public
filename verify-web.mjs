@@ -223,8 +223,67 @@ try{
   await click(full.getByRole('button',{name:'适应全图',exact:true}));
   await wait(350);
   await full.screenshot({path:'output/playwright/qa-studio.png'});
+  // Test the native top view itself. A visible docked panel or an automatic
+  // scroll by locator.click() used to mask an unreachable bottom on phones.
   await click(txt('对话'));
-  await p.setViewportSize({width:1340,height:920});
+  const tabs=loc('[data-conversation-tabs]:visible').first();
+  const nativeTab=title=>tabs.getByRole('tab',{name:title,exact:true});
+  const compact=async (width,height)=>{
+    await p.setViewportSize({width,height});await wait(400);
+    await nativeTab('故事').waitFor();
+    const boxes=await tabs.getByRole('tab').evaluateAll(buttons=>buttons.map(b=>{
+      const {left,right,top}=b.getBoundingClientRect();
+      return [left,right,top];
+    }));
+    assert.ok(boxes.length>=2&&boxes.every(([l,r,t])=>l>=0&&r<=width&&Math.abs(t-boxes[0][2])<2));
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  };
+  await compact(390,730);
+  const drawer=loc('[data-rightbar-col] .sl-page:visible');
+  if(await drawer.count()){
+    await click(btn('收起右侧边栏'));
+    await drawer.waitFor({state:'hidden'});
+  }
+  await click(nativeTab('故事'));
+  const section=t=>full.getByRole('button',{name:t,exact:true});
+  await section('开局').waitFor();
+  assert.equal(await nativeTab('故事').getAttribute('aria-selected'),'true');
+  const distance=()=>full.evaluate(el=>el.scrollTop);
+  const swipe=async (x,y,delta)=>{
+    const cdp=await p.context().newCDPSession(p);
+    try{
+      await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true});
+      for(let i=0;i<=10;i++){
+        await cdp.send('Input.dispatchTouchEvent',{type:i?'touchMove':'touchStart',touchPoints:[{x,y:y+delta*i/10}]});
+        await wait(24);
+      }
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      await wait(500);
+    }finally{
+      await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:false});
+      await cdp.detach();
+    }
+  };
+  assert.ok(await full.evaluate(el=>el.scrollHeight>el.clientHeight&&el.getBoundingClientRect().bottom<=innerHeight+1));
+  await swipe(145,635,-350);
+  assert.ok(await distance()>80,'Upward swipe must move the story view');
+  await p.mouse.move(95,350);await p.mouse.wheel(0,2600);await wait(450);
+  assert.ok(await full.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop<=2));
+  assert.ok(await full.evaluate(el=>Math.abs(el.querySelector('.sl-tabs').getBoundingClientRect().top-el.getBoundingClientRect().top)<2));
+  await swipe(145,215,340);
+  assert.ok(await full.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop>70));
+  await click(section('语音'));
+  assert.equal(await distance(),0);
+  await compact(320,580);
+  assert.ok(await full.locator('.sl-tabs').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  await compact(844,390);
+  await swipe(125,340,-190);
+  assert.ok(await distance()>40);
+  await click(section('开局'));
+  await compact(390,730);
+  await click(nativeTab('对话'));
+  await p.setViewportSize({width:1340,height:920});await wait(400);
+  console.log('Native story tabs, touch scrolling, wheel, rotation and return to chat OK');
   assert.equal(await prompt.isVisible(),true);
   assert.ok((await prompt.innerText()).includes('草稿保留'));
   await prompt.fill('');

@@ -8,17 +8,19 @@ Create branching stories in DeepSeek Harness with a director, a cast of AI chara
 
 ![在 DSH 对话里听两位角色接话，在右栏查看角色档案](assets/dialogue.png)
 
-**0.8.0** 支持为角色卡设置默认声线和头像，开演后可单独调整本局。角色、关系、称呼与世界设定可在分支上修订。[了解设置范围](docs/usage.md#角色卡默认值与本局设置)
+**0.8.1** 修复顶部「故事」页无法上下滑动的问题。手机打开已启用故事的会话时，常见宽度下可以直接看到「故事」标签。[手机操作说明](docs/usage.md#从哪个入口开始)
+
+支持为角色卡设置默认声线和头像，开演后可单独调整本局。角色、关系、称呼与世界设定可在分支上修订。[了解设置范围](docs/usage.md#角色卡默认值与本局设置)
 
 **双声源配音。** 旁白可以沿用 Azure，角色可以用 BreezeBlue 设计新声音。戴上耳机，用同一句台词试试近耳和隔门的区别。[看配音界面](#角色配音) · [连接语音服务](docs/install.md#连接语音服务)
 
 ## 开始一局
 
-**从 0.6.x 或 0.7.x 升级**，先[备份资料和会话](docs/data.md#备份和恢复)，沿用原来的安装目录和数据。更新并重启后，已有会话的专属配音仍然优先。
+**从 0.6.x、0.7.x 或 0.8.0 升级**，先[备份资料和会话](docs/data.md#备份和恢复)，沿用原来的安装目录和数据。更新并重启后，已有会话的专属配音仍然优先。
 
 **从 0.5.x 或更早版本换用本版**，请先[备份、导出资料并卸载旧插件](docs/install.md#从旧标识换到-story-studio)。新版使用独立目录，从新会话开始。
 
-1. 从[发行页](https://github.com/Boredlittlenan/dsh-story-studio-public/releases)下载 `dsh-story-studio-0.8.0.tgz`。按[桌面或 Web 安装说明](docs/install.md)或 [Docker 部署指南](docs/docker.md)安装。当前适配 **DSH 0.3.0-rc.5、0.4.0-rc.1、0.4.0-rc.2** 和 Node.js 24。
+1. 从[发行页](https://github.com/Boredlittlenan/dsh-story-studio-public/releases)下载 `dsh-story-studio-0.8.1.tgz`。按[桌面或 Web 安装说明](docs/install.md)或 [Docker 部署指南](docs/docker.md)安装。当前适配 **DSH 0.3.0-rc.5、0.4.0-rc.1、0.4.0-rc.2** 和 Node.js 24。
 2. 首页点「标准模式 → 故事模式」，选择工作区后即可开局。已有会话点输入框旁的书本，或输入 `/story`。选空白故事，或上传自己的资料。
 3. 选玩家身份。填写项目名并点击加号，DSH 会打开新项目。已有项目也能直接开启「在此会话启用故事」。
 4. 在「对话」里选择 DSH 已配置的模型，直接说第一句。给导演的单独提示用「导演，」开头。

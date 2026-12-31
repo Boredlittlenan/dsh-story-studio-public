@@ -21,7 +21,7 @@
   --shadow:0 2px 4px #10233705,0 7px 20px #122d4905;
   --sky:#1c3861;--mist:#e4b78f;--ridge:#315a83;--mountain:#889fb4;--near:#142e50;--water:#5b87af;
   --serif:"Songti SC","Noto Serif CJK SC","STSong","SimSun",serif;
-  background:var(--bg);color:var(--text);container:story / inline-size;isolation:isolate;min-width:0;width:100%;height:100%;flex:1;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;
+  background:var(--bg);color:var(--text);container:story / inline-size;isolation:isolate;min-width:0;min-height:0;width:100%;height:100%;flex:1;overflow:auto;overscroll-behavior:contain;scroll-padding-block:60px 16px;overflow-wrap:anywhere;
   text-align:left;font-family:Inter,"Segoe UI","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;scrollbar-width:thin;scrollbar-color:var(--edge) transparent
 }
 .sl-page[data-tone=sea],.sl-page [data-tone=sea]{--ink:light-dark(#265faa,#9fc7ff)}
@@ -56,10 +56,29 @@
 .sl-tabs .sl-btn[aria-pressed=true]{color:var(--ink);font-weight:600}
 .sl-tabs .sl-btn[aria-pressed=true]:after{content:'';position:absolute;bottom:-1px;height:3px;width:25px;border-radius:4px 4px 0 0;background:var(--ink)}
 .sl-content{display:flex;flex-direction:column;gap:14px;padding:16px;max-width:1120px;margin:0 auto}
-.sl-page[data-docked=false] .sl-content{padding-bottom:36px}
+.sl-page .sl-content{padding-bottom:36px}
+/* Use the host's internal-view layout. Leave space for a visible stop or approval control. */
+.sl-page[data-docked=false]{max-height:calc(var(--dsh-conversation-viewport-height,100dvh) - var(--dsh-composer-height,0px))}
 /* Keep DSH's editor mounted so the draft and attachments survive a view change. */
-[data-conversation-scroll]:has(.sl-page[data-docked=false]) > [data-composer-seat]:not(:has([data-slot*="approval"],[role=alertdialog],button[aria-label^="停止"])){display:none!important}
-.sl-page[data-docked=true] .sl-content{padding-bottom:36px}
+[data-conversation-scroll]:has(.sl-page[data-docked=false]) > [data-composer-seat]:not(:has(
+  [data-slot*="approval"],[role=alertdialog],
+  button[aria-label="停止生成"],button[aria-label="Stop generating" i],button[aria-label="生成を停止"],
+  button[aria-label="Detener generación"],button[aria-label="Arrêter la génération"],
+  button[aria-label="Generierung stoppen"],button[aria-label="Остановить генерацию"],button[aria-label="Parar geração"]
+)){display:none!important}
+/* DSH reserves 120px per tab plus 48px for More, even for short labels.
+   Budget for the three native tabs on phones. The extra width is empty
+   end padding: visible controls keep the original row width, order and pins. */
+@media(max-width:480px){
+  [data-phase="active"]:has([data-composer-seat] .sl-live,.sl-page[data-docked=false]) header[data-window-drag]{
+    overflow-x:clip
+  }
+  [data-phase="active"]:has([data-composer-seat] .sl-live,.sl-page[data-docked=false]) header[data-window-drag] [data-slot="conversation.session.header"] > :has(> [data-conversation-tabs]){
+    --sl-reserve:clamp(0px,408px - 100%,150px);
+    min-width:calc(100% + var(--sl-reserve));
+    padding-inline-end:var(--sl-reserve)
+  }
+}
 .sl-start,.sl-network,.sl-profile,.sl-voice,.sl-memories{display:grid;align-items:start;gap:14px;grid-template-columns:minmax(0,1fr)}
 .sl-group,.sl-lead,.sl-graph,.sl-pair,.sl-index,.sl-timeline article,.sl-library,.sl-avatars{display:grid;position:relative;gap:13px;padding:16px;border:1px solid var(--line);background:var(--surface);border-radius:16px;box-shadow:var(--shadow)}
 .sl-group>strong,.sl-lead>.sl-row>strong,.sl-graph-title strong,.sl-pair>.sl-row>strong,.sl-section strong,.sl-topics strong{display:flex;align-items:center;gap:8px;font-size:15px}

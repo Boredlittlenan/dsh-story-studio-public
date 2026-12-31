@@ -10,7 +10,7 @@
 
 先在目标 DSH 中配好可以正常聊天的供应商和模型。在原生对话输入框选模型和思考强度，故事导演与各角色都会用这次选择。无需额外填写大模型地址、密钥或环境变量。
 
-## 从 0.6.x 或 0.7.x 升级
+## 从 0.6.x、0.7.x 或 0.8.0 升级
 
 沿用原来的安装 ID、用户、配置和数据目录。停止生成，先[备份资料与会话](data.md#备份和恢复)，再按下方对应环境的安装步骤更新并重启。无须卸载插件或重导开局。
 
@@ -26,7 +26,7 @@
 
 ## 安装成品
 
-从[发行页](https://github.com/Boredlittlenan/dsh-story-studio-public/releases)取得 `dsh-story-studio-0.8.0.tgz`，在目标主机的下载目录执行对应命令。也可自行[从源码打包](development.md)。从旧 ID 换装时请先看上节。
+从[发行页](https://github.com/Boredlittlenan/dsh-story-studio-public/releases)取得 `dsh-story-studio-0.8.1.tgz`，在目标主机的下载目录执行对应命令。也可自行[从源码打包](development.md)。从旧 ID 换装时请先看上节。
 
 下载同一发行页的 `SHA256SUMS`。Linux 可运行 `sha256sum -c SHA256SUMS`，Windows 可用 `Get-FileHash .\dsh-story-studio-*.tgz -Algorithm SHA256` 对照文件里的摘要。出现不一致时请停止安装。源码 ZIP 不能直接替代 tgz。
 
@@ -37,7 +37,7 @@
 使用运行 DSH 的同一系统用户，保持原来的数据目录。在服务所在主机上运行。路径也可以写成绝对路径。
 
 ```sh
-dsh plugin --profile web add --offline --ignore-scripts ./dsh-story-studio-0.8.0.tgz
+dsh plugin --profile web add --offline --ignore-scripts ./dsh-story-studio-0.8.1.tgz
 ```
 
 重启该 Web 服务并刷新网页。在普通会话中确认输入框有书本图标，「对话」「轨迹」旁有「故事」。如果页面窄，查看顶部的更多菜单。也能输入 `/story`。请勿将试演地址当作部署地址。
@@ -47,14 +47,14 @@ dsh plugin --profile web add --offline --ignore-scripts ./dsh-story-studio-0.8.0
 首次使用先让桌面应用完成初始化。完全退出后，在安装包所在目录运行，再重新打开应用。
 
 ```powershell
-$package = (Resolve-Path -LiteralPath '.\dsh-story-studio-0.8.0.tgz').Path
+$package = (Resolve-Path -LiteralPath '.\dsh-story-studio-0.8.1.tgz').Path
 dsh plugin --profile desktop add --offline --ignore-scripts $package
 ```
 
 如果电脑上的 `dsh` 快捷命令指向旧安装，可直接使用当前 DSH 的启动器。下面只在调用期间让 Electron 执行应用自带的命令行工具。修改安装目录和目标配置即可。
 
 ```powershell
-$package = (Resolve-Path -LiteralPath '.\dsh-story-studio-0.8.0.tgz').Path
+$package = (Resolve-Path -LiteralPath '.\dsh-story-studio-0.8.1.tgz').Path
 $profileName = 'desktop'
 $install = Join-Path $env:ProgramFiles 'DeepSeek Harness'
 $exe = Join-Path $install 'DeepSeek Harness.exe'
