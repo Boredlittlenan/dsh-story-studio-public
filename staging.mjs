@@ -12,7 +12,7 @@ const together=/不插话|旁观|他们(?:俩|说|聊|谈)|她们(?:俩|说|聊|
 const alone=/独处|私聊|悄悄对|只(?:想|要)?(?:和|跟|让|对|有|剩下?|留(?:下)?)|单独|私下|耳语|低声对|二人世界|其他人.{0,4}(?:离开|退下|出去)|其[他她]人不在/;
 const moving=/跟(?:着|上).{1,12}(?:离开|出去|走|进|去)|(?:只|我)(?:和|跟|随).{1,12}(?:离开|走了|进[入了]|去[了往])|带着我(?:离开|出去|走)/;
 const release=/结束独处|解除独处|不再独处|恢复群戏|回到(?:人群|大家|众人)|大家进来|叫进来|一起进来|转场|切换场景|镜头切到|场景切到|另一边|换个场景|次日|第二天|翌日/;
-const arrival=/走来|走到|进来|走进|走过来|登场|出场|进门|出现|赶来|加入|过来|来电|打来电话|敲门|叫来|遇到|遇见|来到|路过|喊我|拦住/;
+const arrival=/走来|走到|进来|走进|走过来|登场|出场|进门|出现|赶来|加入|过来|敲门|叫来|遇到|遇见|来到|路过|喊我|拦住/;
 const leave=/^(?:这次|这轮|暂时|已经|有事|现在|先|刚刚|刚才|并|请)*(?:(?:不要|别|不许|不能|不用|不再|无需)(?:再)?(?:登场|出场|参与|出现|过来|跟来|跟着|插话|说话|加入)|不在场|离开(?!前)|走开|先走了|走了|不在这里|退场)/;
 const aside=/^(?:心里|内心|心想|暗想|默想|暗自|心中|心声|心底|暗忖|暗道|没说出口|误以为|以为|不知道|不清楚|误认|没注意到|没看见|只(?:和|跟|让|对|有|剩)|别让|不让|不要让|别叫|不要叫|别推进|等我|节奏|别跳|别替|不要替)/;
 const quotePairs={'“':'”','「':'」','『':'』','"':'"'};
@@ -150,9 +150,16 @@ export function readTurn(raw,names,previous=[],last={},lines=[]){
   const order=/^(?:我)?(?:只(?:想|要)?(?:和|跟|让|对|留下?)|单独(?:跟|和|找|对)|悄悄对|低声对|私下(?:跟|和|对)|跟着|跟上)/.test(heard);
   const directions=backstage?raw:[stage,...notes,...order?[heard]:[]].join('；');
   const namedText=backstage?raw:directions+'；'+heard;
+  const silent=[],remote=[];
+  for(const n of names){
+    const who=escape(n);
+    const local=new RegExp(who+'[^；，。]{0,10}(?:沉默|(?:默默|静静|安静地?|在一旁)听|旁听|围观|旁观|没(?:有)?(?:说话|开口|出声|插话)|一言不发|不(?:说话|开口|出声|插话))');
+    if(local.test(directions)&&!new RegExp(who+'.{0,5}(?:不在|离开|电话|远程)').test(directions))silent.push(n);
+    if(new RegExp(who+'(?:从远处|在外地|突然|刚好|正|又|给我|发来)?(?:来电|打来(?:了)?电话|发来(?:了)?(?:一条)?(?:消息|短信|微信)|在电话里|通过手机|远程|不在现场|不在场|在远处|在别处|在场外|在外地|留在原地|留在原处)|(?:收到|接到|接起)'+who+'的(?:来电|电话|短信|消息)').test(directions))remote.push(n);
+  }
   const except=names.filter(n=>{
     const who=escape(n);
-    return new RegExp('(?:别让|不让|不要让|不要叫|别叫|排除|不用叫|不要带上)\\s*'+who).test(directions)||
+    return remote.includes(n)||new RegExp('(?:别让|不让|不要让|不要叫|别叫|排除|不用叫|不要带上)\\s*'+who).test(directions)||
       directions.split(/[，,；。]/).some(s=>{
         const at=s.indexOf(n);
         return at>=0&&!/(?:跟着?|跟上|和|带着?|随|陪着?|与|看着我和)$/.test(s.slice(0,at))&&leave.test(s.slice(at+n.length));
@@ -196,17 +203,26 @@ export function readTurn(raw,names,previous=[],last={},lines=[]){
     ...(asked?{question:repeated?'玩家正在追问，立刻说清缘由或目的。不能借条件、跑腿或反问拖延。':'先让被问者直接回应玩家，先前未完的杂事退到背景。'}:{})
   };
   return {heard,stage,personal,visible,advance,direct:backstage||advance||!visible,openFloor,asked,repeated,shortReply,target,focus,except,
-    wait,fast,named,brief,backstage,directive,arrivals,exchange};
+    wait,fast,named,brief,backstage,directive,arrivals,exchange,silent,opening};
+}
+
+// Speaking, being physically present and having a remote connection are
+// different. Explicit exclusions and private directions beat any model list.
+export function presentAt(turn,cast,declared,previous,known,player,cut){
+  if(cut||turn.focus)return cast;
+  const extra=Array.isArray(declared)?declared:turn.opening||turn.fast?[]:previous;
+  return [...new Set([...cast,...turn.silent,...extra])].filter(n=>
+    known.has(n)&&n!==player&&!turn.except.includes(n));
 }
 
 export function selectCast(plan,turn,player){
-  const excluded=n=>n===player||turn.except.includes(n);
+  const excluded=n=>n===player||turn.except.includes(n)||turn.silent?.includes(n)&&n!==turn.target;
   const group=turn.openFloor||turn.named.length>1||turn.arrivals.some(n=>n!==turn.target);
   let cast=plan.cast.filter(n=>!excluded(n));
   const required=[turn.target,...turn.arrivals].filter(n=>n&&!excluded(n));
   if(required.length)cast=[...new Set([...required,...cast])].slice(0,3);
-  if(turn.focus)cast=[turn.focus];
+  if(turn.focus)cast=excluded(turn.focus)?[]:[turn.focus];
   else if(turn.exchange.length)cast=[...new Set([...cast.filter(n=>turn.exchange.includes(n)),...turn.exchange])];
   else if(!group&&(turn.asked||turn.wait))cast=cast.slice(0,1);
-  return cast;
+  return cast.filter(n=>!excluded(n));
 }

@@ -37,6 +37,55 @@ function fixture(t){
   const api=(op,data={})=>instance.handle(session.id,{op,...data},session);
   return {dir,transport,calls,instance,api};
 }
+test('只更改通讯设置保留声线，取消及切换 Azure 连接后不回放过期结果',async t=>{
+  const {api,instance}=fixture(t);
+  const before=await api('panel'),azure=before.voices[4];
+  await api('configure',{...before.config,voices:{'@player':azure},active:true});
+  const v=await api('configure',{mode:'blank',active:true,player:'',thoughts:false,channel:'书信'});
+  assert.equal(v.config.voices['@player'],azure);
+  const speak=(signal,text='第一句')=>instance.renderVoice(text,{provider:'azure',azure},{},signal);
+  instance.stage.speech=async()=>'audio';
+  assert.equal(await speak(),'audio');
+  await assert.rejects(speak(AbortSignal.abort()),{name:'AbortError'});
+  const pending=Promise.withResolvers();
+  instance.stage.speech=()=>pending.promise;
+  const old=speak(undefined,'第二句');
+  await api('azure',{clear:true});
+  pending.resolve('audio');
+  await assert.rejects(old,/语音配置已变更/);
+});
+test('并发朗读相同台词时只合成一次，单独取消、全部取消和失败后重试相互独立',async t=>{
+  const {instance,api}=fixture(t);
+  const {voices}=await api('panel'),cast={provider:'azure',azure:voices[0]};
+  const calls=[];
+  instance.stage.speech=(text,voice,signal)=>{
+    const task=Promise.withResolvers();
+    calls.push({signal,...task});
+    return task.promise;
+  };
+  const play=(text,control)=>instance.renderVoice(text,cast,{},control?.signal);
+  const a=new AbortController(),b=new AbortController();
+  const first=play('你好',a),second=play('你好',b);
+  assert.equal(calls.length,1);
+  a.abort();
+  await assert.rejects(first,{name:'AbortError'});
+  assert.ok(!calls[0].signal.aborted);
+  calls[0].resolve('audio');
+  assert.equal(await second,'audio');
+  assert.equal(await play('你好'),'audio');
+  const removed=play('再见',b);
+  b.abort();
+  await assert.rejects(removed,{name:'AbortError'});
+  assert.ok(calls[1].signal.aborted);
+  const failed=play('再见');
+  calls[1].resolve('stale');
+  calls[2].reject(Error('lost connection'));
+  await assert.rejects(failed,/lost connection/);
+  const retry=play('再见');
+  calls[3].resolve('fresh');
+  assert.equal(await retry,'fresh');
+  assert.equal(calls.length,4);
+});
 test('双声源并存，旧 Azure 分配保留，连接验证失败不覆盖旧密钥，清除独立',async t=>{
   const {api,dir,transport,calls}=fixture(t);
   await api('azure',{region:'eastasia',key:'azure-demo'});

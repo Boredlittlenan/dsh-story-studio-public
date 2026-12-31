@@ -263,7 +263,7 @@ function Desk({scope,who,cast,caption,photo,apply,settings,data,audio,request,Pi
 }
 
 export function Voice({data,roster,configure,write,audio,busy,Pick,Choice,request}){
-  const [chosen,pick]=useState('@director'),[account,open]=useState(data.speech?'':'breeze'),anchor=useRef();
+  const [chosen,pick]=useState('@director'),[account,open]=useState(''),anchor=useRef();
   const player=roster.find(([id])=>id===data.config.player);
   const roles=[['@director','导演'],['@narrator','旁白'],['@player',player?'玩家 · '+player[1]:'玩家'],...roster.filter(([id])=>id!==data.config.player)];
   const [who,caption]=roles.find(([id])=>id===chosen)||roles[0];
@@ -302,6 +302,7 @@ export function Voice({data,roster,configure,write,audio,busy,Pick,Choice,reques
         return <button key={id} type="button" aria-expanded={id===account} aria-label={title+' 设置'} data-ready={active}
           onClick={()=>settings(account===id?'':id)}><i/>{title}<Icon i={account===id?'up':'down'} size={15}/></button>;
       })}</div>
+      {!account&&!data.speech&&<small>需要朗读或试听时，点上方服务名连接。文字故事可直接使用。</small>}
       {account&&<Account key={account} service={account} {...{data,write,busy,request,Choice}} close={()=>settings('')}/>}
     </div>
     <div className="sl-v-body">

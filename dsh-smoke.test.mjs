@@ -125,6 +125,408 @@ async function run(instance,n,{answers=[JSON.stringify(plan),'动作｜她把票
   }finally{event('turn/end',{},base+10)}
   return {sent,chunks,visible:chunks.filter(c=>c.type==='text-delta').map(c=>c.text).join('')};
 }
+async function postOffice(t,opts={}){
+  const fixtureData=fixture(t),{api,instance}=fixtureData;
+  const data=testOpening();
+  data.characters.push({name:'齐筝',card:'同事，在另一座城市。'},{name:'白简',card:'玩家'});
+  data.world.push({title:'并非现场信息',text:'勿泄露这一条定向提示',keys:['青金石'],performers:['*']});
+  const mode='book:'+instance.db.installOpening(data).id;
+  const init=await api('configure',{mode,active:true,thoughts:false,player:'role-3',offstage:false,...opts});
+  const pos=()=>instance.cursor(session.id,instance.config(session));
+  const box=async(director=false,p={})=>(await api('mailbox',{...pos(),perspective:director?'director':'player',...p})).rows;
+  const facts=i=>instance.db.context(pos().branch,'role-'+i,{live:true,maxChars:24000});
+  const play=(n,text,answers,commit=true)=>run(instance,n,{text,answers,commit});
+  return {...fixtureData,init,pos,box,facts,play};
+}
+const written=text=>JSON.stringify({text});
+const dispatch=(from,to,extra={})=>JSON.stringify({...plan,cast:['秦禾'],present:['秦禾','方理'],contact:{from,to},...extra});
+const requestData=req=>JSON.parse(req.messages.at(-1).content.at(-1).text.split('\n').at(-1));
+test('逐字流式输出遇到加粗标签、缺换行和回车时，私密段落不进入对白或旁听者记忆',async t=>{
+  const {play,api,facts}=await postOffice(t);
+  const {visible,sent}=await play(1,'继续。',[JSON.stringify(plan),
+    '对白｜请进。**内心**：备份在夹层。**对白**｜坐吧。\r**内心**｜暗号是银河。\r对白｜喝茶吗？','对白｜好。']);
+  const secret=/夹层|银河|内心\*/;
+  for(const text of [visible,JSON.stringify(sent[2]),facts(1),JSON.stringify((await api('extra',{messageId:'a1',script:true})).parts)])
+    assert.doesNotMatch(text,secret);
+  assert.match(facts(0),/夹层/);
+  assert.match(facts(0),/银河/);
+  assert.match(visible,/请进。[\s\S]*坐吧。[\s\S]*喝茶吗？/);
+});
+test('长局中按本人条件找回私下的约定，已完成、取消、改记忆和重演各走自己的路径',async t=>{
+  const {api,instance,pos,play}=await postOffice(t,{proactive:false});
+  const promise='等停电通知到了，我答应把橡木匣子送给你。';
+  const scene=JSON.stringify({...plan,scene:'影院大厅的灯还亮着。'});
+  const act=async(n,text,response='对白｜好。')=>{
+    const {sent}=await play(n,text,[scene,response,'对白｜还在值班。']);
+    assert.equal(sent.length,3);
+    const others=JSON.stringify([sent[0],sent[2]]);
+    assert.ok(!others.includes('收纳盒')&&!others.includes('我答应把橡木匣子'));
+    if(n<=22)assert.ok(!others.includes('橡木匣子'));
+    return requestData(sent[1]);
+  };
+  await play(1,'【私信·秦禾】能替我保管一下吗？',[written(promise)]);
+  for(let i=2;i<=21;i++)await act(i,'刚才那场电影有'+i+'位观众。');
+  const trigger='（广播响起，影院接到停电通知。）';
+  const before=pos(),actor='role-0',key=instance.db.recall(before.branch,actor,'橡木匣子')[0].key;
+  const cue=await act(22,trigger);
+  assert.match(cue.facts,/橡木匣子/);
+  assert.match(cue.facts,/待核对/);
+  assert.match(cue.deliveryHints,/亲历的变化/);
+  await act(23,'（有人路过）','动作｜看到停电通知，我把雨伞递给你。');
+  assert.match((await act(24,trigger)).facts,/待核对/);
+  const done='动作｜我把橡木匣子交给你。';
+  await act(25,'（我在原地等着）',done);
+  const after=await act(26,trigger);
+  assert.doesNotMatch(after.facts,/待核对/);
+  assert.doesNotMatch(after.deliveryHints,/亲历的变化/);
+  const complete=pos();
+  await api('rollback',{rev:pos().rev,messageId:'a22'});
+  await play(27,'【私信·秦禾】橡木匣子的约定取消了，不用送了。',['{}']);
+  assert.doesNotMatch((await act(28,trigger)).facts,/待核对/);
+  await api('rollback',{rev:pos().rev,messageId:'a27'});
+  assert.match((await act(29,trigger)).facts,/待核对/);
+  await api('editMemory',{rev:pos().rev,actor,key,text:promise.replace('橡木匣子','收纳盒')});
+  const changed=await act(30,trigger);
+  assert.match(changed.facts,/收纳盒/);
+  assert.doesNotMatch(changed.facts,/橡木匣子/);
+  await api('deleteMemory',{rev:pos().rev,actor,key});
+  assert.doesNotMatch((await act(31,trigger)).facts,/待核对|橡木匣子|收纳盒/);
+  await api('choosePath',{rev:pos().rev,branch:complete.branch});
+  assert.doesNotMatch((await act(32,trigger)).facts,/待核对/);
+  await api('retry',{rev:pos().rev,messageId:'a22'});
+  assert.match((await act(33,trigger)).facts,/待核对/);
+});
+test('旁听者按私信约定主动报信，未满足条件、关闭主动联系和重复通知不额外派遣',async t=>{
+  const {api,pos,play,box,init}=await postOffice(t);
+  const note='等改道广播响起，我就发消息通知你去接车。';
+  await play(1,'【私信·方理】记得联络我。',[written(note)]);
+  await api('openMail',{...pos(),id:(await box())[0].id});
+  const act=async(n,text,extra=[])=>{
+    const {sent}=await play(n,text,[JSON.stringify({...plan,cast:['秦禾'],present:['秦禾','方理']}),'对白｜好。',...extra]);
+    assert.doesNotMatch(JSON.stringify(sent.slice(0,2)),/去接车/);
+    return sent;
+  };
+  assert.equal((await act(2,'（改道广播还没响起。）')).length,2);
+  assert.equal((await act(3,'如果改道广播响起呢？')).length,2);
+  for(const [i,text] of ['（改道广播响起之前，没人动。）','（众人仍在等待改道广播响起。）','改道广播响起就提醒我。','（并没有改道广播响起。）'].entries())
+    assert.equal((await act(4+i,text)).length,2,text);
+  const changed='（改道广播响起，改走东门。）';
+  await api('configure',{...init.config,proactive:false});
+  assert.equal((await act(8,changed)).length,2);
+  await api('configure',{...init.config,proactive:true});
+  const reply=JSON.stringify({text:'去东门接车吧。',evidence:'改道广播响起'});
+  const sent=await act(9,changed,[reply]);
+  assert.equal(sent.length,3);
+  const sender=requestData(sent[2]);
+  assert.equal(sender.name,'方理');
+  assert.match(sender.facts,/去接车/);
+  assert.equal((await box())[0].text,undefined);
+  await api('openMail',{...pos(),id:(await box())[0].id});
+  assert.equal((await act(10,changed)).length,2);
+  await api('rollback',{rev:pos().rev,messageId:'a9'});
+  await act(11,changed,[written('东门见。')]);
+  assert.equal((await box()).length,2);
+  await act(12,changed,[reply]);
+  assert.equal((await box()).length,3);
+});
+test('主动联络和导演提名重合时仍校验亲历，只履行一次，取消后不会误发',async t=>{
+  const {play,api,pos,box}=await postOffice(t);
+  await play(1,'【私信·方理】请通知我。',[written('等交接铃响起，我会通知你。还有别的事吗？')]);
+  await api('openMail',{...pos(),id:(await box())[0].id});
+  const changed='（交接铃响起。）',contact=dispatch('方理','白简'),report=written('你可以过来了。');
+  await play(2,changed,[contact,'对白｜好。',report]);
+  assert.equal((await box()).length,2);
+  await play(3,changed,[contact,'对白｜好。',JSON.stringify({text:'你可以过来了。',evidence:'交接铃响起'})]);
+  assert.equal((await box()).length,3);
+  await api('openMail',{...pos(),id:(await box())[0].id});
+  const scene=JSON.stringify({...plan,cast:['秦禾'],present:['秦禾','方理']});
+  assert.equal((await play(4,changed,[scene,'对白｜好。'])).sent.length,2);
+  await api('rollback',{rev:pos().rev,messageId:'a2'});
+  await play(5,'【私信·方理】不用再通知我了。',['{}']);
+  assert.equal((await play(6,changed,[scene,'对白｜好。'])).sent.length,2);
+});
+test('同轮撤销、无关转述和已删的个人约定不会触发自动报信',async t=>{
+  const {play,api,pos,box,instance}=await postOffice(t);
+  await play(1,'【私信·方理】请通知我。',[written('等交接铃响起，我会通知你。')]);
+  await api('openMail',{...pos(),id:(await box())[0].id});
+  const changed='（交接铃响起。）',scene=JSON.stringify({...plan,cast:['秦禾'],present:['秦禾','方理']});
+  const report=JSON.stringify({text:'你可以过来了。',evidence:'交接铃响起'});
+  const act=(n,text)=>play(n,text,[scene,'对白｜好。',report]);
+  assert.equal((await act(2,'我听说交接铃响起了。')).sent.length,2);
+  const active=pos();
+  assert.equal((await act(3,changed+'不用再通知我了。')).sent.length,2);
+  assert.equal((await act(4,changed)).sent.length,2);
+  await api('rollback',{rev:pos().rev,messageId:'a3'});
+  const actor='role-1',key=instance.db.recall(active.branch,actor,'交接铃').find(r=>r.key.startsWith('outbox-')).key;
+  await api('deleteMemory',{rev:pos().rev,actor,key});
+  assert.equal((await act(5,changed)).sent.length,2);
+  assert.equal((await box()).length,2);
+});
+test('原生会话从旧回答继承时，按回答所属路径恢复正文、信件与人物记忆',async t=>{
+  const {api,instance,pos,play}=await postOffice(t);
+  await play(1,'【私信·齐筝】代号冰川。',[written('蓝色。')]);
+  const first=pos();
+  await api('edit',{rev:first.rev,messageId:'u1',prompt:'【私信·齐筝】代号云海。'});
+  await play(2,'【私信·齐筝】代号云海。',[written('白色。')]);
+  const second=pos();
+  const preview=await api('tree',{rev:second.rev});
+  assert.doesNotMatch(JSON.stringify(preview),/代号冰川|代号云海|私信·齐筝|蓝色。|白色。/);
+  assert.equal((await api('panel')).branch,second.branch);
+  const child=(id,n)=>({id,header:{isSeeded:true},inheritedEventCount:20*n+9,
+    readEvents:async()=>[{type:'assistant/message',seq:20*n+8,data:{message:{id:'a'+n}}}]});
+  const check=async(s,n,text,absent,adopt=false)=>{
+    const v=adopt?await api('adopt',{parent:'main',messageId:'a'+n,after:true},s):await api('panel',{},s);
+    const mail=await api('mailbox',{branch:v.branch,rev:v.rev,perspective:'director'},s);
+    assert.equal(mail.rows.length,2);
+    assert.match(JSON.stringify(mail.rows),text);
+    assert.doesNotMatch(JSON.stringify(mail.rows),absent);
+    assert.match(instance.db.context(v.branch,'role-2',{live:true}),text);
+    assert.deepEqual((await api('tree',{},s)).rounds.map(r=>r[0]),['a'+n]);
+  };
+  await check(child('first-child',1),1,/冰川/,/云海/);
+  await api('link',{child:'queued-child',messageId:'a2',after:true});
+  await api('choosePath',{branch:first.branch,rev:second.rev});
+  await check(child('queued-child',2),2,/云海/,/冰川/);
+  await check(child('second-child',2),2,/云海/,/冰川/,true);
+  assert.equal(pos().branch,first.branch);
+});
+test('混合两种收件人写法时拒绝整轮，绝不把较早的私信当作现场对白',async t=>{
+  const {play,pos}=await postOffice(t);
+  for(const text of [
+    '给方理发消息：保密一号。\n【私信·齐筝】二号。',
+    '【私信·齐筝】一号。\n给方理发消息：保密二号。',
+    '（我给齐筝发消息：一号。）（给方理发消息：二号。）'
+  ])await assert.rejects(play(1,text,[JSON.stringify(plan),'对白｜好。','对白｜好。','{}']),/一轮只能/);
+  assert.equal(pos().tip,0);
+});
+test('已离场者的旧信仍可查阅，延迟来信不可让已移除的原发信人重新出场',async t=>{
+  const {api,play,pos,box}=await postOffice(t,{channel:'书信'});
+  await play(1,'列车晚点。',[dispatch('方理','齐筝'),'对白｜好。',written('先去售票厅。')]);
+  await api('editSetting',{...pos(),type:'role',actor:'role-1',remove:true});
+  const {sent}=await play(2,'继续',[JSON.stringify({...plan,cast:[]})]);
+  assert.equal(sent.length,1);
+  assert.equal((await box(true))[0].status,'已读');
+  assert.doesNotMatch(JSON.stringify(sent),/方理|先去售票厅/);
+});
+test('从旧消息回复时核对当前角色和版本，曾用名、已移除联系人和停用的私信不能误发',async t=>{
+  const {play,api,pos,box}=await postOffice(t);
+  await play(1,'【私信·秦禾】明天见。',[written('明天见。')]);
+  const [received,sent]=await box();
+  const target=(id=received.id,p=pos())=>api('replyAddress',{...p,id});
+  await assert.rejects(target(),/已读/);
+  await api('openMail',{...pos(),id:received.id});
+  await assert.rejects(target(sent.id),/已读/);
+  assert.equal((await target()).name,'秦禾');
+  const before=pos();
+  const updated=await api('editSetting',{...pos(),type:'role',actor:'role-0',name:'秦站长',text:'新任站长'});
+  await assert.rejects(target(received.id,before),/版本/);
+  assert.equal((await target()).name,'秦站长');
+  assert.equal((await box())[0].sender,'秦禾');
+  await api('configure',{...updated.config,channel:'关闭'});
+  await assert.rejects(target(),/通讯/);
+  await api('configure',{...updated.config,channel:'手机'});
+  await api('editSetting',{...pos(),type:'role',actor:'role-0',remove:true});
+  await assert.rejects(target(),/联系人/);
+});
+test('现场旁听者能记住公开发言，场外私信不看现场、不进旁白或自动朗读',async t=>{
+  const {api,instance,pos,box,facts,play}=await postOffice(t);
+  const first=await play(1,'（方理默默旁听。）代号松枝九。',[dispatch('齐筝','白简'),'内心｜抽屉中有底片。\n对白｜那就从东口走。',written('我已订好咖啡。')]);
+  assert.match(facts(1),/东口走/);assert.match(facts(1),/松枝九/);
+  assert.doesNotMatch(facts(1),/底片|咖啡/);
+  assert.doesNotMatch(first.visible,/咖啡/);
+  assert.doesNotMatch(JSON.stringify(first.sent.at(-1)),/底片|松枝九|东口走|售票亭/);
+  assert.equal(first.sent.length,3);
+  const [inbound]=await box();
+  assert.equal(inbound.text,undefined);
+  assert.equal((await box(true))[0].text,'我已订好咖啡。');
+  assert.equal((await api('status')).unread,true);
+  assert.doesNotMatch(facts(3),/咖啡/);
+  const start=pos();
+  await api('openMail',{...pos(),id:inbound.id});
+  assert.equal((await box())[0].status,'已读');
+  assert.match(facts(3),/咖啡/);
+  await assert.rejects(api('openMail',{...start,id:inbound.id}),/版本/);
+  const second=await play(2,'【私信·齐筝】青金石在哪？',[written('在我这里。')]);
+  assert.equal(second.sent.length,1);
+  assert.match(JSON.stringify(second.sent),/青金石/);
+  assert.doesNotMatch(JSON.stringify(second.sent),/松枝九|东口走/);
+  assert.doesNotMatch(facts(0)+facts(1),/青金石/);
+  assert.match(facts(2),/私信.*青金石/);
+  assert.equal((await api('extra',{messageId:'a2'})).parts.length,0);
+  assert.deepEqual((await api('extra',{messageId:'a2',script:true})).parts.map(p=>p.type),['message','message']);
+  assert.deepEqual(instance.db.lastPresent(pos().branch),['role-0','role-1']);
+  const third=await play(3,'走吧。',[JSON.stringify({...plan,cast:['秦禾']}),'对白｜出发。']);
+  assert.doesNotMatch(JSON.stringify(third.sent),/青金石|订好咖啡|勿泄露这一条/);
+  assert.doesNotMatch((await api('exportText',{rev:pos().rev})).text,/青金石|订好咖啡/);
+});
+test('角色可以互发私信，导演只能指派收发人，玩家没有正文、未读、收据或旁听权限',async t=>{
+  const {api,box,play,pos,facts}=await postOffice(t);
+  const plan=dispatch('方理','齐筝',{contact:{from:'方理',to:'齐筝',text:'不应传入的导演原文'}});
+  const {sent,visible}=await play(1,'麻烦通知同事，金桂厅停电。',[plan,'内心｜发票有问题。\n对白｜我去找手电。',written('在西街等，不要过来。'),written('我在书店等。')]);
+  assert.equal(sent.length,4);
+  assert.match(JSON.stringify(sent[2]),/金桂厅停电/);
+  assert.doesNotMatch(JSON.stringify(sent[2]),/发票有问题|不应传入/);
+  assert.match(JSON.stringify(sent[3]),/在西街等/);
+  assert.doesNotMatch(JSON.stringify(sent[3]),/停电|手电|发票有问题|不应传入/);
+  assert.doesNotMatch(visible+facts(0),/在西街等|在书店等/);
+  assert.match(facts(1),/在书店等/);assert.match(facts(2),/在西街等/);
+  assert.deepEqual(await box(),[]);assert.equal((await api('status')).unread,false);
+  const all=await box(true);
+  assert.equal(all.length,2);
+  await assert.rejects(api('openMail',{...pos(),id:all[0].id}),/未读/);
+  const result=await api('search',{actor:'role-2',query:'在西街等',rev:pos().rev});
+  assert.ok(result.rows[0].tags.includes('私信'));
+  await api('deleteMemory',{actor:'role-2',key:result.rows[0].key,rev:pos().rev});
+  const reply=await play(2,'【私信·齐筝】还记得吗？',[written('不清楚。')]);
+  assert.doesNotMatch(JSON.stringify(reply.sent),/在西街等/);
+  assert.match(facts(1),/在西街等/);
+});
+test('私信重试、编辑、切回旧分支、回退、取消时，原文、个人记忆、未读和历史同时切换',async t=>{
+  const {api,play,box,pos,facts}=await postOffice(t);
+  await play(1,'【私信·齐筝】暗号石榴。',[written('记下红色。')]);
+  const [letter]=await box();
+  await api('openMail',{...pos(),id:letter.id});
+  const saved=pos(),original=await box();
+  const retry=await api('retry',{rev:saved.rev,messageId:'a1'});
+  const fresh=await play(2,retry.prompt,[written('收到。')]);
+  assert.doesNotMatch(JSON.stringify(fresh.sent),/记下红色/);
+  assert.equal((await box()).length,2);assert.equal((await api('status')).unread,true);
+  const edit=await api('edit',{rev:pos().rev,messageId:'u2',prompt:'【私信·齐筝】新号蜻蜓。'});
+  const changed=await play(3,edit.prompt,[written('确认新号。')]);
+  assert.doesNotMatch(JSON.stringify(changed.sent),/暗号石榴|记下红色|收到。/);
+  assert.match(facts(2),/新号蜻蜓/);
+  await play(4,'【私信·齐筝】作废字样',[written('错误回信。')],false);
+  assert.doesNotMatch(facts(2),/作废字样|错误回信/);
+  await api('rollback',{rev:pos().rev,messageId:'a3'});
+  assert.deepEqual(await box(true),[]);assert.doesNotMatch(facts(2),/石榴|蜻蜓/);
+  await api('choosePath',{rev:pos().rev,branch:saved.branch});
+  assert.deepEqual(await box(),original);assert.match(facts(2),/记下红色/);
+  assert.doesNotMatch(facts(2),/蜻蜓/);assert.equal((await api('status')).unread,false);
+});
+test('混合输入只将标记前的台词留在现场。收件人无效、标记不完整、关闭时绝不广播',async t=>{
+  const {api,pos,play,box,facts,init}=await postOffice(t);
+  const turn=await play(1,'公开通知。\n【私信·齐筝】编号天青七。',[JSON.stringify(plan),'对白｜收到了。','对白｜明白。','{}']);
+  assert.doesNotMatch(JSON.stringify(turn.sent.slice(0,-1)),/天青七/);
+  assert.doesNotMatch(JSON.stringify(turn.sent.at(-1)),/公开通知|售票亭/);
+  assert.match(facts(0),/公开通知/);assert.doesNotMatch(facts(0),/天青七/);
+  assert.equal((await box()).length,1);
+  for(const text of ['【私信·齐筝】','【私信·白简】私事','【私信·未知】私事','【私信·齐筝','【私信·齐筝】一【私信·方理】二'])
+    await assert.rejects(play(2,text,[]),/发给|正文|收件人/);
+  await api('configure',{...init.config,channel:'关闭'});
+  await assert.rejects(play(3,'【私信·齐筝】别外传',[]),/启用/);
+  const next=await play(4,'你先走吧。',[dispatch('方理','齐筝'),'对白｜好。']);
+  assert.equal(next.sent.length,2);assert.equal((await box(true)).length,1);
+  assert.ok(pos().tip>0);
+});
+test('书信在下一幕抵达，回退后恢复在途，重演只投递一次，不产生无限回信',async t=>{
+  const {api,play,box,pos,facts}=await postOffice(t,{channel:'书信'});
+  assert.equal((await play(1,'【私信·齐筝】密码苍松。',[])).sent.length,0);
+  assert.equal((await box())[0].status,'在途');assert.doesNotMatch(facts(2),/苍松/);
+  const scene=JSON.stringify({...plan,cast:[]});
+  await play(2,'（天黑了。）',[scene,written('蓝信纸收到。')]);
+  assert.match(facts(2),/苍松/);assert.equal((await box()).length,1);
+  assert.equal((await api('status')).unread,false);
+  await api('rollback',{rev:pos().rev,messageId:'a2'});
+  assert.equal((await box())[0].status,'在途');assert.doesNotMatch(facts(2),/苍松/);
+  await play(3,'（次日。）',[scene,written('这封没有署名。')]);
+  const last=await play(4,'继续',[scene]);
+  assert.equal(last.sent.length,1);
+  assert.equal((await box())[0].status,'已送达');
+  assert.equal((await api('status')).unread,true);
+  assert.equal((await api('extra',{messageId:'a4',script:true})).parts.filter(p=>p.type==='message').length,1);
+});
+test('电话联络不构成到场，玩家独处优先于导演在场名单',async t=>{
+  const {play,facts}=await postOffice(t);
+  const first=await play(1,'（齐筝打来电话。我没接。）白板是粉红色的。',[JSON.stringify({...plan,cast:['秦禾','齐筝'],present:['秦禾','齐筝']}), '对白｜嗯。']);
+  assert.doesNotMatch(facts(2),/粉红色/);
+  assert.equal(first.sent.length,2);
+  await play(2,'（只跟秦禾独处。）淡黄色。',[JSON.stringify({...plan,present:['秦禾','方理','齐筝']}),'对白｜好。']);
+  assert.doesNotMatch(facts(1)+facts(2),/淡黄色/);
+});
+test('旁白里站在一旁不构成必须发言，联络时也不会给远程角色派发现场台词',async t=>{
+  const {play,box,facts}=await postOffice(t);
+  const {sent}=await play(1,'改往东口。',[dispatch('方理','齐筝',{cast:['秦禾','齐筝'],scene:'方理站在旁边，没插话。'}),
+    '对白｜我带路。',written('在东口等。'),written('好。')]);
+  assert.equal(sent.length,4);
+  assert.match(facts(1),/我带路/);
+  assert.doesNotMatch(facts(2),/我带路/);
+  assert.equal((await box(true)).length,2);
+});
+test('继承未读来信时各分支独立签收，旧页面的已读请求无法越过版本边界',async t=>{
+  const {api,play,pos,facts,box}=await postOffice(t);
+  await play(1,'行李到了。',[dispatch('齐筝','玩家'),'对白｜先核对票。',written('法院街下车。')]);
+  const initial=pos(),[m]=await box();
+  await api('forkPath',{branch:initial.branch,rev:initial.rev,title:'只在这里读'});
+  await assert.rejects(api('openMail',{...initial,id:m.id}),/版本/);
+  await api('openMail',{...pos(),id:m.id});
+  const read=pos();
+  assert.match(facts(3),/法院街/);
+  await api('choosePath',{branch:initial.branch,rev:read.rev});
+  assert.equal((await box())[0].text,undefined);
+  assert.doesNotMatch(facts(3),/法院街/);
+  await api('choosePath',{branch:read.branch,rev:pos().rev});
+  assert.equal((await box())[0].status,'已读');
+  assert.match(facts(3),/法院街/);
+});
+test('改写混合轮的现场只保留玩家原信，旧路径保留原回信和双方记忆',async t=>{
+  const {api,play,pos,box,facts}=await postOffice(t);
+  await play(1,'票在这。\n【私信·齐筝】我要去机场。',[JSON.stringify(plan),'对白｜行。','对白｜好。',written('停车场见。')]);
+  const [m]=await box();
+  await api('openMail',{...pos(),id:m.id});
+  const old=pos(),letters=await box(true);
+  const {parts}=await api('extra',{messageId:'a1',script:true});
+  const {n}=parts.find(x=>x.type==='scene');
+  const {prompt}=await api('rewrite',{messageId:'a1',rev:pos().rev,edits:[{n,i:0,text:'雨停了。'}]});
+  await play(2,prompt,[]);
+  assert.equal((await box(true)).length,1);
+  assert.match(facts(2),/去机场/);
+  assert.doesNotMatch(facts(2)+facts(3),/停车场/);
+  await api('choosePath',{branch:old.branch,rev:pos().rev});
+  assert.deepEqual(await box(true),letters);
+  assert.match(facts(3),/停车场/);
+});
+test('转述依据只在发信人的现场或有效记忆中核对，不让对方看见依据',async t=>{
+  const {play,box,facts}=await postOffice(t);
+  const route=dispatch('方理','齐筝');
+  await play(1,'还在等通知。',[route,'对白｜等一会儿。',JSON.stringify({text:'到西口。',evidence:'已改到西口'})]);
+  assert.equal((await box(true)).length,0);
+  const r=await play(2,'现改到北门，有内部凭条。',[route,'对白｜好。',JSON.stringify({text:'北门见。',evidence:'现改到北门，有内部凭条'}),'{}']);
+  assert.equal((await box(true)).length,1);
+  assert.match(facts(2),/北门见/);
+  assert.doesNotMatch(JSON.stringify(r.sent.at(-1))+facts(2),/内部凭条/);
+});
+test('私信报信不能把格式字段或旧约定中的假设当作已发生的依据',async t=>{
+  const {play,box}=await postOffice(t);
+  await play(1,'【私信·方理】有消息请联系。',[written('等交接铃响起，我会通知你。')]);
+  const route=dispatch('方理','齐筝');
+  for(const [i,evidence] of ['action','交接铃响起',{},'  '].entries()){
+    await play(i+2,'（大厅一片寂静。）',[route,'对白｜好。',JSON.stringify({text:'可以走了。',evidence}),'{}']);
+    assert.equal((await box(true)).length,2,JSON.stringify(evidence));
+  }
+});
+test('行尾括号内明确写出的手机消息也不交给现场角色',async t=>{
+  const {play,box,facts}=await postOffice(t);
+  const r=await play(1,'明天见。（我低头给齐筝发了条消息：只带绿伞。）',[JSON.stringify(plan),'对白｜好。','对白｜好。','{}']);
+  assert.equal((await box())[0].text,'只带绿伞。');
+  assert.doesNotMatch(JSON.stringify(r.sent.slice(0,-1))+facts(0)+facts(1),/绿伞/);
+  assert.match(facts(2),/绿伞/);
+});
+test('连续私信不会挤走导演的现场记录，通讯分页按当前分支读取，不截断同轮对话',async t=>{
+  const {play,box,api,pos}=await postOffice(t);
+  await play(1,'租车票留在抽屉。',[JSON.stringify({...plan,cast:[]})]);
+  for(let i=2;i<67;i++)await play(i,'【私信·齐筝】单独通信第'+i+'条',[written('第'+i+'条已收')]);
+  const all=await api('mailbox',{...pos(),unreadOnly:true});
+  assert.deepEqual(all.unread.map(r=>({...r})),[{peer:'role-2',count:65}]);
+  assert.deepEqual(all.peers,['role-2']);
+  assert.equal(all.rows.length,24);
+  assert.ok(all.more&&all.rows.every(r=>!r.opened&&!('text' in r)));
+  const first=await box(),second=await box(false,{before:first.at(-1).n});
+  assert.equal(first.length,24);assert.equal(second.length,24);
+  assert.ok(first.at(-1).n>second[0].n);
+  const r=await play(67,'继续',[JSON.stringify({...plan,cast:[]})]);
+  assert.match(JSON.stringify(r.sent),/租车票留在抽屉/);
+  assert.doesNotMatch(JSON.stringify(r.sent),/单独通信第/);
+});
 test('情绪仅作用于紧邻的对白，不投射隐私、不混入正文和下一名演员的请求',async t=>{
   const {api,instance,enable}=fixture(t);await enable();
   const {sent,visible}=await run(instance,1,{answers:[JSON.stringify(plan),
@@ -162,6 +564,9 @@ test('故事树按实际共同轮次分叉。删除可恢复，保留后代、�
   for(const horizontal of [true,false]){
     const layout=pathLayout(tree,{horizontal});
     const parent=layout.nodes.find(n=>n.round?.answerId==='a1');
+    assert.equal(layout.rounds.get('a4').shared,2);
+    assert.equal(layout.rounds.get('a3').shared,1);
+    assert.equal(layout.rounds.get('a2').shared,1);
     assert.equal(parent.children.length,3);
     assert.equal(new Set(parent.children.map(n=>horizontal?n.y:n.x)).size,3);
     assert.ok(parent.children.every(n=>horizontal?n.x>parent.x:n.y>parent.y));
@@ -233,6 +638,20 @@ test('直接改写正文沿用原收听范围。原路径不变，取消不提�
   await api('choosePath',{branch:tree.current,rev:current.rev});
   assert.ok((await api('extra',{messageId:'a1',script:true})).parts.some(p=>p.text==='钥匙在钟楼。'));
   assert.equal((await api('tree')).rounds.length,2);
+});
+test('导入开局只变更所选资料，保留刚启用的故事模式和其他设置',async t=>{
+  const {api}=fixture(t);
+  const {book}=await api('importOpening',{data:testOpening(),newStory:true});
+  await api('configure',{mode:'blank',active:true,player:'',thoughts:false});
+  await api('configure',{partial:true,thoughts:true,channel:'书信'});
+  const mode='book:'+book;
+  const {config}=await api('configure',{partial:true,mode,player:'',expectedMode:'blank'});
+  assert.equal(config.mode,mode);
+  assert.equal(config.active,true);
+  assert.equal(config.thoughts,true);
+  assert.equal(config.channel,'书信');
+  await assert.rejects(api('configure',{partial:true,mode:'blank',expectedMode:'blank'}),/故事已切换/);
+  await assert.rejects(api('configure',{mode:'blank'}),/设置不完整/);
 });
 test('长篇故事按需展开每轮，概览只留分岔与落点',()=>{
   const nodes=Array.from({length:5000},(_,i)=>({answerId:i+1,previous:i,selected:true}));
@@ -1152,6 +1571,16 @@ function chapterBook(){
   ]}];
   return seed;
 }
+test('开局与附带的角色书原子导入，写入失败不残留书目且可以重试',t=>{
+  const {instance}=fixture(t),db=instance.db,sql=db.journal.db;
+  const before=[db.library(),db.worldbooks()];
+  sql.exec("CREATE TEMP TRIGGER fail_import BEFORE INSERT ON openings BEGIN SELECT RAISE(ABORT,'import interrupted'); END");
+  assert.throws(()=>db.installOpening(chapterBook()),/import interrupted/);
+  assert.deepEqual([db.library(),db.worldbooks()],before);
+  sql.exec('DROP TRIGGER fail_import');
+  assert.ok(db.installOpening(chapterBook()).added);
+  assert.equal(db.worldbooks().length,before[1].length+1);
+});
 test('开局自带角色书，进度只认当轮完成的玩家动作，取消、回退、复原与手动校正相互隔离',async t=>{
   const {instance,api}=fixture(t),db=instance.db;
   const seed=chapterBook(),{id}=db.installOpening(seed);
@@ -1195,6 +1624,19 @@ test('未在场的角色不会收到完成后的表演提示，导演进度不�
   const next=await run(instance,2,{text:'（秦禾回来，方理也在）两位好。'});
   assert.match(JSON.stringify(next.sent[0]),/红色的火漆/);
   assert.doesNotMatch(JSON.stringify(next.sent.slice(1)),/红色的火漆/);
+});
+test('未见证的阶段条目也不能通过角色倾向间接触发表演',async t=>{
+  const {instance,api}=fixture(t),seed=chapterBook();
+  seed.characters[0].card='成年旅客';
+  seed.books[0].world.push({title:'新心境',text:'拆信之后的心情。',trigger:'attraction',temperament:'restrained',after:'打开信件',performers:['秦禾']});
+  const mode='book:'+instance.db.installOpening(seed).id;
+  await api('configure',{mode,active:true,thoughts:false,player:''});
+  await run(instance,1,{text:'（秦禾离开了，我拆开了信封）',answers:[JSON.stringify({...plan,cast:['方理']}),'对白｜谢谢。']});
+  await run(instance,2,{text:'（秦禾回来，方理也在）两位好。'});
+  const next=await run(instance,3,{text:'秦禾，我靠近了一点。'});
+  assert.doesNotMatch(JSON.stringify(next.sent.slice(1)),/拆信之后的心情|想靠近又克制/);
+  const {calls}=await api('inspect',{messageId:'a3'});
+  assert.ok(!calls[1].delivery.signals[0].why.includes('长期压抑'));
 });
 test('旁白不能代替玩家完成目标，完成后再次展示可让后来到场的人接上',async t=>{
   const {instance,api}=fixture(t),seed=chapterBook();
@@ -1483,4 +1925,512 @@ test('移除单段同时移除听众副本，原分支不变',async t=>{
   for(const {id} of newer.actors)assert.doesNotMatch(JSON.stringify(instance.db.context(newer.branch,id)),/钥匙在钟楼|我去拿/);
   await api('choosePath',{branch,rev:newer.rev});
   assert.ok((await api('extra',{messageId:'a1',script:true})).parts.some(p=>p.text==='钥匙在钟楼。'));
+});
+
+test('新故事复制同名同正文的卡，不共享分支、个性化默认值与导演版本',async t=>{
+  const {api,instance,enable}=fixture(t);
+  const first=await enable();
+  const actor='role-0',photo='data:image/webp;base64,QUJD';
+  await api('portrait',{actor,photo,rev:first.rev,saveDefault:true});
+  await api('voiceSetting',{actor,mode:first.config.mode,cast:{provider:'azure'},azure:first.voices[0],saveDefault:true,rev:first.rev});
+  const create=async data=>(await api('importOpening',{data,newStory:true})).book;
+  const id=await create(testOpening()),seed=instance.db.readOpening(id);
+  assert.notEqual(id,first.config.mode.slice(5));
+  assert.notEqual((await create(seed)),id);
+  assert.equal((await api('panel')).branch,first.branch);
+  assert.equal(instance.db.installOpening(seed).id,id);
+  assert.throws(()=>instance.db.installOpening({...seed,storyId:'bad'}),/故事标识/);
+  const mode='book:'+id;
+  const p=await api('configure',{...first.config,mode});
+  assert.notEqual(p.branch,first.branch);
+  assert.equal(p.faces[actor],undefined);
+  assert.equal(p.sound.sources[actor].inherited,false);
+  await assert.rejects(api('setWorldLinks',{rev:p.rev,links:[],expectedMode:first.config.mode}),/故事已切换/);
+  await assert.rejects(api('updateWorld',{rev:p.rev,book:first.config.mode.slice(5)}),/同一故事/);
+  const secondPhoto='data:image/webp;base64,REVG';
+  await api('portrait',{actor,photo:secondPhoto,rev:p.rev,saveDefault:true});
+  const v=await api('note',{rev:p.rev,actor,kind:'observation',slot:'新故事专用',text:'新局记忆测试'});
+  const exported=JSON.parse((await api('exportOpening',{rev:v.rev})).text);
+  assert.equal(exported.storyId,seed.storyId);
+  const revised=structuredClone(seed);
+  revised.world[1].text='这封信的落款用红笔写成。';
+  const revision=(await api('importOpening',{data:revised})).book;
+  const next=await api('updateWorld',{rev:v.rev,book:revision});
+  assert.equal(next.currentBook,revision);
+  assert.equal(next.faces[actor],secondPhoto);
+  const old=await api('configure',first.config);
+  assert.equal(old.faces[actor],photo);
+  assert.equal(old.sound.sources[actor].inherited,true);
+  assert.equal(old.branch,first.branch);
+  assert.doesNotMatch(JSON.stringify(instance.db.context(old.branch,actor)),/新局记忆测试/);
+});
+
+test('多书多角色按条目范围取交集，移除一个关联不改他人或旧分支',async t=>{
+  const {api,instance}=fixture(t);
+  const {toggleVolume,setRecipients}=await import('./ui/roster.mjs');
+  const volume=(title,actors,world)=>({format:'dsh-story/worldbook-v1',title,world,actors});
+  const rule=(text,performers)=>({title:text,text,constant:true,performers});
+  const seed={...testOpening(),books:[
+    volume('场景册',['秦禾','方理'],[rule('所有接收者',['*']),rule('只给秦禾',['秦禾']),rule('缺席者',['局外人']),rule('仅导演',[])]),
+    volume('演员册',['秦禾'],[rule('只有演员册',['*'])])
+  ]};
+  const {book}=await api('importOpening',{data:seed,newStory:true});
+  const p=await api('configure',{mode:'book:'+book,active:true,thoughts:false,player:''});
+  const [one,two]=p.links;
+  assert.deepEqual(setRecipients(p.links,one.id,[]),[{id:one.id,actors:[]},two]);
+  assert.deepEqual(setRecipients(p.links,one.id,null),[two]);
+  assert.deepEqual(setRecipients(p.links,one.id,['role-1','role-0','role-0']),p.links);
+  const {lore}=await import('./openings.mjs');
+  const lines=(view,who)=>lore(instance.db.activeWorld(view.branch),[],{actor:view.actors.find(a=>a.id===who).name}).join('\n');
+  assert.deepEqual(one.actors,['role-0','role-1']);
+  assert.deepEqual(two.actors,['role-0']);
+  assert.match(lines(p,'role-0'),/所有接收者/);
+  assert.match(lines(p,'role-0'),/只给秦禾/);
+  assert.match(lines(p,'role-0'),/只有演员册/);
+  assert.doesNotMatch(lines(p,'role-0'),/仅导演|缺席者/);
+  assert.match(lines(p,'role-1'),/所有接收者/);
+  assert.doesNotMatch(lines(p,'role-1'),/只给秦禾|只有演员册|仅导演|缺席者/);
+  const tentative=toggleVolume(p.links,'new-book','role-0');
+  assert.deepEqual(toggleVolume(tentative,'new-book','role-0',p.links),p.links);
+  assert.deepEqual(toggleVolume(p.links,two.id,'role-0',p.links)[1].actors,[]);
+  const links=toggleVolume(toggleVolume(p.links,one.id,'role-0'),two.id,'role-1');
+  const q=await api('setWorldLinks',{rev:p.rev,links});
+  assert.deepEqual(q.links[0].actors,['role-1']);
+  assert.doesNotMatch(lines(q,'role-0'),/所有接收者|只给秦禾/);
+  assert.match(lines(q,'role-1'),/只有演员册/);
+  assert.match(lines(p,'role-0'),/只给秦禾/);
+  await api('choosePath',{rev:q.rev,branch:p.branch});
+  assert.deepEqual((await api('panel')).links,p.links);
+  const {sent}=await run(instance,1);
+  assert.match(JSON.stringify(sent[1]),/只有演员册/);
+  assert.doesNotMatch(JSON.stringify(sent[2]),/只有演员册|只给秦禾|缺席者|仅导演/);
+  const standalone=await api('importOpening',{newStory:true,data:{format:seed.format,title:'只读书',books:[{...seed.books[0],actors:[]}]}});
+  assert.ok(standalone.book);
+  await assert.rejects(api('importOpening',{data:{...seed,books:[{...seed.books[0],actors:['局外人']}]}}),/超出/);
+});
+
+test('卡片副本只取显式选择的开局记忆，当前分支只取卡片正文',async()=>{
+  const {copyCard,branchCard}=await import('./ui/roster.mjs');
+  const source={name:'甲',card:'原卡',memories:['入场前'],private:'私信测试'};
+  const copy=copyCard(source,true);
+  copy.memories.push('新记忆');copy.card='改写';
+  assert.deepEqual(source.memories,['入场前']);
+  assert.deepEqual(copyCard(source),{name:'甲',card:'原卡',memories:[]});
+  const data={actors:[{id:'a',name:'甲'}],cards:[{id:'a',body:'甲\n原卡'}],fields:[source]};
+  assert.deepEqual(branchCard(data,'a'),copyCard(source));
+  data.actors[0].name='乙';
+  assert.equal(branchCard(data,'a'),null);
+});
+
+test('故事库按独立故事归类，保留同名版本、标签和附着会话边界',async t=>{
+  const {api,instance,enable}=fixture(t);
+  const p=await enable(),legacy=p.config.mode.slice(5);
+  const create=async()=> (await api('importOpening',{data:testOpening(),newStory:true})).book;
+  const item=await create(),other=await create(),data=instance.db.readOpening(item);
+  const revision=(await api('importOpening',{data:{...data,title:'测试开局修订'}})).book;
+  const details={category:'旅行',favorite:true,cover:'lake',tags:['车站',' 车站 ','  '],description:'分类专用备注'};
+  const set=(item,version,details)=>api('annotate',{kind:'opening',item,version,details});
+  const label=await set(item,0,details);
+  assert.deepEqual(label.tags,['车站']);
+  assert.equal(label.id,data.storyId);
+  await assert.rejects(set(revision,0,details),/另一处修改/);
+  assert.equal((await set(revision,1,details)).rev,2);
+  const defaults=await set(legacy,0,{});
+  assert.equal(defaults.id,legacy);
+  assert.equal(defaults.cover,'night');
+  await assert.rejects(set(other,0,{...details,tags:Array(13).fill('甲')}),/标签/);
+  const snapshot=await api('catalog');
+  assert.equal(snapshot.labels.length,2);
+  assert.equal(snapshot.labels.find(l=>l.id===label.id).cover,'lake');
+  assert.ok(!snapshot.labels.some(m=>m.id===instance.db.readOpening(other).storyId));
+  assert.equal(snapshot.sessions[0].book,legacy);
+  assert.equal(snapshot.sessions[0].played,0);
+  assert.equal(snapshot.sessions[0].versions.length,1);
+  const {sent}=await run(instance,1);
+  const updated=await api('panel');
+  assert.doesNotMatch(JSON.stringify([sent,updated,await api('exportOpening',{rev:updated.rev})]),/分类专用备注/);
+  const stranger={id:'other',header:{cwd:'/other',createdAt:11}};
+  const view=attached=>instance.handle(stranger.id,{op:'catalog',sessions:['main','main','private']},stranger,undefined,attached);
+  assert.deepEqual((await view()).sessions,[]);
+  const visible=(await view(s=>s===session.id?session:null)).sessions;
+  assert.equal(visible.length,1);
+  assert.equal(visible[0].id,session.id);
+  assert.ok(visible[0].played>0);
+  assert.deepEqual(Object.keys(visible[0]).sort(),['book','id','played','versions']);
+});
+
+test('同名角色模板独立保存，归档恢复、并发保护和按需读取不影响已用的卡',async t=>{
+  const {api,enable,instance}=fixture(t);
+  const {branch,rev}=await enable();
+  const card={name:'秦禾',card:'新模板私有正文',memories:['仅模板知晓']};
+  const a=await api('saveTemplate',{card,source:'branch',branch,rev});
+  const b=await api('saveTemplate',{card});
+  assert.notEqual(a.id,b.id);
+  const ref={item:a.id,version:a.version};
+  const list=(await api('catalog')).templates;
+  assert.doesNotMatch(JSON.stringify(list),/仅模板知晓|新模板私有正文/);
+  assert.equal(list.length,2);
+  assert.match(list.find(t=>t.id===a.id).origin,/测试开局/);
+  const saved=await api('template',ref);
+  const story=await api('importOpening',{newStory:true,data:{format:book.format,title:'模板的副本',characters:[saved]}});
+  const edited=await api('saveTemplate',{...ref,card:{...card,card:'模板第二版'}});
+  assert.equal(edited.version,2);
+  assert.match((await api('catalog')).templates.find(t=>t.id===a.id).origin,/测试开局/);
+  await assert.rejects(api('template',ref),/另一处/);
+  await assert.rejects(api('saveTemplate',{...ref,card}),/另一处/);
+  await assert.rejects(api('archiveTemplate',{...ref,remove:true}),/另一处/);
+  await assert.rejects(api('saveTemplate',{card:{...card,mail:[]}}),/characters/);
+  for(const remove of [true,false]){
+    await api('archiveTemplate',{item:a.id,version:2,remove});
+    assert.equal((await api('catalog')).templates.find(t=>t.id===a.id).archived,remove);
+  }
+  assert.deepEqual(instance.db.readOpening(story.book).characters,[card]);
+  assert.deepEqual(await api('template',{item:b.id,version:b.version}),card);
+  const {sent}=await run(instance,1);
+  await assert.rejects(api('saveTemplate',{source:'branch',branch,rev,card}),/变化/);
+  assert.doesNotMatch(JSON.stringify([sent,await api('panel')]),/仅模板知晓|新模板私有正文|模板第二版/);
+});
+
+test('复制媒体必须逐项指定，错误目标整次回滚，分支头像和默认声线按值复制',async t=>{
+  const {api,instance,enable}=fixture(t);
+  const first=await enable(),actor='role-0',photo='data:image/webp;base64,QUJD',local='data:image/webp;base64,REVG';
+  await api('portrait',{actor,photo,rev:first.rev,saveDefault:true});
+  await api('voiceSetting',{actor,mode:first.config.mode,cast:{provider:'azure'},azure:first.voices[0],saveDefault:true,rev:first.rev});
+  await api('portrait',{actor,photo:local,rev:first.rev});
+  const source={kind:'opening',id:first.config.mode.slice(5),index:0};
+  const branch={kind:'branch',branch:first.branch,actor,rev:first.rev};
+  const data=testOpening();data.characters[0].card='修改之后的卡片';
+  const create=personal=>api('importOpening',{data,newStory:true,personal});
+  const before=instance.db.library();
+  await assert.rejects(create([{index:0,source,portrait:true},{index:4,source,sound:true}]),/重新选择/);
+  await assert.rejects(create([{index:0,source},{index:0,source}]),/目标角色/);
+  await assert.rejects(create([{index:0,source:{...branch,rev:-1},portrait:true}]),/来源分支/);
+  await assert.rejects(api('importOpening',{data,personal:[{source,index:0}]}),/仅新建/);
+  assert.deepEqual(instance.db.library(),before);
+  const {book,copied}=await create([{index:0,source,portrait:true},{index:1,source:branch,portrait:true,sound:true}]);
+  assert.equal(copied,3);
+  assert.doesNotMatch(JSON.stringify(instance.db.readOpening(book)),/webp|azure|transfer/);
+  const next=await api('configure',{...first.config,mode:'book:'+book});
+  assert.equal(next.faces[actor],photo);
+  assert.equal(next.faces['role-1'],local);
+  assert.equal(next.sound.sources[actor].inherited,false);
+  assert.equal(next.sound.voices['role-1'],first.voices[0]);
+  await api('portrait',{actor,photo:local,rev:next.rev,saveDefault:true});
+  assert.equal((await api('configure',first.config)).faces[actor],local);
+  assert.equal(instance.j.defaults(instance.db.cardKeys(first.branch)[actor]).portrait,photo);
+});
+
+test('批量拷贝的关系和称呼只保留所选端点，平行故事默认不复制个人选项和授予关系',async t=>{
+  const {appendCards,copyCard,parallelDraft,compileDraft,relink}=await import('./ui/roster.mjs');
+  const {api,instance}=fixture(t);
+  const seed=testOpening();
+  seed.books=[{format:'dsh-story/worldbook-v1',title:'列车时刻',world:[{title:'站名',text:'台城站',performers:['*']}],actors:['秦禾']}];
+  const {book:id}=await api('importOpening',{data:seed,newStory:true}),source=instance.db.readOpening(id);
+  const draft=parallelDraft(source,id);
+  const clean=compileDraft(draft);
+  assert.deepEqual(clean.personal,[]);
+  assert.deepEqual(clean.data.books,[]);
+  assert.deepEqual(clean.data.characters,seed.characters.map(c=>copyCard(c)));
+  assert.deepEqual(clean.data.world,source.world);
+  assert.equal(clean.data.storyId,undefined);
+  assert.equal(clean.data.relationships,undefined);
+  assert.deepEqual(parallelDraft({format:seed.format,title:'城市志',characters:[],world:seed.world},id).characters,[]);
+  const all=parallelDraft(source,id,{memories:true,books:true,relations:true,portrait:true});
+  const compiled=compileDraft(all);
+  for(const field of ['characters','relationships','addresses','books'])assert.deepEqual(compiled.data[field],source[field]);
+  assert.equal(compiled.personal.length,2);
+  assert.equal(compiled.personal[1].source.index,1);
+  const fork=await api('importOpening',{...compiled,newStory:true});
+  assert.notEqual(instance.db.readOpening(fork.book).storyId,source.storyId);
+  all.characters[0].memories[0]='改写';all.books[0].actors.pop();all.addresses[0].forms[0].name='改称';
+  assert.deepEqual(instance.db.readOpening(id),source);
+  const existing={characters:[source.characters[0]]},added=appendCards(existing,[source.characters[1]],source);
+  assert.equal(added.relationships,undefined);
+  assert.equal(added.addresses,undefined);
+  assert.throws(()=>appendCards(existing,source.characters,source),/没有被覆盖/);
+  assert.equal(existing.characters.length,1);
+  const renamed=relink(source,'秦禾','秦雨');
+  assert.equal(renamed.relationships[0].to,'秦雨');
+  assert.deepEqual(renamed.books[0].actors,[]);
+  assert.deepEqual(relink(source,'秦禾',null).addresses,[]);
+  const rules={world:JSON.stringify([{performers:['秦禾'],subject:'秦禾',text:'原文秦禾'}, {performers:['秦禾','方理']}])};
+  const editing=relink({...all,...rules},'秦禾','');
+  const renamedWorld=JSON.parse(relink({...all,...editing},'','秦雨').world);
+  assert.deepEqual(renamedWorld[0],{performers:['秦雨'],subject:'秦雨',text:'原文秦禾'});
+  const removed=JSON.parse(relink({...all,...rules},'秦禾',null).world);
+  assert.equal(removed[0].enabled,false);
+  assert.deepEqual(removed[1].performers,['方理']);
+  assert.throws(()=>relink({...all,...rules},'秦禾','*'),/全体/);
+});
+
+test('批量用书尊重范围和玩家身份，优先级与发送来源随分支切换，重复条目只提示',async t=>{
+  const {api,instance,enable}=fixture(t);
+  const {assignReaders,bookConflicts,reorder}=await import('./ui/roster.mjs');
+  const {lore}=await import('./openings.mjs');
+  const start=await enable();
+  const save=async(title,text,performers)=>(await api('saveWorldbook',{data:{format:'dsh-story/worldbook-v1',title,
+    world:[{title:'候车厅',constant:true,text,performers}]}})).saved.id;
+  const left=await save('甲册','左门开',['秦禾']),right=await save('乙册','右门开',['*']),none=await save('丙册','中门开',[]);
+  const {actors,shelf}=await api('panel');
+  const ids=actors.map(a=>a.id);
+  const links=[left,right,none].map(id=>({id,actors:[]}));
+  const assigned=assignReaders(links,shelf,actors,'',ids,true);
+  assert.deepEqual(assigned.map(l=>l.actors),[[ids[0]],ids,[]]);
+  assert.deepEqual(assignReaders(links,shelf,actors,ids[0],ids,true).map(l=>l.actors),[[],[ids[1]],[]]);
+  assert.deepEqual(assignReaders(assigned,shelf,actors,'',[ids[1]],false).map(l=>l.actors),[[ids[0]],[ids[0]],[]]);
+  const p=await api('setWorldLinks',{rev:start.rev,links:assigned});
+  const [group]=bookConflicts(p.world,p.progress);
+  assert.equal(group.length,3);
+  assert.deepEqual(group.map(w=>w.sourceBook),[left,right,none]);
+  const [a,b]=group;
+  for(const change of [{enabled:false},{after:'检票'},{until:'进站'},{text:a.text},{sourceBook:a.sourceBook}])
+    assert.deepEqual(bookConflicts([a,{...b,...change}],[{name:'进站',done:true}]),[]);
+  const q=await api('setWorldLinks',{rev:p.rev,links:reorder(assigned,1,-1)});
+  for(const [panel,winner] of [[p,left],[q,right]]){
+    const trace=[],lines=lore(instance.db.activeWorld(panel.branch),[],{actor:'秦禾',trace,limit:10});
+    assert.deepEqual(trace.map(t=>[t.sourceBook,t.sent]),[[winner,true],[winner===left?right:left,false]]);
+    assert.deepEqual(lines,['候车厅 · '+(winner===left?'左门开':'右门开')]);
+    assert.deepEqual(lore(panel.world,[],{actor:'方理'}),['候车厅 · 右门开']);
+  }
+  await api('choosePath',{branch:p.branch,rev:q.rev});
+  const {sent}=await run(instance,1);
+  assert.ok(!JSON.stringify(sent).includes(left));
+  assert.doesNotMatch(JSON.stringify(sent[2]),/左门开|中门开/);
+});
+
+test('模型拒绝推理强度或达到输出上限时标明原因，不重试扣费也不提交半轮',async t=>{
+  const {api,instance,enable}=fixture(t);
+  const start=await enable();
+  for(const [index,pattern] of [/推理强度/,/导演.*输出上限/,/秦禾.*输出上限/].entries()){
+    let calls=0;
+    const runtime={async *adapterStream(){
+      calls++;
+      if(index===0)throw Object.assign(Error('unsupported'),{code:'UNSUPPORTED_REASONING_EFFORT'});
+      yield {type:'text-delta',index:0,text:calls===1?JSON.stringify(plan):'对白｜一段未完成的试演。'};
+      yield {type:'finish',reason:{kind:calls===index?'max-tokens':'stop'}};
+    }};
+    instance.event(session,{type:'turn/start',seq:10*index});
+    instance.event(session,{type:'user/message',seq:10*index+1,data:{id:'limit'+index,source:{kind:'user'},content:[{type:'text',text:'有人吗？'}]}});
+    try{
+      await assert.rejects(Array.fromAsync(instance.route(runtime,session,opts,()=>assert.fail('unexpected fallback'))),pattern);
+    }finally{instance.event(session,{type:'turn/end',seq:10*index+3})}
+    assert.equal(calls,Math.max(1,index));
+    assert.equal((await api('panel')).tip,start.tip);
+    assert.equal(instance.j.last(session.id),undefined);
+  }
+  await run(instance,4);
+  assert.ok((await api('panel')).tip>start.tip);
+});
+
+test('手动联系人仅管玩家双向私信，拒绝手写地址与主动信，已送达信件仍可读',async t=>{
+  const {api,pos,play,instance,box,facts,init}=await postOffice(t);
+  assert.equal(init.contacts,null);
+  await play(1,'【私信·齐筝】下雨了吗？',[written('窗外有雨。')]);
+  const [letter]=await box(),original=pos();
+  const allow=contacts=>api('setContacts',{...pos(),contacts});
+  for(const invalid of [undefined,'齐筝',['role-3'],['@player'],['other'],['role-1','role-1']])
+    await assert.rejects(allow(invalid),/联系人/);
+  await assert.rejects(api('setContacts',{...pos(),contacts:[],player:''}),/玩家身份/);
+  assert.deepEqual(pos(),original);
+  const scoped=await allow(['role-1','role-0']);
+  assert.notEqual(scoped.branch,original.branch);
+  assert.deepEqual(scoped.contacts,['role-0','role-1']);
+  assert.equal((await allow(scoped.contacts)).rev,scoped.rev);
+  await assert.rejects(api('setContacts',{...original,contacts:null}),/分支/);
+  await api('openMail',{...pos(),id:letter.id});
+  assert.equal((await box())[0].text,'窗外有雨。');
+  await assert.rejects(api('replyAddress',{...pos(),id:letter.id}),/手动联系人/);
+  const sent=[],before=pos();
+  for(const [i,text] of ['【私信·齐筝】保密。','我在门厅。\n给齐筝发消息：保密。'].entries())
+    await assert.rejects(run(instance,2+i,{text,sent,answers:[]}),/手动联系人/);
+  assert.deepEqual(sent,[]);
+  assert.deepEqual(pos(),before);
+  const blocked=await play(4,'沿着窗边走。',[dispatch('齐筝','白简'),'对白｜没事了。']);
+  assert.equal(blocked.sent.length,2);
+  assert.deepEqual(requestData(blocked.sent[0]).communications.playerContacts,['秦禾','方理']);
+  assert.doesNotMatch(JSON.stringify(blocked.sent[1]),/playerContacts|@contacts|保密/);
+  assert.equal((await box()).length,2);
+  const other=await play(5,'雨还在下。',[dispatch('齐筝','方理'),'对白｜是啊。',written('我在车站。'),written('我知道了。')]);
+  assert.equal(other.sent.length,4);
+  assert.equal((await box(true)).length,4);
+  assert.equal((await box()).length,2);
+  assert.match(facts(1),/我在车站/);
+  assert.doesNotMatch(facts(3),/我在车站/);
+  assert.equal((await play(6,'【私信·方理】你在哪里？',['{}'])).sent.length,1);
+  assert.equal((await allow(null)).contacts,null);
+  assert.equal((await api('replyAddress',{...pos(),id:letter.id})).name,'齐筝');
+});
+
+test('手动联系人随分支回退、重演和改卡恢复，条件满足也不得绕过名单',async t=>{
+  const {api,pos,play,box,instance}=await postOffice(t);
+  const allow=contacts=>api('setContacts',{...pos(),contacts});
+  const actor='role-1';
+  await allow([actor]);
+  await play(1,'【私信·方理】请通知我。',[written('等交接铃响起，我会通知你。')]);
+  await api('openMail',{...pos(),id:(await box())[0].id});
+  const before=pos();
+  await allow([]);
+  const trigger='（交接铃响起。）';
+  const scene=JSON.stringify({...plan,cast:['秦禾'],present:['秦禾','方理']});
+  const report=JSON.stringify({text:'你可以过来了。',evidence:'交接铃响起'});
+  const act=(n,text=trigger)=>play(n,text,[scene,'对白｜好。',report]);
+  assert.equal((await act(2)).sent.length,2);
+  assert.equal((await box()).length,2);
+  const disabled=pos(),key=instance.db.recall(disabled.branch,actor,'交接铃').find(r=>r.key.startsWith('outbox-')).key;
+  const v=await api('editMemory',{rev:disabled.rev,actor,key,text:'等交接铃响起，我会告诉你。'});
+  assert.deepEqual(v.contacts,[]);
+  await allow(null);
+  const retry=await api('retry',{rev:pos().rev,messageId:'a2'});
+  assert.equal((await act(3,retry.prompt)).sent.length,2);
+  assert.deepEqual((await api('panel')).contacts,[]);
+  await api('rollback',{rev:pos().rev,messageId:'a3'});
+  assert.deepEqual((await api('panel')).contacts,[]);
+  await api('choosePath',{rev:pos().rev,branch:before.branch});
+  assert.deepEqual((await api('panel')).contacts,[actor]);
+  assert.equal((await act(4)).sent.length,3);
+  const renamed=await api('editSetting',{...pos(),type:'role',actor,name:'方站长',text:'站长'});
+  assert.deepEqual(renamed.contacts,[actor]);
+  assert.equal((await play(5,'【私信·方站长】在吗？',['{}'])).sent.length,1);
+  const removed=await api('editSetting',{...pos(),type:'role',actor,remove:true});
+  assert.deepEqual(removed.contacts,[]);
+  await api('role',{rev:pos().rev,name:'徐站长',text:'新角色'});
+  await assert.rejects(play(6,'【私信·徐站长】新信。',[]),/手动联系人/);
+  await api('choosePath',{rev:pos().rev,branch:disabled.branch});
+  assert.deepEqual((await api('panel')).contacts,[]);
+  assert.equal((await box()).length,2);
+});
+
+test('手动联系人变更不拦截已经寄出的信，回信须重新核对当前名单',async t=>{
+  const {api,pos,play,box,facts}=await postOffice(t,{channel:'书信'});
+  await play(1,'【私信·齐筝】封存青衣。',[]);
+  assert.equal((await box())[0].status,'在途');
+  await api('setContacts',{...pos(),contacts:[]});
+  const {sent}=await play(2,'（推开大门）',[JSON.stringify({...plan,cast:[]})]);
+  assert.equal(sent.length,1);
+  assert.match(facts(2),/封存青衣/);
+  assert.equal((await box())[0].status,'已读');
+  assert.equal((await box()).length,1);
+});
+
+test('书信途中切换扮演身份，保留原信和已发回信，不向新身份回信或写入记忆',async t=>{
+  const {api,pos,play,box,facts}=await postOffice(t,{channel:'书信'});
+  const change=player=>api('configure',{partial:true,player});
+  const scene=JSON.stringify({...plan,cast:[]}),answer=written('赤壁已收到。');
+  await play(1,'【私信·方理】代号赤壁。',[]);
+  await change('role-2');
+  assert.equal((await play(2,'继续。',[scene,answer])).sent.length,1);
+  assert.match(facts(1),/代号赤壁/);
+  assert.equal((await box())[0].status,'已读');
+  assert.equal((await box(true)).length,1);
+  await api('rollback',{rev:pos().rev,messageId:'a2'});
+  await change('role-3');
+  const {sent}=await play(3,'继续。',[scene,answer]);
+  assert.equal(requestData(sent.at(-1)).peer,'白简');
+  const [reply]=await box(true);
+  await change('role-2');
+  await play(4,'继续。',[scene]);
+  await api('openMail',{...pos(),id:reply.id});
+  assert.equal((await box())[0].text,'赤壁已收到。');
+  assert.match(facts(3),/赤壁已收到/);
+  assert.doesNotMatch(facts(2),/赤壁/);
+  const source=await api('mailSource',{...pos(),id:reply.id,perspective:'director'});
+  assert.equal(source.rows[0].text,'代号赤壁。');
+});
+
+test('通讯追溯不能将两个不同玩家身份的信件关联为原信和回信',async t=>{
+  const {api,instance,pos,play,box}=await postOffice(t,{channel:'书信'});
+  await play(1,'【私信·方理】代号赤壁。',[]);
+  const [original]=await box();
+  const id='wrong-player';
+  const body=JSON.stringify({id,from:'role-1',to:'@player',player:'role-2',replyTo:original.id,reply:true,text:'收到。'});
+  instance.db.recordRound(pos(),[{source:'director',events:[{owner:'@director',kind:'plan',key:'mail-'+id,body}]}],()=>{});
+  const source=await api('mailSource',{...pos(),id,perspective:'director'});
+  assert.deepEqual(source.rows,[]);
+});
+
+test('导演可核对与停止跟进，切回原分支会恢复，删改个人依据不伪造新的来由',async t=>{
+  const {api,instance,pos,play,box}=await postOffice(t);
+  const actor='role-1',perspective='director';
+  const pending=async()=>(await api('commitments',{...pos(),actor,perspective})).items;
+  const sources=async id=>(await api('mailSource',{...pos(),id,perspective})).rows;
+  await play(1,'【私信·方理】请联系我。',[written('等交接铃响起，我会通知你。')]);
+  const [reply]=await box();
+  assert.equal(reply.text,undefined);
+  await assert.rejects(api('mailSource',{...pos(),id:reply.id}),/导演视角/);
+  assert.deepEqual((await sources(reply.id)).map(r=>r.text),['请联系我。']);
+  assert.equal((await box())[0].text,undefined);
+  await api('openMail',{...pos(),id:reply.id});
+  const original=pos();
+  await assert.rejects(api('commitments',{...pos(),actor}),/私人记忆/);
+  const [{key,peer}]=await pending();
+  assert.equal(peer,'白简');
+  await assert.rejects(api('dismissCommitment',{...pos(),actor:'role-0',key}),/待办/);
+  await api('dismissCommitment',{...pos(),actor,key});
+  const dismissed=pos();
+  assert.notEqual(dismissed.branch,original.branch);
+  assert.deepEqual(await pending(),[]);
+  assert.ok(instance.db.recall(dismissed.branch,actor,'交接铃').some(r=>r.key===key));
+  await api('editMemory',{...pos(),actor,key,text:'等闭馆铃响起，我会通知你。'});
+  assert.match((await pending())[0].body,/闭馆/);
+  await api('choosePath',{rev:pos().rev,branch:original.branch});
+  assert.equal((await pending())[0].key,key);
+  const scene=JSON.stringify({...plan,cast:['秦禾'],present:['秦禾','方理']});
+  await play(2,'（交接铃响起。）',[scene,'对白｜好。',JSON.stringify({text:'来吧。',evidence:'交接铃响起'})]);
+  const [report]=await box();
+  assert.ok(report.id!==reply.id&&!('text' in report));
+  assert.doesNotMatch(JSON.stringify(await box()),/pledgeHash|witness|replyTo/);
+  assert.deepEqual(await pending(),[]);
+  const rows=await sources(report.id);
+  assert.equal(rows.length,2);
+  assert.match(rows[0].text,/我会通知你/);
+  assert.match(rows[1].text,/交接铃响起/);
+  const witness=instance.db.recall(pos().branch,actor,'交接铃').find(r=>r.kind==='action');
+  await api('deleteMemory',{...pos(),actor,key:witness.key});
+  assert.match((await sources(report.id))[1].text,/无法核对/);
+  await api('deleteMemory',{...pos(),actor,key:'outbox-'+report.id});
+  assert.deepEqual(await pending(),[]);
+  await api('choosePath',{rev:pos().rev,branch:dismissed.branch});
+  await assert.rejects(sources(report.id),/本分支/);
+});
+
+test('玩家换身份后，同一角色的同文约定可各自保留和取消',async t=>{
+  const {api,init,pos,play,instance}=await postOffice(t);
+  const open=()=>instance.db.commitments(pos().branch,'role-1').map(r=>r.player);
+  const ask=n=>play(n,'【私信·方理】请联系我。',[written('等交接铃响起，我会通知你。')]);
+  await ask(1);
+  await api('configure',{...init.config,player:'role-2'});
+  await play(2,'不用再通知我了。',[JSON.stringify({...plan,cast:['秦禾'],present:['秦禾','方理']}),'对白｜好的。']);
+  assert.deepEqual(open(),['role-3']);
+  await ask(3);
+  assert.deepEqual(open(),['role-3','role-2']);
+  await play(4,'【私信·方理】不用再通知我了。',['{}']);
+  assert.deepEqual(open(),['role-3']);
+  await api('configure',init.config);
+  await play(5,'【私信·方理】不用再通知我了。',['{}']);
+  assert.deepEqual(open(),[]);
+});
+
+test('当面取消仅解除本人的约定，切换身份后交付同物不结清原私信',async t=>{
+  const {api,init,pos,play,instance}=await postOffice(t);
+  const open=()=>instance.db.commitments(pos().branch,'role-0');
+  const promise='等闭馆通知到了，我答应把金钥匙交给你。';
+  const scene=JSON.stringify({...plan,cast:['秦禾'],present:['秦禾']});
+  const act=async(n,text,say='对白｜知道了。')=>requestData((await play(n,text,[scene,say])).sent[1]);
+  await act(1,'能帮我保管吗？','对白｜'+promise);
+  assert.equal(open()[0].peer,'@player');
+  await act(2,'金钥匙的约定取消了。');
+  assert.deepEqual(open(),[]);
+  const after=await act(3,'（广播响起，影院收到闭馆通知。）');
+  assert.doesNotMatch(after.deliveryHints,/亲历的变化/);
+  await play(4,'【私信·秦禾】请把金钥匙交给我。',[written(promise)]);
+  assert.equal(open()[0].player,'role-3');
+  await api('configure',{...init.config,player:'role-2'});
+  const cue=await act(5,'我需要金钥匙。','动作｜我把金钥匙交给你。');
+  assert.doesNotMatch(cue.facts,/约定待核对/);
+  assert.equal(open()[0].player,'role-3');
+  await api('configure',init.config);
+  await act(6,'我需要金钥匙。','动作｜我把金钥匙交给你。');
+  assert.deepEqual(open(),[]);
+  await api('rollback',{rev:pos().rev,messageId:'a6'});
+  assert.equal(open()[0].player,'role-3');
 });

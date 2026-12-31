@@ -1,6 +1,6 @@
 {
   "name": "dsh-story-studio",
-  "version": "0.8.1",
+  "version": "0.9.4",
   "license": "PolyForm-Noncommercial-1.0.0",
   "repository": {
     "type": "git",
@@ -28,6 +28,7 @@
     "locale/en.json",
     "locale/zh.json",
     "actor-runtime.mjs",
+    "catalog.mjs",
     "LICENSE",
     "openings.mjs",
     "story-data.mjs",
@@ -37,6 +38,7 @@
     "staging.mjs",
     "script.mjs",
     "continuity.mjs",
+    "commitments.mjs",
     "scene.mjs",
     "voices.mjs",
     "breeze.mjs",
@@ -50,6 +52,7 @@
     "native.mjs",
     "native-stream.mjs",
     "offstage.mjs",
+    "mail.mjs",
     "journal.mjs",
     "tavern.mjs",
     "lexicon.json",

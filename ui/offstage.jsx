@@ -40,7 +40,7 @@ export function Viewpoints({data,read,roster,Pick,configure,memory,calls,busy}){
       <div className="sl-row">
         <div className="sl-view-switch" role="group" aria-label="故事视角">
           <button aria-pressed={!director} onClick={()=>change(false)}><Icon i="eye"/>玩家视角</button>
-          <button aria-pressed={director} onClick={()=>change(true)}><Icon i="scene"/>导演视角</button>
+          <button aria-pressed={director} onClick={()=>{if(!director&&window.confirm('导演视角会显示玩家尚未知晓的内容。进入查看吗？'))change(true)}}><Icon i="scene"/>导演视角</button>
         </div>
         <div className="sl-space"/>
         <Btn i="reload" label="刷新视角" disabled={pending} onClick={()=>fetchPage()}/>

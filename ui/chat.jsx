@@ -39,7 +39,21 @@ function Face({part,photos,play,onOpen}){
     </div><p>{part.text}</p>{error&&<small role="alert">{error}</small>}</div>
   </div>;
 }
-export function Cast({info,photos,play,onOpen}){
+function Letter({part:p,readMail,replyMail}){
+  const [error,warn]=useState(''),[busy,wait]=useState(false);
+  async function use(fn){
+    wait(true);warn('');
+    try{await fn(p)}catch(e){warn(e.message)}finally{wait(false)}
+  }
+  if(p.outgoing)return <small className="sl-mail-sent"><Icon size={15} i="lock"/>{p.channel} · 仅发给 {p.name} · {p.status}</small>;
+  return <div className="sl-mail-in" data-unread={!p.text}>
+    <div><Icon i={p.channel==='手机'?'phone':'letter'}/><strong>{p.name}</strong><small>{p.channel} · 私信</small>
+      {p.text?<Btn i="send" label={'私信回复'+p.name} disabled={busy} onClick={()=>use(replyMail)}/>:
+        <Btn i="letter" label={'查看'+p.name+'的私信'} disabled={busy} onClick={()=>use(readMail)}>查看</Btn>}</div>
+    {p.text&&<p>{p.text}</p>}{error&&<small role="alert">{error}</small>}
+  </div>;
+}
+export function Cast({info,photos,play,onOpen,readMail,replyMail}){
   if(!info?.active)return null;
   if(info.hidden)return <Projection hidden/>;
   const parts=info.parts.filter(p=>!['input','direction'].includes(p.type));
@@ -49,6 +63,7 @@ export function Cast({info,photos,play,onOpen}){
     <Projection script/>
     {parts.map((p,i)=>{
       const key=p.n+'-'+p.i,show=p.name!==last;last=p.name;
+      if(p.type==='message')return <Letter key={p.id} part={p} {...{readMail,replyMail}}/>;
       if(p.type==='dialogue')return <Face key={key} part={p} photos={photos} play={play} onOpen={onOpen}/>;
       if(p.type==='thought')return <div className="sl-thoughts" key={key}><div><Icon i="eye" size={14}/><strong>{p.name}</strong>{p.text}</div></div>;
       if(p.type==='scene')return <p className="sl-location" key={key}><Icon i="scene" size={16}/>{p.text}</p>;

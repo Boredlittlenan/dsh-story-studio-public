@@ -31,19 +31,50 @@ export function chunks(text){
 // Host memory only. Store audio by digest, never by path or user-supplied ID.
 export class AudioCache {
   entries=new Map();
+  pending=new Map();
   bytes=0;
   async get(parts,load,signal){
+    signal?.throwIfAborted();
     const key=createHash('sha256').update(JSON.stringify(parts)).digest('hex');
-    let audio=this.entries.get(key);
-    if(audio)this.entries.delete(key);
-    else{
-      audio=await load();
-      signal?.throwIfAborted();
-      // Two listeners may have requested the same line before either finished.
-      const previous=this.entries.get(key);
-      if(previous)this.bytes-=previous.length;
-      this.bytes+=audio.length;
+    const cached=this.entries.get(key);
+    if(cached){
+      this.entries.delete(key);
+      this.entries.set(key,cached);
+      return cached;
     }
+    // Prefetch and manual play can overlap. Reserve credits once, and
+    // cancel the provider request only when the last listener leaves.
+    let job=this.pending.get(key);
+    if(!job){
+      job={controller:new AbortController(),listeners:0};
+      this.pending.set(key,job);
+      job.result=this.#fill(key,load,job.controller.signal).finally(()=>{
+        if(this.pending.get(key)===job)this.pending.delete(key);
+      });
+    }
+    job.listeners++;
+    let abort;
+    try{
+      if(!signal)return await job.result;
+      const cancelled=new Promise((_,reject)=>{
+        abort=()=>reject(signal.reason);
+        signal.addEventListener('abort',abort,{once:true});
+        if(signal.aborted)abort();
+      });
+      return await Promise.race([job.result,cancelled]);
+    }finally{
+      if(signal)signal.removeEventListener('abort',abort);
+      job.listeners--;
+      if(!job.listeners&&this.pending.get(key)===job){
+        this.pending.delete(key);
+        job.controller.abort();
+      }
+    }
+  }
+  async #fill(key,load,signal){
+    const audio=await load(signal);
+    signal.throwIfAborted();
+    this.bytes+=audio.length;
     this.entries.set(key,audio);
     while(this.bytes>32*1024*1024||this.entries.size>320){
       const first=this.entries.keys().next().value;
@@ -227,9 +258,9 @@ export class Breeze {
       expect(this.settings===settings,'语音配置已变更');
       const body={text:line,language_code:'zh',...instructions?{instructions,
         voice_settings:{guidance_scale:cast.level==='rich'?3:cast.level==='subtle'?1:2}}:{}};
-      const clip=await this.cache.get([cast.voice,body],()=>{
+      const clip=await this.cache.get([cast.voice,body],shared=>{
         this.reserve(line);
-        return this.request('text-to-speech/'+cast.voice+'?output_format=mp3',{body,signal,audio:true});
+        return this.request('text-to-speech/'+cast.voice+'?output_format=mp3',{body,signal:shared,audio:true});
       },signal);
       clips.push(clip);
     }

@@ -40,6 +40,8 @@ if(publicMode){
   assert.ok(!manifest.scripts['release:public']);
 }
 const pictures=new Map([
+  ['assets/blue-dark.png','899d4ff1b2d8f2c892c6583a8ae14a33da7f305d51743e81a94a05e25783eb21'],
+  ['assets/blue-light.png','2a4061efaa48a58f4311a976810770c7ca9dd3e4882cc39ffa3bfff05bcbe215'],
   ['assets/books.png','bb37275160e44bb07fc8347b236081a899a67be147c471fc0ac5584019adf7a0'],
   ['assets/branches.png','9f2dc29d2bc0d1c94dca5d074ed204c9f0b1d2d2ab79ce5b6430d2dbd76f3936'],
   ['assets/card-voice.png','69d7b50bf5c3bdb935b5bf03d3823f7ab49ccad176af1d37adcd20033e140080'],

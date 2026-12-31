@@ -1,11 +1,13 @@
 // A version is an endpoint. Two retries of one round share a predecessor,
 // regardless of the order their storage editions were created in.
 export function pathLayout(tree,{horizontal=false,detail=false}={}){
-  const opening={key:'start',turn:0,children:[],active:true};
+  const opening={key:'start',turn:0,shared:0,children:[],active:true};
   const rounds=new Map();
   for(const item of tree.nodes){
     const parent=rounds.get(item.previous)??opening;
     const node={key:'r:'+item.answerId,turn:parent.turn+1,round:item,children:[],active:!!item.selected};
+    // Count shared rounds by ancestry, even when two versions have the same text.
+    node.shared=node.active?node.turn:parent.shared;
     parent.children.push(node);
     rounds.set(item.answerId,node);
   }

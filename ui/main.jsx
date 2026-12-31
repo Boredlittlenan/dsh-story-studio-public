@@ -4,11 +4,12 @@ import {Panel} from './panel.jsx';
 import css from './story.css';
 import layout from './workspace.css';
 import sound from './sound.css';
+import room from './reading-room.css';
 import {Cast,Pager,Projection,shade} from './chat.jsx';
 import {createReader,watchTurns} from './reading.mjs';
 import {name,route,dataFolder} from '../identity.mjs';
 export {name};
-export const inject=['slots','workspaces','sessions','uiWorkspace','commandUi','sidebarRight','sidebarRightTabs','remote','remote.agentPresets'];
+export const inject=['slots','workspaces','sessions','conversation','uiWorkspace','commandUi','sidebarRight','sidebarRightTabs','remote','remote.agentPresets'];
 const tab=dataFolder;
 async function api(sessionId,op,data={},attempt=0,signal){
   const r=await fetch('.'+route,{method:'POST',signal,headers:{'content-type':'application/json'},body:JSON.stringify({sessionId,op,...data})});
@@ -23,7 +24,7 @@ async function api(sessionId,op,data={},attempt=0,signal){
   return a.value;
 }
 export function apply(ctx){
-  const style=document.createElement('style');style.textContent=css+'\n'+layout+'\n'+sound;
+  const style=document.createElement('style');style.textContent=css+'\n'+layout+'\n'+sound+'\n'+room;
   ctx.effect(()=>{document.head.append(style);return ()=>style.remove()},'story styles');
   const revisions=new EventTarget();
   const crewRows=new Map(),crewEvents=new EventTarget(),emptyCrew=[];
@@ -52,8 +53,9 @@ export function apply(ctx){
     return tick;
   }
   const focus=new Map();
+  let mailVisit=0;
   const side=(id,target)=>{
-    if(target)focus.set(id,target);
+    if(target)focus.set(id,target.tab==='mail'?{...target,mailVisit:++mailVisit}:target);
     ctx.sidebarRight.openTabIn(id,tab);
     if(target)window.dispatchEvent(new Event('story-studio-focus'));
   };
@@ -136,7 +138,7 @@ export function apply(ctx){
   const panelApi=async(id,op,p)=>{
     if(op==='configure'&&p.intent==='toggle')await selectMode(id,p.active);
     const result=await api(id,op,p);
-    if(['azure','breeze'].includes(op)&&p.clear&&!result.speech||op==='configure'&&!p.active){
+    if(['azure','breeze'].includes(op)&&p.clear&&!result.speech||op==='configure'&&p.active===false){
       reader.stop();
       preferences.set(id,'off');audioErrors.delete(id);notify(id);
       try{sessionStorage.removeItem(name+'.read.'+id)}catch{}
@@ -156,10 +158,27 @@ export function apply(ctx){
     }
     throw Error('已创建项目，请在新会话中启用故事');
   }
+  function address(id,recipient){
+    if(/[】\]\r\n]/.test(recipient))throw Error('角色名包含地址分隔符，请先修改名称');
+    const binding=ctx.sessions.binding(id);
+    if(!binding)throw Error('请先连接会话');
+    const result=ctx.conversation.input.requestDraftInitialization(binding,{
+      prompt:'【私信·'+recipient+'】',whenDraftExists:'keep'
+    });
+    if(result!=='applied')throw Error(result==='preserved'?'输入框保留了原草稿。清空后再选择收件人，或另起一行输入【私信·'+recipient+'】。':'请等待输入框可用');
+    if(ctx.sidebarRight.isFullscreen?.())ctx.sidebarRight.toggleExpanded();
+    const tabs=[...document.querySelectorAll('[data-conversation-tabs]')].find(n=>n.getClientRects().length);
+    const chat=tabs?.querySelector('[role=tab]');
+    if(chat&&chat.getAttribute('aria-selected')!=='true')chat.click();
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      const box=[...document.querySelectorAll('[contenteditable=true]')].find(n=>n.getClientRects().length&&n.textContent.includes('【私信·'+recipient+'】'));
+      if(box){box.focus();window.getSelection()?.collapse(box,box.childNodes.length)}
+    }));
+  }
   function View({storySid:id,docked}){
     const tick=useRefresh(id)+useRefresh(id+'-turn');
     const audio=useAudio(id);
-    return <Panel key={id} api={panelApi} {...{id,side,open,newProject,tick,refresh,docked,focus,audio,branch}}/>;
+    return <Panel key={id} api={panelApi} sessions={()=>Object.keys(ctx.sessions.list.getSnapshot().byId)} {...{id,side,open,newProject,tick,refresh,docked,focus,audio,branch,address}}/>;
   }
   register('conversation.view',{id:tab,order:18,label:()=>'故事'},View);
   ctx.effect(()=>ctx.sidebarRightTabs.register({id:name,kind:tab,title:()=>'故事',guide:[
@@ -209,10 +228,11 @@ export function apply(ctx){
         }
       }).catch(()=>{});
       return ()=>{alive=false};
-    },[id,tick]);
+    },[id,tick,turn]);
     const on=audio.mode!=='off';
     return <span className="sl-inline" ref={anchor}>
       <Btn i="studio" label="打开故事侧栏" cls={info?.active?'sl-live':''} onClick={()=>side(id)}/>
+      {info?.active&&<Btn i="phone" label={info.unread?'故事通讯，有未读消息':'故事通讯'} cls={info.unread?'sl-mail-dot':''} onClick={()=>side(id,{tab:'mail',unread:info.unread})}/>}
       {info?.active&&info.speech&&<Btn i={audio.playing?'stop':on?'speaker':'muted'} aria-pressed={on}
         label={audio.playing?'停止本次朗读':on?'关闭自动朗读':'开启自动朗读'} cls={on?'sl-live':''}
         onClick={()=>audio.playing?audio.stop():audio.change(on?'off':'reply')}/>}
@@ -336,6 +356,11 @@ export function apply(ctx){
       return ()=>{current=false};
     },[id,seq,tick,turn]);
     return <Cast info={info} photos={photos} play={info?.speech?p=>lineAudio(id,p,info.rev):null}
+      readMail={async item=>{await api(id,'openMail',{id:item.id,branch:info.branch,rev:info.rev});refresh(id)}}
+      replyMail={async item=>{
+        const {name}=await api(id,'replyAddress',{id:item.id,branch:info.branch,rev:info.rev});
+        address(id,name);
+      }}
       onOpen={actor=>side(id,{tab:'actors',actor})}/>;
   }
   register('conversation.chat.turnTail',{id:name,order:10},Transcript);
@@ -399,8 +424,8 @@ export function apply(ctx){
       {user&&info.draft&&<Btn i="trash" label="丢弃未完成的消息" disabled={busy} onClick={()=>run(async()=>{
         if(window.confirm('从当前故事移除这条中断的发言？')){await api(id,'discardDraft',{messageId,branch:info.branch,rev:info.rev});refresh(id)}
       })}/>}
-      {!info.draft&&<Btn i="rewind" disabled={busy} label={user?'回到发言前':'撤回本轮'} onClick={()=>run(()=>branch(id,messageId,info.rev,false))}/>}
-      {!user&&<Btn i="again" disabled={busy} label="重新生成本轮" onClick={()=>run(()=>branch(id,messageId,info.rev,true))}/>}
+      {!info.draft&&<Btn i="rewind" disabled={busy} label={user?'回到发言前':'撤回本轮'} onClick={()=>{if(window.confirm('回到这条发言之前？原剧情会保留在旧分支。'))run(()=>branch(id,messageId,info.rev,false))}}/>}
+      {!user&&<Btn i="again" disabled={busy} label="重新生成本轮" onClick={()=>{if(window.confirm('重新生成本轮会再次调用模型，原剧情保留在旧分支。继续吗？'))run(()=>branch(id,messageId,info.rev,true))}}/>}
       {error&&<span role="alert">{error}</span>}
     </span>
   }

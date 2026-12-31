@@ -1,5 +1,7 @@
 import React from 'react';
 const iconPaths={
+  phone:'M7 2.5h10a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2ZM10 5h4m-3 13.5h2',
+  letter:'M3 5h18v14H3zM3 6l9 7 9-7',
   user:'M12 3a4 4 0 1 0 .1 0ZM4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2',
   vertical:'M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4',
   horizontal:'M3 9h5v6H3zM16 3h5v6h-5zM16 15h5v6h-5zM8 12h4m4-6h-4v12h4',

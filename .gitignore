@@ -59,6 +59,8 @@ breeze-speech.json
 breeze-usage.json
 *-speech.json.*
 breeze-usage.json.*
+!assets/blue-dark.png
+!assets/blue-light.png
 !assets/books.png
 !assets/branches.png
 !assets/card-voice.png

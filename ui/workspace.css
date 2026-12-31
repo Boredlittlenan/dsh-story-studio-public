@@ -114,8 +114,8 @@
   .sl-sight{padding:10px}
   .sl-view-switch button{padding:8px 7px;gap:4px}
   .sl-tabs{overflow-x:auto;justify-content:flex-start;scrollbar-width:none}
-  .sl-tabs .sl-btn{min-width:32px}
-  .sl-tabs .sl-btn:nth-child(6){min-width:42px}
+  .sl-tabs .sl-btn{min-width:0}
+  .sl-tabs .sl-btn:nth-child(7){flex-grow:1.35}
   .sl-takes section{padding:12px}
 }
 .sl-page .sl-paths{grid-template-columns:minmax(0,1fr);min-width:0;gap:11px;align-content:start}
@@ -190,6 +190,39 @@
 .sl-speech[data-shade="6"],[data-sl-shade="6"]{--who:light-dark(#866035,#eeca96)}
 .sl-speech[data-shade="7"],[data-sl-shade="7"]{--who:light-dark(#4c7647,#b6d89a)}
 .sl-speaker{position:relative}
+.sl-mail-dot{position:relative}
+.sl-mail-dot:after{content:"";position:absolute;right:3px;top:3px;width:7px;height:7px;border-radius:50%;background:light-dark(#c34138,#ff9687);box-shadow:0 0 0 1.5px light-dark(white,#222)}
+.sl-script .sl-mail-sent,.sl-mail-in>div,.sl-letter>button{display:flex;align-items:center;gap:7px}
+.sl-script .sl-mail-sent{justify-self:end;opacity:.72;font-size:13px}
+.sl-mail-in{width:min(100%,460px);padding:9px 13px 11px;border-radius:16px 16px 16px 4px;background:color-mix(in srgb,currentColor 4%,transparent);border:1px solid color-mix(in srgb,currentColor 13%,transparent)}
+.sl-mail-in small{font-size:13px;opacity:.76}
+.sl-mail-in strong{font-size:15px}
+.sl-mail-in .sl-btn{margin-left:auto}
+.sl-mail-in[data-unread=true] .sl-btn{background:color-mix(in srgb,currentColor 8%,transparent)}
+.sl-mail-in p{margin:4px 0 0;white-space:pre-wrap}
+.sl-post{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;max-width:1040px;width:100%;margin:0 auto;align-items:start}
+.sl-post-tools,.sl-post-stream{display:grid;gap:12px;align-content:start}
+.sl-post-tools{padding:15px;background:var(--surface);border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow)}
+.sl-post-tools .sl-view-switch button{flex:1;padding-inline:3px}
+.sl-post-tools details{border-top:1px solid var(--line);padding-top:8px}
+.sl-post-tools details[open] summary{margin-bottom:10px}
+.sl-post-tools .sl-choice{margin:9px 0}
+.sl-post-tools .sl-pick{flex:1}
+.sl-post-contact{display:flex;gap:8px}
+.sl-post-contact .sl-btn{padding:7px 12px;border-radius:11px}
+.sl-post small{font-size:13px}
+.sl-post-label{padding:0 5px}
+.sl-post-label strong{font-size:16px}
+.sl-letter{width:min(95%,620px);background:var(--surface);border:1px solid var(--line);border-radius:16px 16px 16px 4px;padding:11px 15px;box-shadow:var(--shadow)}
+.sl-letter[data-out=true]{justify-self:end;border-radius:16px 16px 4px 16px;background:var(--pale);border-color:color-mix(in srgb,var(--ink) 18%,transparent)}
+.sl-letter .sl-row img,.sl-letter .sl-row .sl-seal{width:31px;height:31px;border-radius:10px;object-fit:cover;flex:none}
+.sl-letter .sl-row strong{font-size:15px}
+.sl-letter p{margin:6px 0 0;line-height:1.75;font-size:15px}
+.sl-page .sl-letter>button{margin-top:8px;border-radius:10px;padding:10px 12px;color:var(--ink);background:var(--pale);width:100%}
+.sl-letter[data-hidden=true] small{color:var(--ink);font-weight:600}
+@container story (min-width:760px){.sl-post{grid-template-columns:minmax(285px,32%) minmax(0,1fr);gap:24px}.sl-post-tools{position:sticky;top:76px}}
+@container story (max-width:380px){.sl-post-tools{padding:11px}.sl-letter{width:100%;padding:10px}.sl-post-contact .sl-btn{padding:7px}}
+@container story (max-width:305px){.sl-tabs .sl-btn{min-width:29px}.sl-post-contact{flex-wrap:wrap}.sl-post-contact .sl-pick{flex-basis:100%}}
 /* DSH leaves plugin identities on each contribution. Only narrow story rows. */
 [data-clock=end]:has(.sl-turn-actions) [data-plugin="@deepseek-ai/dsh-client-ui-message-feedback"],
 [data-clock=end]:has(.sl-turn-actions[data-speech=true]) [data-plugin="@deepseek-ai/dsh-client-ui-read-aloud"]{display:none!important}
@@ -323,3 +356,31 @@ p[data-sl-speaker]+p{padding-left:calc(48px + 15px);margin-top:0;min-height:24px
 .sl-archive[open]>summary:after{content:'−'}
 .sl-page .sl-archive>summary svg:last-child{transform:none;color:inherit}
 .sl-page .sl-identity small,.sl-page .sl-setting small,.sl-page .sl-archive small{font-size:13px}
+.sl-page .sl-new-story{width:100%;justify-content:center;min-height:42px;padding:9px 12px;border:1px solid var(--edge);background:var(--soft);color:var(--ink)}
+.sl-stories,.sl-stories>*,.sl-volumes,.sl-copy,.sl-copy .sl-pick,.sl-volumes .sl-pick{min-width:0;max-width:100%}
+.sl-page form.sl-stories{padding:14px;grid-template-columns:minmax(0,1fr);background:var(--soft);gap:14px}
+.sl-stories label,.sl-volumes{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.sl-volumes .sl-pick{flex:1 1 145px}
+.sl-copy,.sl-actor-books{border-block:1px solid var(--line);padding:8px 0}
+.sl-copy[open]>*+*,.sl-actor-books[open]>*+*{margin-top:9px}
+.sl-page .sl-card-preview{display:-webkit-box;overflow:hidden;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.sl-actor-books .sl-choice{text-align:left;min-height:48px;gap:10px}
+.sl-actor-books .sl-choice small{display:block}
+.sl-actor-books>.sl-row{flex-wrap:wrap}
+
+/* Mailbox controls stay usable in a phone-width dock with a long cast. */
+.sl-page .sl-post-tools:has(details[open]){position:static}
+.sl-page .sl-contact-edit{margin-top:12px;border-top:1px solid var(--line)}
+.sl-page .sl-contact-edit .sl-chips{display:flex;flex-wrap:wrap;max-height:172px;overflow:auto;gap:6px;padding:3px 1px}
+.sl-page .sl-contact-edit .sl-chips button{max-width:100%;white-space:normal;overflow-wrap:anywhere;min-height:36px}
+.sl-page .sl-contact-edit :is(input,.sl-chips,.sl-row){margin-top:9px}
+.sl-page .sl-post .sl-recent button{max-width:85%}
+.sl-page .sl-post .sl-recent button span{overflow:hidden;text-overflow:ellipsis}
+.sl-page .sl-post .sl-recent button small{flex:none}
+.sl-page .sl-post-label .sl-btn[aria-pressed]{color:var(--ink);border:1px solid var(--line);border-radius:10px;padding-inline:10px}
+.sl-page .sl-post-label .sl-btn[aria-pressed=true]{background:var(--ink);color:var(--surface)}
+.sl-page .sl-post .sl-mail-source{margin-top:9px;padding-top:5px;border-top:1px solid var(--line)}
+.sl-page .sl-post .sl-mail-source .sl-btn{color:var(--ink);padding-inline:0}
+.sl-page .sl-mail-source>div{margin-top:5px;background:var(--soft);border-radius:11px;padding:10px 12px}
+.sl-page .sl-mail-source>div>div+div{margin-top:10px}
+.sl-page .sl-post .sl-mail-source p{font-size:14px;line-height:1.7;margin:5px 0 0}

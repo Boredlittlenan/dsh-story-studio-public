@@ -16,6 +16,7 @@ const api=(op,options={},s=session)=>instance.handle(s.id,{op,...options},s);
 async function turn(n,override){
   const script=[JSON.stringify({version:1,scene:'大厅，晚班。',cast:['秦禾','方理'],newActors:[]}),
     '动作｜她抬起头。\n内心｜要记得带走笔记。\n对白｜请出示车票。','对白｜好，请稍等。'];
+  if(n===1)script[1]+='\n对白｜等闭馆通知到了，我答应把木雕送给你。';
   const runtime={async *adapterStream(){
     yield {type:'text-delta',text:script.shift()};yield {type:'finish',reason:{kind:'stop'}};
   }};
@@ -39,6 +40,9 @@ try{
   const head=await api('panel');
   assert.equal(head.tip,4000);
   assert.match(instance.db.context(head.branch,a,{live:true,query:'翠竹邮票'}),/翠竹邮票/);
+  const cue={live:true,query:'闭馆通知到了。'};
+  assert.match(instance.db.context(head.branch,a,cue),/约定待核对.*木雕/);
+  assert.doesNotMatch(instance.db.context(head.branch,b,cue),/约定待核对/);
   assert.match(instance.db.context(head.branch,b,{live:true,query:'北斗星'}),/北斗星/);
   assert.doesNotMatch(instance.db.context(head.branch,b,{live:true,query:'笔记'}),/带走笔记/);
   const child={id:'cut',header:{isSeeded:true},inheritedEventCount:7503,
@@ -65,6 +69,7 @@ try{
   const back=await api('tree');
   assert.equal(back.rounds.length,1000);
   assert.equal(back.current,head.branch);
+  assert.match(instance.db.context(back.current,a,cue),/约定待核对.*木雕/);
   assert.equal((await api('extra',{messageId:'answer1001'})).hidden,true);
   assert.match(instance.db.context(back.current,b,{live:true,query:'北斗星'}),/北斗星/);
   console.log('OK: 1000 rounds, restart, recall, private thoughts, inherited history, batch of 64, same-session retry after 750, restart and restore');

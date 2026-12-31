@@ -10,6 +10,7 @@ function Sections({text}){
   const names={offstage:'本人的场外经历',awayCasting:'场外调度',sceneGuide:'场景与表演节奏',actors:'候选角色',player:'玩家',input:'本轮输入',direction:'幕后指令',previousCast:'上次登场',current:'人物与称呼',lines:'近期记录',
     world:'公开世界',privateWorld:'导演笔记',directorNotes:'命中世界书',performanceNotes:'表演提示',name:'角色',facts:'个人资料与记忆',addresses:'称呼',
     changes:'变化',scene:'场景',cast:'本轮出场',visible:'此前的公开台词与动作',speaker:'玩家身份',heard:'亲耳听到',
+    channel:'通讯方式',peer:'通讯对象',previousPresent:'此前在场',communications:'通讯调度',present:'现场人员',witnessed:'亲历内容',incoming:'刚收到的私信',notes:'本人适用条目',
     playerAction:'现场所见',privateCue:'本人的主观认知',blocking:'本轮调度',turnGoal:'本轮任务',exchange:'角色接话',deliveryHints:'表达提示',sceneRhythm:'近期节奏',transition:'承接上文',performAs:'本次扮演'};
   return <><details><summary>格式与扮演要求<Icon i="down"/></summary><pre>{text.slice(0,index)}</pre></details>
     {Object.entries(data).map(([key,value])=><details key={key}>
@@ -25,6 +26,7 @@ function Delivery({delivery}){
   const actual=trace.filter(t=>t.sent);
   const cues=signals.filter(s=>s.why.length);
   return <section className="sl-delivery">
+    {delivery.mail&&<div className="sl-row"><Icon i="phone"/>私信 · {delivery.outcome||'独立通讯'}</div>}
     {cues.map((s,i)=><div key={i}>
       <div className="sl-row"><strong>{s.name||'场景'}</strong>
       {s.channels.length?s.channels.map(k=><span key={k} className="sl-signal" data-kind={k}>{triggers[k]}</span>):<span className="sl-signal">暂停推进</span>}</div>
@@ -32,7 +34,7 @@ function Delivery({delivery}){
     </div>)}
     <details>
       <summary><Icon i="book" size={16}/>已发送的世界书条目<span className="sl-space"/><strong>{actual.length}</strong><Icon i="down"/></summary>
-      {trace.map(({title,via,sent},i)=><div className="sl-row" key={i}><span className="sl-space">{title}</span><small>{sent?via:'超出预算，已跳过'}</small></div>)}
+      {trace.map(({title,via,sent,sourceBook},i)=><div className="sl-row" key={i}><span className="sl-space">{title}{sourceBook&&<small> · 书 {sourceBook.slice(0,6)}</small>}</span><small>{sent?via:'超出预算，已跳过'}</small></div>)}
       {!trace.length&&<small>没有匹配的世界书条目</small>}
     </details>
   </section>
@@ -81,7 +83,7 @@ export function Inspect({data,read,messageId,Pick,request}){
   return <div className="sl-inspect">
     <Pick label="选择轮次" items={[[ '',info?.busy?'当前生成中':'最近一轮' ],...rounds]} value={turn} onChange={v=>{focus(0);setTurn(v)}}/>
     {!info||info.busy&&!call?<small>正在读取调用记录…</small>:!call?<div className="sl-empty"><Icon i="inspect" size={28}/>这一轮没有调用快照<small>只有升级后完成的故事轮次会记录请求。</small></div>:<>
-      <div className="sl-row sl-callers">{info.calls.map((c,i)=><button key={i} aria-pressed={i===selected} onClick={()=>focus(i)}><Seal name={c.name}/>{c.delivery?.offstage?'场外 · ':''}{c.name}{c.ms==null&&' · 生成中'}</button>)}</div>
+      <div className="sl-row sl-callers">{info.calls.map((c,i)=><button key={i} aria-pressed={i===selected} onClick={()=>focus(i)}><Seal name={c.name}/>{c.delivery?.offstage?'场外 · ':c.delivery?.mail?'通讯 · ':''}{c.name}{c.ms==null&&' · 生成中'}</button>)}</div>
       <section className="sl-group"><div className="sl-row"><strong>{call.name}</strong><small>{call.model}</small><span className="sl-space"/><small>{call.ms==null?'生成中':(call.ms/1000).toFixed(1)+' 秒'}{call.tokens?' · '+call.tokens+' tokens':''}</small></div>
         {call.childId&&<small className="sl-agent" title={call.childId}>DSH 子智能体 · {call.agentName||'启动中'}{call.reused!==undefined&&call.agentName&&(call.reused?' · 续接':' · 首次')}</small>}
         <CallStats call={call}/>

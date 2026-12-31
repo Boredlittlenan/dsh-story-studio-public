@@ -30,7 +30,8 @@ export function memoryLimit(e){
 }
 export function metadata(e,custom={}){
   if(!labels[e.kind]||e.owner==='@director')return null;
-  const tags=custom.tags??[labels[e.kind],...e.key?.startsWith('away-')?['场外']:[],...topics.filter(([,p])=>p.test(e.body)).map(([k])=>k)];
+  const tags=custom.tags??[labels[e.kind],...e.key?.startsWith('away-')?['场外']:[],
+    .../^(?:inbox|outbox)-/.test(e.key)?['通讯','私信']:[],...topics.filter(([,p])=>p.test(e.body)).map(([k])=>k)];
   // Extract a short verbatim cue for browsing. Keep the entire event as evidence.
   const sentences=e.body.match(/[^。！？!?\n]+[。！？!?]?/gu)??[];
   const cue=sentences.find(s=>topics.some(([,pattern])=>pattern.test(s)))||sentences[0]||e.body;

@@ -19,12 +19,12 @@ export function handler(getStage,attached){
       const raw=await request.text();
       if(raw.length>maxBytes+4096)return respond({error:'输入过长'},413);
       p=JSON.parse(raw);
-      if(raw.length>48000&&!['checkOpening','importOpening','saveWorldbook'].includes(p?.op))return respond({error:'输入过长'},413);
+      if(raw.length>48000&&!['checkOpening','importOpening','saveWorldbook','saveTemplate'].includes(p?.op))return respond({error:'输入过长'},413);
     }catch{return respond({error:'无效请求'},400)}
     const session=typeof p?.sessionId==='string'&&p.sessionId&&attached(p.sessionId);
     if(!session||p.op==='adopt'&&(typeof p.parent!=='string'||!attached(p.parent)))
       return respond({error:'请先打开一个 DSH 本地会话'},403);
-    try{return respond({value:await getStage().handle(p.sessionId,p,session,request.signal)})}
+    try{return respond({value:await getStage().handle(p.sessionId,p,session,request.signal,attached)})}
     catch(e){
       const message=typeof e?.message==='string'&&/^[\u4e00-\u9fff]/.test(e.message)?e.message:
         e.name==='AbortError'?'已停止生成':

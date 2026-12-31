@@ -256,9 +256,14 @@
   .sl-legend{gap:9px}
   .sl-prefs .sl-pick{flex:1}
 }
-@container story (min-width:510px){
+@container story (min-width:510px) and (max-width:779px){
+  .sl-tabs .sl-btn{font-size:14px;padding:9px 0}
+}
+@container story (min-width:780px){
   .sl-tabs .sl-btn{flex-direction:row;gap:7px;font-size:14px;padding:16px 4px;max-width:146px}
   .sl-tabs .sl-btn[aria-pressed=true]:after{width:48px}
+}
+@container story (min-width:510px){
   .sl-head{min-height:124px;padding:23px 26px}
   .sl-head strong{font-size:25px}
   .sl-content{padding:20px;gap:16px}

@@ -10,7 +10,7 @@
 
 先在目标 DSH 中配好可以正常聊天的供应商和模型。在原生对话输入框选模型和思考强度，故事导演与各角色都会用这次选择。无需额外填写大模型地址、密钥或环境变量。
 
-## 从 0.6.x、0.7.x 或 0.8.0 升级
+## 从 0.6.x、0.7.x 或 0.8.x 升级
 
 沿用原来的安装 ID、用户、配置和数据目录。停止生成，先[备份资料与会话](data.md#备份和恢复)，再按下方对应环境的安装步骤更新并重启。无须卸载插件或重导开局。
 
@@ -22,11 +22,11 @@
 
 1. 首次安装或已使用新 ID 可以跳过本节。旧版用户请先[备份数据库、会话和配置](data.md#备份和恢复)，在旧版导出想继续使用的开局、角色和独立世界书。保留原安装包。
 2. 停止生成。在目标配置执行 `dsh plugin --profile web remove dsh-story-lab`，桌面用户把 `web` 换成 `desktop`。Docker 用户在容器内以服务账号执行。确认旧插件已经移除。
-3. 按下节安装并重启，在新会话中导入需要的资料。新版使用 `DSH_HOME/story-studio`，不读取旧目录 `DSH_HOME/story-lab` 中的剧情、记忆或语音配置。需要朗读时在「语音」页配置。安装程序不会删除旧对话。
+3. 按下节安装并重启，在新会话中导入需要的资料。新版使用 `DSH_HOME/story-studio`，不读取旧目录 `DSH_HOME/story-lab` 中的剧情、记忆或语音配置。需要朗读时在「更多 → 语音」页配置。安装程序不会删除旧对话。
 
 ## 安装成品
 
-从[发行页](https://github.com/Boredlittlenan/dsh-story-studio-public/releases)取得 `dsh-story-studio-0.8.1.tgz`，在目标主机的下载目录执行对应命令。也可自行[从源码打包](development.md)。从旧 ID 换装时请先看上节。
+已发布版本可从[发行页](https://github.com/Boredlittlenan/dsh-story-studio-public/releases)下载。以下以[从源码打包](development.md)得到的 `dsh-story-studio-0.9.4.tgz` 为例，在目标主机的下载目录执行对应命令。使用本地试装包时请换成实际文件名。从旧 ID 换装时请先看上节。
 
 下载同一发行页的 `SHA256SUMS`。Linux 可运行 `sha256sum -c SHA256SUMS`，Windows 可用 `Get-FileHash .\dsh-story-studio-*.tgz -Algorithm SHA256` 对照文件里的摘要。出现不一致时请停止安装。源码 ZIP 不能直接替代 tgz。
 
@@ -37,7 +37,7 @@
 使用运行 DSH 的同一系统用户，保持原来的数据目录。在服务所在主机上运行。路径也可以写成绝对路径。
 
 ```sh
-dsh plugin --profile web add --offline --ignore-scripts ./dsh-story-studio-0.8.1.tgz
+dsh plugin --profile web add --offline --ignore-scripts ./dsh-story-studio-0.9.4.tgz
 ```
 
 重启该 Web 服务并刷新网页。在普通会话中确认输入框有书本图标，「对话」「轨迹」旁有「故事」。如果页面窄，查看顶部的更多菜单。也能输入 `/story`。请勿将试演地址当作部署地址。
@@ -47,14 +47,14 @@ dsh plugin --profile web add --offline --ignore-scripts ./dsh-story-studio-0.8.1
 首次使用先让桌面应用完成初始化。完全退出后，在安装包所在目录运行，再重新打开应用。
 
 ```powershell
-$package = (Resolve-Path -LiteralPath '.\dsh-story-studio-0.8.1.tgz').Path
+$package = (Resolve-Path -LiteralPath '.\dsh-story-studio-0.9.4.tgz').Path
 dsh plugin --profile desktop add --offline --ignore-scripts $package
 ```
 
 如果电脑上的 `dsh` 快捷命令指向旧安装，可直接使用当前 DSH 的启动器。下面只在调用期间让 Electron 执行应用自带的命令行工具。修改安装目录和目标配置即可。
 
 ```powershell
-$package = (Resolve-Path -LiteralPath '.\dsh-story-studio-0.8.1.tgz').Path
+$package = (Resolve-Path -LiteralPath '.\dsh-story-studio-0.9.4.tgz').Path
 $profileName = 'desktop'
 $install = Join-Path $env:ProgramFiles 'DeepSeek Harness'
 $exe = Join-Path $install 'DeepSeek Harness.exe'
@@ -79,7 +79,7 @@ try {
 
 ## 连接语音服务
 
-两种服务都可单独使用。在「故事 → 语音」上方点服务名称打开设置。下方声源切换用于浏览音色。点音色名称才会采用，改动仅影响所选角色。DSH 的对话模型和密钥不变。
+两种服务都可单独使用。在「故事 → 更多 → 语音」上方点服务名称打开设置。下方声源切换用于浏览音色。点音色名称才会采用，改动仅影响所选角色。DSH 的对话模型和密钥不变。
 
 ### BreezeBlue
 
@@ -91,7 +91,7 @@ try {
 
 ### Azure
 
-在故事页进入「语音」，填写 Azure Speech 资源所在区域和密钥并保存。按导演、旁白、玩家和角色分别选声线。此密钥只用于语音。
+在故事页进入「更多 → 语音」，点「Azure」，填写 Azure Speech 资源所在区域和密钥并保存。按导演、旁白、玩家和角色分别选声线。此密钥只用于语音。
 
 配置以明文保存在 DSH 主机数据目录下的 `story-studio/azure-speech.json`，与项目共用，不随开局、对话或 SQLite 备份导出。主机应限制文件与 DSH 访问权限。可在语音页清除配置。具备会话访问权限的用户可以使用和变更这份主机配置，请只向信任的人开放。
 

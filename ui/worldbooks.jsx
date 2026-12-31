@@ -1,7 +1,46 @@
 import React,{useState,useRef,useEffect} from 'react';
 import {Icon,Btn} from './icon.jsx';
-import {Archive,Retire} from './manage.jsx';
+import {Archive,Retire,markDraft} from './manage.jsx';
 import {importFiles} from '../tavern.mjs';
+import {setRecipients,toggleVolume,reorder,assignReaders,bookConflicts} from './roster.mjs';
+import {Labels,useFilter} from './catalog.jsx';
+
+export function ActorBooks({actor,person,data,write,busy,navigate}){
+  const [draft,edit]=useState(null);
+  const links=draft?.links??data.links;
+  const stale=draft&&(draft.rev!==data.rev||draft.branch!==data.branch);
+  const dirty=draft&&JSON.stringify(draft.links)!==JSON.stringify(data.links);
+  const disabled=busy||data.busy||!data.config.active||!!stale;
+  const linked=id=>links.find(l=>l.id===id);
+  const count=links.filter(l=>l.actors.includes(actor)).length;
+  const titles=new Set(data.shelf.filter(b=>linked(b.id)).map(b=>b.title));
+  const choices=data.shelf.filter(b=>linked(b.id)?.actors.includes(actor)||!b.eligible||b.eligible.includes(person));
+  return <details className="sl-actor-books" data-sl-dirty={dirty||undefined}>
+    <summary><Icon i="book"/>关联世界书 · {count} 本</summary>
+    <small>为{person}勾选多本书。取消只移除此人的关联，其他接收者与导演仍可用。条目条件继续生效。</small>
+    {!choices.length&&<small>没有适用的书。可在书库新建或调整条目的接收范围。</small>}
+    {choices.map(b=>{
+      const link=linked(b.id),same=!link&&titles.has(b.title);
+      const selected=!!link?.actors.includes(actor);
+      return <button type="button" className="sl-choice" role="switch" key={b.id} aria-label={'关联 '+b.title} aria-checked={selected}
+        disabled={disabled||same||!link&&links.length>=24}
+        onClick={()=>{
+          const next=toggleVolume(links,b.id,actor,data.links);
+          edit(JSON.stringify(next)===JSON.stringify(data.links)?null:{rev:data.rev,branch:data.branch,links:next});
+        }}>
+        <div>{b.title}<small>{b.id.slice(0,6)} · {same?'已启用其他版本':link?'本局已启用':'将同时为本局启用'}</small></div><span/>
+      </button>;
+    })}
+    {stale&&<small role="alert">分支已变化，请取消修改并重新选择。</small>}
+    <div className="sl-row">
+      <Btn label="管理独立书库" i="book" onClick={()=>navigate('world')}>书库</Btn><div className="sl-space"/>
+      {draft&&<Btn label="取消用书修改" i="close" onClick={()=>edit(null)}/>}
+      {dirty&&<Btn label="保存角色用书" cls="sl-accent" i="save" disabled={disabled} onClick={async()=>{
+        if(await write('setWorldLinks',{links}))edit(null);
+      }}>保存用书</Btn>}
+    </div>
+  </details>;
+}
 
 const extraFields=['performers','trigger','secondaryKeys','until','after','temperament','subject','evidence'];
 function Advanced({entry,patch}){
@@ -41,30 +80,65 @@ function download(data){
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 }
 
-export function Shelf({data,read,write,refresh,busy}){
+function Allocation({links,shelf,change,data,disabled,dirty}){
+  const [selected,pick]=useState([]);
+  const people=data.actors.filter(a=>a.id!==data.config.player);
+  const books=new Map(shelf.map(b=>[b.id,b.title]));
+  const assign=add=>assignReaders(links,shelf,people,data.config.player,selected,add);
+  const conflicts=bookConflicts(data.world,data.progress);
+  return <>
+    {!!links.length&&<details className="sl-allocation">
+      <summary>用书顺序与批量关联 · {links.length} 本<Icon i="down"/></summary>
+      <small>开局条目有独立额度。附加书先按触发条件排序，同级按下列顺序尝试发送，装不下的条目会跳过。</small>
+      {links.map(({id,actors},i)=><div key={id} className="sl-row">
+        <span className="sl-space">{i+1}　{books.get(id)}<small>{actors.length?people.filter(a=>actors.includes(a.id)).map(a=>a.name).join('、'):'仅导演'}</small></span>
+        <Btn i="up" label={'提前 '+books.get(id)} disabled={disabled||!i} onClick={()=>change(reorder(links,i,-1))}/>
+        <Btn i="down" label={'推后 '+books.get(id)} disabled={disabled||i===links.length-1} onClick={()=>change(reorder(links,i,1))}/>
+      </div>)}
+      {!!people.length&&<>
+        <small>选择角色，批量调整以上全部书。只会新增符合范围的关联，点「应用到本分支」后生效。</small>
+        <div className="sl-chips">{people.map(a=><button key={a.id} type="button" disabled={disabled} aria-label={'批量选择 '+a.name}
+          aria-pressed={selected.includes(a.id)} onClick={()=>pick(selected.includes(a.id)?selected.filter(id=>id!==a.id):[...selected,a.id])}>{a.name}</button>)}</div>
+        <div className="sl-row">{[true,false].map(add=>{
+          const next=assign(add),count=next.filter((link,i)=>link!==links[i]).length;
+          return <Btn key={String(add)} i={add?'plus':'close'} label={add?'添加到全部适用书':'从全部书移除'} disabled={disabled||!count} onClick={()=>change(next)}>
+            {add?'关联':'移除'} {count} 本</Btn>;
+        })}</div>
+      </>}
+    </details>}
+    {!!conflicts.length&&<details className="sl-allocation">
+      <summary>同名条目可能冲突 · {conflicts.length} 组<Icon i="down"/></summary>
+      <small>{dirty?'以下为修改前的结果。':''}当前分支中不同来源的同名条目内容有差异。各条仍需满足自己的触发和可见条件，不会互相覆盖。</small>
+      {conflicts.map(group=><div key={group[0].title}><strong>{group[0].title}</strong>
+        {group.map((w,i)=><small key={i}>{books.get(w.sourceBook)||'开局'} · 导演{w.performers?.length?'、'+(w.performers.includes('*')?'全体角色':w.performers.join('、')):''}</small>)}
+      </div>)}
+    </details>}
+  </>;
+}
+
+export function Shelf({data,read,write,refresh,busy,catalog}){
   const [links,change]=useState(data.links),[shelf,list]=useState(data.shelf);
   const [draft,edit]=useState(),[index,page]=useState(0),[waiting,wait]=useState(false);
-  const [message,notify]=useState(''),file=useRef();
+  const [message,notify]=useState(''),file=useRef(),original=useRef();
   const [sourceId,sourceBook]=useState(''),[replace,setReplace]=useState(false);
   const linked=links.find(l=>l.id===sourceId);
   const disabled=busy||waiting||data.busy;
   const dirty=JSON.stringify(links)!==JSON.stringify(data.links);
   const entry=draft?.world[index];
+  const {filtered,controls}=useFilter(shelf,'book',catalog,'独立书库');
   useEffect(()=>list(data.shelf),[data.shelf]);
   function patch(values){
     edit({...draft,world:draft.world.map((w,i)=>i===index?{...w,...values}:w)});
   }
   function update(id,actors){
-    const rows=links.filter(x=>x.id!==id);
-    if(actors){
+    if(actors&&!links.some(l=>l.id===id)){
       const title=shelf.find(b=>b.id===id)?.title;
-      if(rows.some(l=>shelf.find(b=>b.id===l.id)?.title===title)){
+      if(links.some(l=>shelf.find(b=>b.id===l.id)?.title===title)){
         notify('该书已有一个版本启用，请先取消旧版，或编辑旧版并替换关联。');return;
       }
-      rows.push({id,actors:[...actors].sort()});
     }
     notify('');
-    change(rows);
+    change(setRecipients(links,id,actors));
   }
   async function save(value){
     const out=await read('saveWorldbook',{data:value});
@@ -90,24 +164,24 @@ export function Shelf({data,read,write,refresh,busy}){
   }
   async function open(id){
     wait(true);const v=id?await read('readWorldbook',{book:id}):{title:'',format:fmt,world:[empty()]};
-    if(v){edit(v);page(0);notify('');sourceBook(id);setReplace(links.some(l=>l.id===id))}
+    if(v){original.current=v;edit(v);page(0);notify('');sourceBook(id);setReplace(links.some(l=>l.id===id))}
     wait(false);
   }
-  return <div className="sl-shelf">
+  return <div className="sl-shelf" data-sl-dirty={dirty||undefined}>
     <div className="sl-row">
       <Icon i="book"/><strong>独立书库</strong><small>已启用 {data.links.length} / {shelf.length}</small><div className="sl-space"/>
       <input hidden ref={file} type="file" accept=".json" multiple onChange={upload} aria-label="选择世界书文件"/>
       <Btn i="upload" label="导入世界书" disabled={disabled} onClick={()=>file.current.click()}/>
-      <Btn i="write" label="新建世界书" disabled={disabled||!!draft} onClick={()=>open()}/>
+      <Btn i="write" label="新建世界书" disabled={disabled||!!draft} onClick={()=>open()}>新建书</Btn>
     </div>
-    <small>书库跨会话共用。选择本局用书，点选可接收提示的角色。未选角色时仅导演可见。</small>
+    <small>世界书可供多个故事使用，每个角色也能同时用多本书。选好本局用书后，点选可接收提示的角色。未选角色时仅导演可见。</small>
     {data.progress?.map(m=><details className="sl-step" key={m.name}>
       <summary><Icon i={m.done?'check':'motion'} size={17}/><strong>{m.name}</strong><small>{m.done?'已完成':'进行中'}</small><Icon i="down" size={16}/></summary>
       <p>根据本分支里的玩家动作自动记录。仅在识别有误时校正，校正会保留旧版本，不改对白和角色记忆。</p>
       <button className="sl-btn" disabled={disabled||dirty||!data.config.active} onClick={()=>write('setMilestone',{name:m.name,done:!m.done})}>{m.done?'改为未完成':'确认已发生'}</button>
     </details>)}
     {message&&<small role="status">{message}</small>}
-    {draft&&<form className="sl-edition" onSubmit={async e=>{
+    {draft&&<form className="sl-edition" data-sl-dirty={draft!==original.current||undefined} onInputCapture={markDraft} onSubmit={async e=>{
       e.preventDefault();wait(true);const saved=await save({...draft,world:draft.world.map(w=>({...w,keys:w.keys.map(k=>k.trim()).filter(Boolean)}))});wait(false);
       if(!saved)return;
       if(linked&&replace&&saved.id!==sourceId){
@@ -147,13 +221,16 @@ export function Shelf({data,read,write,refresh,busy}){
         <button disabled={disabled||!!linked&&replace&&(dirty||!data.config.active)||draft.world.some(w=>!w.title.trim()||!w.text.trim())} className="sl-btn sl-accent" type="submit"><Icon i="save"/>另存新版本</button>
       </div>
     </form>}
-    {shelf.map(b=>{
+    <Allocation {...{data,links,change,shelf,dirty}} disabled={disabled||!!draft}/>
+    {!!shelf.length&&controls}
+    {!!shelf.length&&!filtered.length&&<small>没有符合条件的世界书</small>}
+    {filtered.map(b=>{
       const link=links.find(l=>l.id===b.id);
       const allowed=data.actors.filter(a=>a.id!==data.config.player&&(!b.eligible||b.eligible.includes(a.name)));
       const names=data.actors.filter(a=>link?.actors.includes(a.id)).map(a=>a.name);
       return <div className="sl-volume" key={b.id} data-on={!!link}>
         <div className="sl-row">
-          <button className="sl-volume-toggle" aria-label={'启用世界书 '+b.title} aria-pressed={!!link} disabled={disabled||!!draft} onClick={()=>update(b.id,link?null:b.eligible?allowed.map(a=>a.id):[])}>
+          <button className="sl-volume-toggle" aria-label={'启用世界书 '+b.title} aria-pressed={!!link} disabled={disabled||!!draft} onClick={()=>update(b.id,link?null:[])}>
             <i>{link&&<Icon i="check" size={15}/>}</i>
             <span><strong>{b.title}</strong><small>{b.count} 条 · {b.id.slice(0,6)}{link?' · '+(names.join('、')||'仅导演'):''}</small></span>
           </button>
@@ -161,6 +238,7 @@ export function Shelf({data,read,write,refresh,busy}){
           <Retire kind="book" book={b} {...{data,write}} disabled={disabled||!!draft||dirty}/>
           <Btn i="download" label={'导出 '+b.title} onClick={async()=>{const v=await read('readWorldbook',{book:b.id});if(v)download(v)}}/>
         </div>
+        <Labels kind="book" item={b} catalog={catalog} disabled={disabled||!!draft||dirty}/>
         {b.eligible&&<small>{b.eligible.length?'仅可关联　'+b.eligible.join('、'):'只供导演使用'}</small>}
         {link&&!!allowed.length&&<div className="sl-chips">{allowed.map(a=>
           <button key={a.id} aria-pressed={link.actors.includes(a.id)} disabled={disabled||!!draft} onClick={()=>update(b.id,link.actors.includes(a.id)?link.actors.filter(x=>x!==a.id):[...link.actors,a.id])}>{a.name}</button>)}</div>}

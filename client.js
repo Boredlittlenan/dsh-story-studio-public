@@ -37,11 +37,13 @@ __export(main_exports, {
   name: () => name
 });
 module.exports = __toCommonJS(main_exports);
-var import_react13 = __toESM(require("react"), 1);
+var import_react17 = __toESM(require("react"), 1);
 
 // ui/icon.jsx
 var import_react = __toESM(require("react"), 1);
 var iconPaths = {
+  phone: "M7 2.5h10a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2ZM10 5h4m-3 13.5h2",
+  letter: "M3 5h18v14H3zM3 6l9 7 9-7",
   user: "M12 3a4 4 0 1 0 .1 0ZM4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2",
   vertical: "M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4",
   horizontal: "M3 9h5v6H3zM16 3h5v6h-5zM16 15h5v6h-5zM8 12h4m4-6h-4v12h4",
@@ -104,8 +106,8 @@ var iconPaths = {
 function Icon({ i, size = 17 }) {
   return /* @__PURE__ */ import_react.default.createElement("svg", { "aria-hidden": "true", width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.7", strokeLinecap: "round", strokeLinejoin: "round" }, /* @__PURE__ */ import_react.default.createElement("path", { d: iconPaths[i] }));
 }
-function Btn({ i, label, children, cls = "", ...p }) {
-  return /* @__PURE__ */ import_react.default.createElement("button", { type: "button", className: "sl-btn " + cls, title: label, "aria-label": label, ...p }, /* @__PURE__ */ import_react.default.createElement(Icon, { i }), children);
+function Btn({ i, label: label2, children, cls = "", ...p }) {
+  return /* @__PURE__ */ import_react.default.createElement("button", { type: "button", className: "sl-btn " + cls, title: label2, "aria-label": label2, ...p }, /* @__PURE__ */ import_react.default.createElement(Icon, { i }), children);
 }
 
 // lexicon.json
@@ -166,7 +168,7 @@ var affectionateAct = pattern(String.raw`靠(?:在|上|着|进|过去|紧)|贴(?
 var promised = pattern(String.raw`想(?:亲你|抱你|吻你|摸你|亲我|吻我)|我想让你.{0,5}(?:亲|抱|吻|搂|摸)|(?:想跟|想和)[你您].{0,6}(?:亲近|{{invite}}|亲密)`);
 
 // ui/panel.jsx
-var import_react11 = __toESM(require("react"), 1);
+var import_react15 = __toESM(require("react"), 1);
 
 // tavern.mjs
 function importFiles(files) {
@@ -220,9 +222,9 @@ var moods = {
   close: ["心动 爱慕 迷恋 痴迷 害羞 羞涩 羞怯 羞耻 羞臊 窘迫 尴尬 吃醋 醋意 渴望 渴求 情动 动情", ...words("moods"), "隐忍 克制 难耐 沉醉 迷醉 迷乱 陶醉 狂喜不已"].join(" ")
 };
 var moodTones = Object.fromEntries(Object.entries(moods).flatMap(([tone, list]) => list.split(" ").map((m) => [m, tone])));
-function publicMood(label) {
-  if (typeof label !== "string") return;
-  const v = label.trim();
+function publicMood(label2) {
+  if (typeof label2 !== "string") return;
+  const v = label2.trim();
   return Object.hasOwn(moodTones, v) ? v : void 0;
 }
 function dialogueMood(part) {
@@ -324,8 +326,8 @@ var ageNames = { child: "童声", young: "年轻", middle_aged: "成熟", old: "
 var azureName = (v) => v?.replace("zh-CN-", "").replace("Neural", "");
 var labelOf = (v) => v.provider === "azure" ? azureName(v.azure) : v.label || "待选声线";
 var art = (v) => ({ level: v.level, direction: v.direction });
-function Switches({ items, value, onChange, label }) {
-  return /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-switch", role: "group", "aria-label": label }, items.map(([key, title2]) => /* @__PURE__ */ import_react2.default.createElement("button", { type: "button", key, "aria-pressed": value === key, onClick: () => onChange(key) }, title2)));
+function Switches({ items, value, onChange, label: label2 }) {
+  return /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-switch", role: "group", "aria-label": label2 }, items.map(([key, title2]) => /* @__PURE__ */ import_react2.default.createElement("button", { type: "button", key, "aria-pressed": value === key, onClick: () => onChange(key) }, title2)));
 }
 function Face({ name: name2, photo }) {
   return /* @__PURE__ */ import_react2.default.createElement("span", { className: "sl-v-face" }, photo ? /* @__PURE__ */ import_react2.default.createElement("img", { alt: "", src: photo }) : Array.from(name2)[0]);
@@ -557,7 +559,7 @@ function Desk({ scope, who, cast, caption: caption2, photo, apply: apply2, setti
   } }, title2))), service !== cast.provider && tab2 !== "design" && tab2 !== "space" && /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-top" }, /* @__PURE__ */ import_react2.default.createElement("small", null, "当前仍用 ", services[cast.provider], "，采用后切换。"), (!cloud || cast.voice) && /* @__PURE__ */ import_react2.default.createElement(Btn, { i: "check", disabled: busy, label: "采用该声源", onClick: () => apply2({ provider: service }) }, "采用 ", cloud ? cast.label : azureName(cast.azure))), tab2 === "library" && /* @__PURE__ */ import_react2.default.createElement(Library, { key: service, ...common, ...{ cloud, data, Pick: Pick2 } }), cloud && /* @__PURE__ */ import_react2.default.createElement("div", { hidden: tab2 !== "design" }, /* @__PURE__ */ import_react2.default.createElement(Design, { ...common, ...{ who, card }, done: () => select("library") })), cloud && tab2 === "style" && /* @__PURE__ */ import_react2.default.createElement(Expression, { ...common }), tab2 === "space" && (available ? /* @__PURE__ */ import_react2.default.createElement(Space, { sample: audition, ...{ audio, data, configure, Choice: Choice2, busy } }) : /* @__PURE__ */ import_react2.default.createElement("small", null, "请先为角色选择可用声线。")), audio.error && /* @__PURE__ */ import_react2.default.createElement("small", { role: "alert" }, audio.error)));
 }
 function Voice({ data, roster, configure, write, audio, busy, Pick: Pick2, Choice: Choice2, request }) {
-  const [chosen, pick] = (0, import_react2.useState)("@director"), [account, open] = (0, import_react2.useState)(data.speech ? "" : "breeze"), anchor = (0, import_react2.useRef)();
+  const [chosen, pick] = (0, import_react2.useState)("@director"), [account, open] = (0, import_react2.useState)(""), anchor = (0, import_react2.useRef)();
   const player = roster.find(([id]) => id === data.config.player);
   const roles = [["@director", "导演"], ["@narrator", "旁白"], ["@player", player ? "玩家 · " + player[1] : "玩家"], ...roster.filter(([id]) => id !== data.config.player)];
   const [who, caption2] = roles.find(([id]) => id === chosen) || roles[0];
@@ -584,8 +586,8 @@ function Voice({ data, roster, configure, write, audio, busy, Pick: Pick2, Choic
   };
   const apply2 = (patch) => {
     const next = { ...cast, ...patch };
-    const { provider, voice, label, level, direction } = next;
-    return save({ cast: { provider, voice, label, level, direction }, azure: next.azure });
+    const { provider, voice, label: label2, level, direction } = next;
+    return save({ cast: { provider, voice, label: label2, level, direction }, azure: next.azure });
   };
   return /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-sound" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-tools", ref: anchor }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-services" }, /* @__PURE__ */ import_react2.default.createElement("strong", null, "语音服务"), Object.entries(services).map(([id, title3]) => {
     const active = id === "breeze" ? data.breeze.ready : data.azure;
@@ -603,7 +605,7 @@ function Voice({ data, roster, configure, write, audio, busy, Pick: Pick2, Choic
       title3,
       /* @__PURE__ */ import_react2.default.createElement(Icon, { i: account === id ? "up" : "down", size: 15 })
     );
-  })), account && /* @__PURE__ */ import_react2.default.createElement(Account, { key: account, service: account, ...{ data, write, busy, request, Choice: Choice2 }, close: () => settings("") })), /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-body" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-side" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-auto sl-group", "data-playing": audio.playing }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-top" }, /* @__PURE__ */ import_react2.default.createElement("strong", { className: "sl-inline" }, /* @__PURE__ */ import_react2.default.createElement(Icon, { i: "speaker" }), "自动朗读"), audio.playing && /* @__PURE__ */ import_react2.default.createElement(Btn, { i: "stop", label: "停止本次朗读", onClick: audio.stop })), data.speech ? /* @__PURE__ */ import_react2.default.createElement(Switches, { label: "自动朗读", value: audio.mode, onChange: audio.change, items: [["off", "关闭"], ["dialogue", "仅对白"], ["reply", "含旁白"]] }) : /* @__PURE__ */ import_react2.default.createElement("small", null, "先连接一个语音服务。"), audio.mode !== "off" && data.speech && /* @__PURE__ */ import_react2.default.createElement("small", null, "只读本页的新回复，跳过内心和玩家输入。"), !audio.preview && audio.error && /* @__PURE__ */ import_react2.default.createElement("small", { role: "alert" }, audio.error)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-mobile" }, /* @__PURE__ */ import_react2.default.createElement(Pick2, { label: "发声角色", items: roles, value: who, onChange: change })), /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-group sl-v-roster" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-top" }, /* @__PURE__ */ import_react2.default.createElement("strong", null, "角色配音"), /* @__PURE__ */ import_react2.default.createElement("small", null, roles.length, " 位")), /* @__PURE__ */ import_react2.default.createElement("div", null, roles.map(([id, name2]) => {
+  })), !account && !data.speech && /* @__PURE__ */ import_react2.default.createElement("small", null, "需要朗读或试听时，点上方服务名连接。文字故事可直接使用。"), account && /* @__PURE__ */ import_react2.default.createElement(Account, { key: account, service: account, ...{ data, write, busy, request, Choice: Choice2 }, close: () => settings("") })), /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-body" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-side" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-auto sl-group", "data-playing": audio.playing }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-top" }, /* @__PURE__ */ import_react2.default.createElement("strong", { className: "sl-inline" }, /* @__PURE__ */ import_react2.default.createElement(Icon, { i: "speaker" }), "自动朗读"), audio.playing && /* @__PURE__ */ import_react2.default.createElement(Btn, { i: "stop", label: "停止本次朗读", onClick: audio.stop })), data.speech ? /* @__PURE__ */ import_react2.default.createElement(Switches, { label: "自动朗读", value: audio.mode, onChange: audio.change, items: [["off", "关闭"], ["dialogue", "仅对白"], ["reply", "含旁白"]] }) : /* @__PURE__ */ import_react2.default.createElement("small", null, "先连接一个语音服务。"), audio.mode !== "off" && data.speech && /* @__PURE__ */ import_react2.default.createElement("small", null, "只读本页的新回复，跳过内心和玩家输入。"), !audio.preview && audio.error && /* @__PURE__ */ import_react2.default.createElement("small", { role: "alert" }, audio.error)), /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-mobile" }, /* @__PURE__ */ import_react2.default.createElement(Pick2, { label: "发声角色", items: roles, value: who, onChange: change })), /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-group sl-v-roster" }, /* @__PURE__ */ import_react2.default.createElement("div", { className: "sl-v-top" }, /* @__PURE__ */ import_react2.default.createElement("strong", null, "角色配音"), /* @__PURE__ */ import_react2.default.createElement("small", null, roles.length, " 位")), /* @__PURE__ */ import_react2.default.createElement("div", null, roles.map(([id, name2]) => {
     const v = get(id);
     return /* @__PURE__ */ import_react2.default.createElement("button", { key: id, type: "button", "aria-pressed": id === who, onClick: () => change(id) }, /* @__PURE__ */ import_react2.default.createElement(Face, { name: name2, photo: data.faces?.[id === "@player" ? cfg.player : id] }), /* @__PURE__ */ import_react2.default.createElement("span", null, /* @__PURE__ */ import_react2.default.createElement("b", null, name2), /* @__PURE__ */ import_react2.default.createElement("small", null, services[v.provider], " · ", labelOf(v))), who === id && /* @__PURE__ */ import_react2.default.createElement(Icon, { i: "voices" }));
   })))), /* @__PURE__ */ import_react2.default.createElement(Desk, { scope, key: who + ":" + data.breeze.ready + ":" + cast.provider, photo: data.faces?.[who === "@player" ? cfg.player : who], ...{ who, cast, caption: caption2, apply: apply2, settings, data, audio, request, Pick: Pick2, busy, configure, Choice: Choice2 } })));
@@ -632,6 +634,12 @@ var import_react5 = __toESM(require("react"), 1);
 
 // ui/manage.jsx
 var import_react4 = __toESM(require("react"), 1);
+function canDiscard(root) {
+  return !(root?.hasAttribute("data-sl-dirty") || root?.querySelector("[data-sl-dirty]")) || window.confirm("还有未保存的修改。放弃修改并离开吗？取消可继续编辑。");
+}
+function markDraft(e) {
+  if (!e.target.closest(".sl-menu")) e.currentTarget.dataset.slDirty = "true";
+}
 var labels = { role: "角色", world: "世界设定", rule: "导演条目", address: "称呼", relationship: "关系", profile: "个人设定", observation: "手填记忆" };
 function makeDraft(data, row) {
   const type = row.kind, actor = row.owner;
@@ -650,16 +658,19 @@ function makeDraft(data, row) {
 }
 function Manage({ row, write, data, busy }) {
   const [mode, set] = (0, import_react4.useState)(""), [value, edit] = (0, import_react4.useState)(null), [error, warn] = (0, import_react4.useState)("");
-  const type = row.kind, label = labels[type], role = type === "role", addr = type === "address", rule = type === "rule";
+  const type = row.kind, label2 = labels[type], role = type === "role", addr = type === "address", rule = type === "rule";
   const manual = row.slot?.startsWith("manual.");
   const blocked = busy || data.busy || !data.config.active;
+  const editor = (0, import_react4.useRef)();
   const open = (m) => {
+    if (!canDiscard(editor.current)) return;
     warn("");
     edit({ ...makeDraft(data, row), branch: data.branch, rev: data.rev });
     set(m);
   };
   const action = mode === "remove" ? "移除" : mode === "reset" ? "恢复原值" : "保存";
   const patch = (p) => edit({ ...value, ...p });
+  const dirty = mode === "edit" && Object.entries(makeDraft(data, row)).some(([k, v]) => JSON.stringify(v) !== JSON.stringify(value[k]));
   const stale = value && (value.rev !== data.rev || value.branch !== data.branch);
   const item = (i, p) => patch({ forms: value.forms.map((f, j) => i === j ? { ...f, ...p } : f) });
   const save = async (e) => {
@@ -680,7 +691,7 @@ function Manage({ row, write, data, busy }) {
   };
   const who = (id) => data.actors.find((a) => a.id === id)?.name;
   const linked = role && data.fields.filter((f) => ["address", "relationship"].includes(f.kind) && (f.owner === row.owner || f.slot === "tie." + row.owner || f.kind === "address" && JSON.parse(f.body).target === row.owner)).length;
-  return /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-manage" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-row" }, type === "relationship" && /* @__PURE__ */ import_react4.default.createElement("small", { className: "sl-space" }, who(row.owner), " → ", who(row.slot.slice(4))), type === "observation" && /* @__PURE__ */ import_react4.default.createElement("small", { className: "sl-space" }, row.slot.slice(19)), /* @__PURE__ */ import_react4.default.createElement(Btn, { label: "编辑" + label, i: "edit", disabled: blocked, onClick: () => open("edit") }), (role || rule || row.n > 0) && /* @__PURE__ */ import_react4.default.createElement(Btn, { label: "恢复" + label + "原值", i: "rewind", disabled: blocked, onClick: () => open("reset") }), /* @__PURE__ */ import_react4.default.createElement(Btn, { label: "移除" + label, i: "trash", disabled: blocked || role && row.owner === data.config.player, onClick: () => open("remove") })), mode && /* @__PURE__ */ import_react4.default.createElement("form", { className: "sl-setting", onSubmit: save }, /* @__PURE__ */ import_react4.default.createElement("strong", null, mode === "edit" ? "编辑" + label : action + " · " + (row.name || value.title || label)), mode === "edit" ? /* @__PURE__ */ import_react4.default.createElement(import_react4.default.Fragment, null, role && /* @__PURE__ */ import_react4.default.createElement("label", null, "角色名", /* @__PURE__ */ import_react4.default.createElement("input", { required: true, maxLength: 40, value: value.name, onChange: (e) => patch({ name: e.target.value }) })), manual && /* @__PURE__ */ import_react4.default.createElement("label", null, "条目名", /* @__PURE__ */ import_react4.default.createElement("input", { required: true, maxLength: type === "world" ? 160 : 46, value: value.title, onChange: (e) => patch({ title: e.target.value }) })), addr ? /* @__PURE__ */ import_react4.default.createElement(import_react4.default.Fragment, null, /* @__PURE__ */ import_react4.default.createElement("label", null, "场合", /* @__PURE__ */ import_react4.default.createElement("input", { required: true, maxLength: 48, value: value.scene, onChange: (e) => patch({ scene: e.target.value }) })), /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-chips" }, [["direct", "当面"], ["mention", "提及"]].map(([key, t]) => /* @__PURE__ */ import_react4.default.createElement("button", { key, type: "button", "aria-pressed": value.use === key, onClick: () => patch({ use: key }) }, t))), value.forms.map((f, i) => /* @__PURE__ */ import_react4.default.createElement("div", { key: i, className: "sl-forms" }, /* @__PURE__ */ import_react4.default.createElement("input", { "aria-label": "称呼 " + (i + 1), placeholder: "称呼", required: true, maxLength: 32, value: f.name, onChange: (e) => item(i, { name: e.target.value }) }), /* @__PURE__ */ import_react4.default.createElement("input", { "aria-label": "使用时机 " + (i + 1), placeholder: "使用时机", required: true, maxLength: 80, value: f.when, onChange: (e) => item(i, { when: e.target.value }) }), /* @__PURE__ */ import_react4.default.createElement(Btn, { label: "移除第" + (i + 1) + "项称呼", i: "trash", disabled: value.forms.length === 1, onClick: () => patch({ forms: value.forms.filter((_, j) => i !== j) }) }), /* @__PURE__ */ import_react4.default.createElement("details", null, /* @__PURE__ */ import_react4.default.createElement("summary", null, "使用条件 ", f.condition ? "· 已设置" : ""), /* @__PURE__ */ import_react4.default.createElement("input", { "aria-label": "条件 " + (i + 1), placeholder: '例如 {"旁人":false}', value: f.condition || "", onChange: (e) => item(i, { condition: e.target.value }) }), /* @__PURE__ */ import_react4.default.createElement("small", null, "留空不限。条件值支持文字与 true / false。")))), /* @__PURE__ */ import_react4.default.createElement(Btn, { label: "增加称呼", i: "plus", disabled: value.forms.length >= 24, onClick: () => patch({ forms: [...value.forms, { name: "", when: "备选" }] }) }, "增加称呼")) : /* @__PURE__ */ import_react4.default.createElement("label", null, role ? "角色卡正文" : type === "relationship" ? "对方是我的" : "内容", /* @__PURE__ */ import_react4.default.createElement("textarea", { required: true, rows: role ? 9 : 4, value: value.text, maxLength: role ? 32e3 : type === "relationship" ? 240 : type === "observation" ? 4e3 : rule || type === "world" ? 5e4 : 1800, onChange: (e) => patch({ text: e.target.value }) })), rule && /* @__PURE__ */ import_react4.default.createElement("button", { className: "sl-choice", type: "button", role: "switch", "aria-checked": value.enabled, onClick: () => patch({ enabled: !value.enabled }) }, "本分支启用", /* @__PURE__ */ import_react4.default.createElement("span", null))) : /* @__PURE__ */ import_react4.default.createElement("p", null, mode === "remove" ? role ? "将从当前阵容移除，并解除 " + linked + " 条关系或称呼与这个角色的世界书关联。保留历史对白、旧版本与原始卡片。" : rule ? "本分支停用此条目，仍可在此恢复。" : "所选设定将从当前分支移除。" : "恢复开局值，开局没有的条目会移除。"), /* @__PURE__ */ import_react4.default.createElement("small", null, "保存会保留原分支。", role ? "改名不重写旧对白和卡片正文里的称呼。" : ""), stale || error ? /* @__PURE__ */ import_react4.default.createElement("small", { role: "alert" }, stale ? "版本已切换，请重新打开。" : error) : null, /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react4.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react4.default.createElement(Btn, { i: "close", label: "取消修改", onClick: () => set("") }, "取消"), /* @__PURE__ */ import_react4.default.createElement(Btn, { type: "submit", cls: "sl-accent", label: action + label, disabled: blocked || stale, i: "check" }, action))));
+  return /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-manage" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-row" }, type === "relationship" && /* @__PURE__ */ import_react4.default.createElement("small", { className: "sl-space" }, who(row.owner), " → ", who(row.slot.slice(4))), type === "observation" && /* @__PURE__ */ import_react4.default.createElement("small", { className: "sl-space" }, row.slot.slice(19)), /* @__PURE__ */ import_react4.default.createElement(Btn, { label: "编辑" + label2, i: "edit", disabled: blocked, onClick: () => open("edit") }, role && "编辑"), (role || rule || row.n > 0) && /* @__PURE__ */ import_react4.default.createElement(Btn, { label: "恢复" + label2 + "原值", i: "rewind", disabled: blocked, onClick: () => open("reset") }, role && "恢复"), /* @__PURE__ */ import_react4.default.createElement(Btn, { label: "移除" + label2, i: "trash", disabled: blocked || role && row.owner === data.config.player, onClick: () => open("remove") }, role && "移除")), mode && /* @__PURE__ */ import_react4.default.createElement("form", { ref: editor, className: "sl-setting", "data-sl-dirty": dirty || void 0, onSubmit: save }, /* @__PURE__ */ import_react4.default.createElement("strong", null, mode === "edit" ? "编辑" + label2 : action + " · " + (row.name || value.title || label2)), mode === "edit" ? /* @__PURE__ */ import_react4.default.createElement(import_react4.default.Fragment, null, role && /* @__PURE__ */ import_react4.default.createElement("label", null, "角色名", /* @__PURE__ */ import_react4.default.createElement("input", { required: true, maxLength: 40, value: value.name, onChange: (e) => patch({ name: e.target.value }) })), manual && /* @__PURE__ */ import_react4.default.createElement("label", null, "条目名", /* @__PURE__ */ import_react4.default.createElement("input", { required: true, maxLength: type === "world" ? 160 : 46, value: value.title, onChange: (e) => patch({ title: e.target.value }) })), addr ? /* @__PURE__ */ import_react4.default.createElement(import_react4.default.Fragment, null, /* @__PURE__ */ import_react4.default.createElement("label", null, "场合", /* @__PURE__ */ import_react4.default.createElement("input", { required: true, maxLength: 48, value: value.scene, onChange: (e) => patch({ scene: e.target.value }) })), /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-chips" }, [["direct", "当面"], ["mention", "提及"]].map(([key, t]) => /* @__PURE__ */ import_react4.default.createElement("button", { key, type: "button", "aria-pressed": value.use === key, onClick: () => patch({ use: key }) }, t))), value.forms.map((f, i) => /* @__PURE__ */ import_react4.default.createElement("div", { key: i, className: "sl-forms" }, /* @__PURE__ */ import_react4.default.createElement("input", { "aria-label": "称呼 " + (i + 1), placeholder: "称呼", required: true, maxLength: 32, value: f.name, onChange: (e) => item(i, { name: e.target.value }) }), /* @__PURE__ */ import_react4.default.createElement("input", { "aria-label": "使用时机 " + (i + 1), placeholder: "使用时机", required: true, maxLength: 80, value: f.when, onChange: (e) => item(i, { when: e.target.value }) }), /* @__PURE__ */ import_react4.default.createElement(Btn, { label: "移除第" + (i + 1) + "项称呼", i: "trash", disabled: value.forms.length === 1, onClick: () => patch({ forms: value.forms.filter((_, j) => i !== j) }) }), /* @__PURE__ */ import_react4.default.createElement("details", null, /* @__PURE__ */ import_react4.default.createElement("summary", null, "使用条件 ", f.condition ? "· 已设置" : ""), /* @__PURE__ */ import_react4.default.createElement("input", { "aria-label": "条件 " + (i + 1), placeholder: '例如 {"旁人":false}', value: f.condition || "", onChange: (e) => item(i, { condition: e.target.value }) }), /* @__PURE__ */ import_react4.default.createElement("small", null, "留空不限。条件值支持文字与 true / false。")))), /* @__PURE__ */ import_react4.default.createElement(Btn, { label: "增加称呼", i: "plus", disabled: value.forms.length >= 24, onClick: () => patch({ forms: [...value.forms, { name: "", when: "备选" }] }) }, "增加称呼")) : /* @__PURE__ */ import_react4.default.createElement("label", null, role ? "角色卡正文" : type === "relationship" ? "对方是我的" : "内容", /* @__PURE__ */ import_react4.default.createElement("textarea", { required: true, rows: role ? 9 : 4, value: value.text, maxLength: role ? 32e3 : type === "relationship" ? 240 : type === "observation" ? 4e3 : rule || type === "world" ? 5e4 : 1800, onChange: (e) => patch({ text: e.target.value }) })), rule && /* @__PURE__ */ import_react4.default.createElement("button", { className: "sl-choice", type: "button", role: "switch", "aria-checked": value.enabled, onClick: () => patch({ enabled: !value.enabled }) }, "本分支启用", /* @__PURE__ */ import_react4.default.createElement("span", null))) : /* @__PURE__ */ import_react4.default.createElement("p", null, mode === "remove" ? role ? "将从当前阵容移除，并解除 " + linked + " 条关系或称呼与这个角色的世界书关联。保留历史对白、旧版本与原始卡片。" : rule ? "本分支停用此条目，仍可在此恢复。" : "所选设定将从当前分支移除。" : "恢复开局值，开局没有的条目会移除。"), /* @__PURE__ */ import_react4.default.createElement("small", null, "保存会保留原分支。", role ? "改名不重写旧对白和卡片正文里的称呼。" : ""), stale || error ? /* @__PURE__ */ import_react4.default.createElement("small", { role: "alert" }, stale ? "版本已切换，请重新打开。" : error) : null, /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react4.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react4.default.createElement(Btn, { i: "close", label: "取消修改", onClick: () => set("") }, "取消"), /* @__PURE__ */ import_react4.default.createElement(Btn, { type: "submit", cls: "sl-accent", label: action + label2, disabled: blocked || stale, i: "check" }, action))));
 }
 function Archive({ kind, data, write, disabled }) {
   const rows = data.archive?.[kind] || [];
@@ -693,45 +704,9 @@ function Retire({ kind, book, data, write, disabled }) {
     if (window.confirm("从资料库移除「" + book.title + " · " + book.id.slice(0, 6) + "」？已使用的会话和分支仍可读取，可在已移除中恢复。")) write("archive", { kind, book: book.id, remove: true });
   } });
 }
-function Openings({ data, read, write, disabled, select }) {
-  const [draft, edit] = (0, import_react4.useState)(null), [error, warn] = (0, import_react4.useState)(""), [actor, pick] = (0, import_react4.useState)(0);
-  const [raw, setRaw] = (0, import_react4.useState)(null);
-  const current = draft?.characters[actor];
-  const patch = (p) => edit({ ...draft, characters: draft.characters.map((c, i) => i === actor ? { ...c, ...p } : c) });
-  async function save(e) {
-    e.preventDefault();
-    warn("");
-    try {
-      const data2 = raw === null ? { ...draft, world: JSON.parse(draft.world) } : JSON.parse(raw);
-      const v = await read("importOpening", { data: data2 });
-      if (v) {
-        edit(null);
-        await select(v.book);
-      }
-    } catch {
-      warn("请检查开局或条目的 JSON 格式。");
-    }
-  }
-  return /* @__PURE__ */ import_react4.default.createElement("details", { className: "sl-archive" }, /* @__PURE__ */ import_react4.default.createElement("summary", null, /* @__PURE__ */ import_react4.default.createElement(Icon, { i: "edit", size: 16 }), "管理开局"), draft ? /* @__PURE__ */ import_react4.default.createElement("form", { className: "sl-setting", onSubmit: save }, raw !== null ? /* @__PURE__ */ import_react4.default.createElement("label", null, "完整开局 · JSON", /* @__PURE__ */ import_react4.default.createElement("textarea", { rows: 18, value: raw, onChange: (e) => setRaw(e.target.value) }), /* @__PURE__ */ import_react4.default.createElement("small", null, "改名或移除角色后，请同步检查关系、称呼和世界书里的人员引用。")) : /* @__PURE__ */ import_react4.default.createElement(import_react4.default.Fragment, null, /* @__PURE__ */ import_react4.default.createElement("label", null, "开局名称", /* @__PURE__ */ import_react4.default.createElement("input", { required: true, maxLength: 80, value: draft.title, onChange: (e) => edit({ ...draft, title: e.target.value }) })), current && /* @__PURE__ */ import_react4.default.createElement(import_react4.default.Fragment, null, /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-chips" }, draft.characters.map((c, i) => /* @__PURE__ */ import_react4.default.createElement("button", { type: "button", key: i, "aria-pressed": i === actor, onClick: () => pick(i) }, c.name))), /* @__PURE__ */ import_react4.default.createElement("label", null, "角色卡正文", /* @__PURE__ */ import_react4.default.createElement("textarea", { required: true, rows: 7, value: current.card, maxLength: 32e3, onChange: (e) => patch({ card: e.target.value }) })), /* @__PURE__ */ import_react4.default.createElement("details", { key: actor }, /* @__PURE__ */ import_react4.default.createElement("summary", null, "开局记忆 · ", current.memories?.length || 0), current.memories?.map((m, i) => /* @__PURE__ */ import_react4.default.createElement("div", { key: i }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react4.default.createElement("span", { className: "sl-space" }, "记忆 ", i + 1), /* @__PURE__ */ import_react4.default.createElement(Btn, { label: "移除记忆 " + (i + 1), i: "trash", onClick: () => patch({ memories: current.memories.filter((_, j) => i !== j) }) })), /* @__PURE__ */ import_react4.default.createElement("textarea", { required: true, "aria-label": "开局记忆 " + (i + 1), maxLength: 4e3, value: m, onChange: (e) => patch({ memories: current.memories.map((v, j) => i === j ? e.target.value : v) }) }))), /* @__PURE__ */ import_react4.default.createElement(Btn, { i: "plus", label: "补充开局记忆", onClick: () => patch({ memories: [...current.memories || [], ""] }) }, "补充记忆"))), /* @__PURE__ */ import_react4.default.createElement("details", null, /* @__PURE__ */ import_react4.default.createElement("summary", null, "开局世界条目 · JSON"), /* @__PURE__ */ import_react4.default.createElement("textarea", { rows: 9, "aria-label": "开局世界条目", value: draft.world, onChange: (e) => edit({ ...draft, world: e.target.value }) })), /* @__PURE__ */ import_react4.default.createElement(Btn, { i: "edit", label: "编辑完整开局", onClick: () => {
-    try {
-      setRaw(JSON.stringify({ ...draft, world: JSON.parse(draft.world) }, null, 2));
-      warn("");
-    } catch {
-      warn("请检查世界条目的 JSON 格式。");
-    }
-  } }, "完整开局 · 角色、关系与称呼")), /* @__PURE__ */ import_react4.default.createElement("small", null, "另存开局保留旧版与正在进行的故事。修改后的卡片可重新设置默认配音。"), error && /* @__PURE__ */ import_react4.default.createElement("small", { role: "alert" }, error), /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react4.default.createElement(Btn, { label: "放弃开局编辑", i: "close", onClick: () => edit(null) }), /* @__PURE__ */ import_react4.default.createElement(Btn, { type: "submit", cls: "sl-accent", i: "save", label: "另存开局", disabled }, "另存开局"))) : data.library.filter((b) => !data.archive.opening.some((x) => x.id === b.id)).map((b) => /* @__PURE__ */ import_react4.default.createElement("div", { className: "sl-row", key: b.id }, /* @__PURE__ */ import_react4.default.createElement("span", { className: "sl-space" }, b.title, /* @__PURE__ */ import_react4.default.createElement("small", null, b.characters, " 人 · ", b.id.slice(0, 6))), /* @__PURE__ */ import_react4.default.createElement(Btn, { i: "edit", label: "编辑开局 " + b.title, disabled, onClick: async () => {
-    const value = await read("book", { mode: "book:" + b.id });
-    if (value) {
-      warn("");
-      setRaw(null);
-      pick(0);
-      edit({ ...value, world: JSON.stringify(value.world, null, 2) });
-    }
-  } }), /* @__PURE__ */ import_react4.default.createElement(Retire, { ...{ data, write, disabled, book: b }, kind: "opening" }))), /* @__PURE__ */ import_react4.default.createElement(Archive, { ...{ data, write, disabled }, kind: "opening" }));
-}
 
 // ui/atlas.jsx
-var category = (label) => /父|母|爸|妈|爹|兄|姊|哥|姐|弟|妹|女儿|儿子|侄|姨|叔|舅|婶|孙|爷|奶|妻|夫|亲属|长辈|表亲/.test(label) ? "kin" : /同事|助理|负责人|家政|服务员|仆|雇|上司|下属|工作|员工|领导|学生|老师|同学|客户|同僚/.test(label) ? "work" : "other";
+var category = (label2) => /父|母|爸|妈|爹|兄|姊|哥|姐|弟|妹|女儿|儿子|侄|姨|叔|舅|婶|孙|爷|奶|妻|夫|亲属|长辈|表亲/.test(label2) ? "kin" : /同事|助理|负责人|家政|服务员|仆|雇|上司|下属|工作|员工|领导|学生|老师|同学|客户|同僚/.test(label2) ? "work" : "other";
 var kinds = { kin: "家人", work: "工作与学业", other: "其他往来" };
 var unique = (a) => [...new Set(a)];
 function Address({ item: e, byId, read, rev, data, write, busy }) {
@@ -753,6 +728,7 @@ function Address({ item: e, byId, read, rev, data, write, busy }) {
   return /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-rule" }, /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react5.default.createElement("strong", null, byId(e.owner)), /* @__PURE__ */ import_react5.default.createElement(Icon, { i: "arrow", size: 15 }), /* @__PURE__ */ import_react5.default.createElement("strong", null, byId(e.target)), /* @__PURE__ */ import_react5.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "rewind", label: "称呼沿革", "aria-expanded": !!history, onClick: toggle })), /* @__PURE__ */ import_react5.default.createElement("small", null, e.scene, " · ", e.use === "direct" ? "当面" : "转述"), e.forms.map((f) => /* @__PURE__ */ import_react5.default.createElement("div", { key: f.name, className: "sl-facet" }, /* @__PURE__ */ import_react5.default.createElement("b", null, f.name), /* @__PURE__ */ import_react5.default.createElement("small", null, f.when))), /* @__PURE__ */ import_react5.default.createElement(Manage, { row: e, ...{ data, write, busy } }), !history && e.reason && /* @__PURE__ */ import_react5.default.createElement("p", { className: "sl-basis" }, e.reason), history && /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-log" }, history.map((r) => /* @__PURE__ */ import_react5.default.createElement("article", { key: r.key }, /* @__PURE__ */ import_react5.default.createElement("small", null, r.n ? "第 " + r.n + " 条记录" : "开局"), /* @__PURE__ */ import_react5.default.createElement("strong", null, r.forms.map((f) => f.name).join(" / ")), r.reason && /* @__PURE__ */ import_react5.default.createElement("p", null, r.reason)))));
 }
 function Network({ actor, data, read, write, busy, pick, addAddress, initialPeer }) {
+  const detail = (0, import_react5.useRef)();
   const [selected, select] = (0, import_react5.useState)(initialPeer || ""), [page, go] = (0, import_react5.useState)(null), [list, setList] = (0, import_react5.useState)(false);
   const byId = (id) => data.actors.find((a) => a.id === id)?.name || "未知";
   const links = data.fields.filter((e) => e.kind === "relationship" || e.kind === "address").map((e) => {
@@ -764,12 +740,12 @@ function Network({ actor, data, read, write, busy, pick, addAddress, initialPeer
     const forward = relation(actor, id), reverse = relation(id, actor);
     const rules = links.filter((e) => e.forms && (e.owner === id || e.target === id));
     const type = category([forward, reverse].join(" "));
-    const label = forward || (!reverse ? "仅有称呼" : "我是" + reverse);
-    return { id, forward, reverse, rules, label, type };
+    const label2 = forward || (!reverse ? "仅有称呼" : "我是" + reverse);
+    return { id, forward, reverse, rules, label: label2, type };
   }).sort((a, b) => Number(!!b.rules.length) - Number(!!a.rules.length));
   if (!peers.length) return /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-empty" }, /* @__PURE__ */ import_react5.default.createElement(Icon, { i: "network", size: 29 }), "还没有与", byId(actor), "相关的关系或称呼", /* @__PURE__ */ import_react5.default.createElement("small", null, "点右上角加号补充，也可以随剧情建立。"));
-  const last = Math.floor((peers.length - 1) / 8), group = Math.min(last, page ?? Math.max(0, Math.floor(peers.findIndex((e) => e.id === initialPeer) / 8)));
-  const items = peers.slice(group * 8, group * 8 + 8);
+  const last = Math.floor((peers.length - 1) / 8), group2 = Math.min(last, page ?? Math.max(0, Math.floor(peers.findIndex((e) => e.id === initialPeer) / 8)));
+  const items = peers.slice(group2 * 8, group2 * 8 + 8);
   const current = items.find((e) => e.id === selected) || items[0];
   const points = items.map((entry, i) => {
     const theta = items.length === 1 ? 0 : items.length === 2 ? Math.PI * i : Math.PI * 2 * i / items.length - Math.PI / 2 + (items.length % 2 ? 0 : Math.PI / items.length);
@@ -777,41 +753,99 @@ function Network({ actor, data, read, write, busy, pick, addAddress, initialPeer
     return { ...entry, x, y };
   });
   const cx = items.length === 1 ? 24 : 50;
-  const choose = (id) => select(id);
-  return /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-network" }, /* @__PURE__ */ import_react5.default.createElement("section", { className: "sl-graph" }, /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-row sl-graph-title" }, /* @__PURE__ */ import_react5.default.createElement("strong", null, "人物关系"), /* @__PURE__ */ import_react5.default.createElement("small", null, peers.length, " 人"), /* @__PURE__ */ import_react5.default.createElement("span", { className: "sl-space" }), last > 0 && /* @__PURE__ */ import_react5.default.createElement(import_react5.default.Fragment, null, /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "left", label: "上一组", onClick: () => go(group - 1), disabled: !group }), /* @__PURE__ */ import_react5.default.createElement("small", null, group + 1, " / ", last + 1), /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "right", label: "下一组", onClick: () => go(group + 1), disabled: group >= last })), /* @__PURE__ */ import_react5.default.createElement(Btn, { i: list ? "network" : "list", label: list ? "显示关系图" : "显示关系列表", onClick: () => setList(!list) })), list ? /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-peers" }, items.map((e) => /* @__PURE__ */ import_react5.default.createElement("button", { key: e.id, "aria-pressed": current.id === e.id, onClick: () => choose(e.id) }, /* @__PURE__ */ import_react5.default.createElement(Seal, { name: byId(e.id) }), /* @__PURE__ */ import_react5.default.createElement("strong", null, byId(e.id)), /* @__PURE__ */ import_react5.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react5.default.createElement("small", null, e.label), /* @__PURE__ */ import_react5.default.createElement(Icon, { i: "right", size: 15 })))) : /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-map", "data-size": items.length }, /* @__PURE__ */ import_react5.default.createElement("svg", { className: "sl-lines", viewBox: "0 0 100 100", preserveAspectRatio: "none", "aria-hidden": "true" }, points.map(({ id, x, y, type }) => /* @__PURE__ */ import_react5.default.createElement("g", { key: id, "data-kind": type, "data-chosen": current.id === id }, /* @__PURE__ */ import_react5.default.createElement("path", { d: "M" + cx + " 50 Q" + ((cx + x) / 2 + (50 - y) * 0.21) + " " + ((50 + y) / 2 + (x - cx) * 0.21) + " " + x + " " + y, fill: "none", vectorEffect: "non-scaling-stroke" })))), /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-center", style: { left: cx + "%" } }, /* @__PURE__ */ import_react5.default.createElement("span", null, byId(actor))), points.map(({ id, x, y, label, type }) => /* @__PURE__ */ import_react5.default.createElement("button", { key: id, className: "sl-node", style: { left: x + "%", top: y + "%" }, title: byId(id) + " · " + label, "aria-pressed": current.id === id, "data-kind": type, onClick: () => choose(id) }, /* @__PURE__ */ import_react5.default.createElement(Seal, { name: byId(id) }), /* @__PURE__ */ import_react5.default.createElement("strong", null, byId(id)), /* @__PURE__ */ import_react5.default.createElement("small", null, label)))), /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-legend" }, unique(items.map((e) => e.type)).map((t) => /* @__PURE__ */ import_react5.default.createElement("small", { key: t, "data-kind": t }, /* @__PURE__ */ import_react5.default.createElement("i", null), kinds[t])))), /* @__PURE__ */ import_react5.default.createElement("section", { className: "sl-pair", key: current.id }, /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react5.default.createElement("strong", null, "关系与称呼"), /* @__PURE__ */ import_react5.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react5.default.createElement(Btn, { label: "补充对" + byId(current.id) + "的称呼", i: "write", onClick: () => addAddress(current.id) }), /* @__PURE__ */ import_react5.default.createElement(Btn, { label: "切换到" + byId(current.id) + "的视角", i: "flip", onClick: () => pick(current.id) })), /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-edge" }, /* @__PURE__ */ import_react5.default.createElement("div", null, /* @__PURE__ */ import_react5.default.createElement(Seal, { name: byId(actor) }), /* @__PURE__ */ import_react5.default.createElement("strong", null, byId(actor))), /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-arcs" }, !current.forward && !current.reverse ? /* @__PURE__ */ import_react5.default.createElement("small", null, "关系待定") : [current.forward, current.reverse].map((label, i) => /* @__PURE__ */ import_react5.default.createElement("div", { key: i, title: label || "还没有关系设定" }, label || "未设定", /* @__PURE__ */ import_react5.default.createElement("i", null)))), /* @__PURE__ */ import_react5.default.createElement("button", { title: "查看" + byId(current.id) + "的关系", onClick: () => pick(current.id) }, /* @__PURE__ */ import_react5.default.createElement(Seal, { name: byId(current.id) }), /* @__PURE__ */ import_react5.default.createElement("strong", null, byId(current.id)))), links.filter((e) => e.kind === "relationship" && (e.owner === current.id || e.target === current.id)).map((row) => /* @__PURE__ */ import_react5.default.createElement(Manage, { key: row.key, ...{ row, data, write, busy } })), current.rules.map((e) => /* @__PURE__ */ import_react5.default.createElement(Address, { key: e.key, ...{ item: e, byId, read, rev: data.rev, data, write, busy } })), !current.rules.length && /* @__PURE__ */ import_react5.default.createElement("small", { className: "sl-no-terms" }, "还没有记录这两人的称呼。")));
+  const choose = (id) => {
+    if (id !== current.id && canDiscard(detail.current)) select(id);
+  };
+  const move = (n) => {
+    if (canDiscard(detail.current)) go(n);
+  };
+  return /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-network" }, /* @__PURE__ */ import_react5.default.createElement("section", { className: "sl-graph" }, /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-row sl-graph-title" }, /* @__PURE__ */ import_react5.default.createElement("strong", null, "人物关系"), /* @__PURE__ */ import_react5.default.createElement("small", null, peers.length, " 人"), /* @__PURE__ */ import_react5.default.createElement("span", { className: "sl-space" }), last > 0 && /* @__PURE__ */ import_react5.default.createElement(import_react5.default.Fragment, null, /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "left", label: "上一组", onClick: () => move(group2 - 1), disabled: !group2 }), /* @__PURE__ */ import_react5.default.createElement("small", null, group2 + 1, " / ", last + 1), /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "right", label: "下一组", onClick: () => move(group2 + 1), disabled: group2 >= last })), /* @__PURE__ */ import_react5.default.createElement(Btn, { i: list ? "network" : "list", label: list ? "显示关系图" : "显示关系列表", onClick: () => setList(!list) })), list ? /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-peers" }, items.map((e) => /* @__PURE__ */ import_react5.default.createElement("button", { key: e.id, "aria-pressed": current.id === e.id, onClick: () => choose(e.id) }, /* @__PURE__ */ import_react5.default.createElement(Seal, { name: byId(e.id) }), /* @__PURE__ */ import_react5.default.createElement("strong", null, byId(e.id)), /* @__PURE__ */ import_react5.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react5.default.createElement("small", null, e.label), /* @__PURE__ */ import_react5.default.createElement(Icon, { i: "right", size: 15 })))) : /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-map", "data-size": items.length }, /* @__PURE__ */ import_react5.default.createElement("svg", { className: "sl-lines", viewBox: "0 0 100 100", preserveAspectRatio: "none", "aria-hidden": "true" }, points.map(({ id, x, y, type }) => /* @__PURE__ */ import_react5.default.createElement("g", { key: id, "data-kind": type, "data-chosen": current.id === id }, /* @__PURE__ */ import_react5.default.createElement("path", { d: "M" + cx + " 50 Q" + ((cx + x) / 2 + (50 - y) * 0.21) + " " + ((50 + y) / 2 + (x - cx) * 0.21) + " " + x + " " + y, fill: "none", vectorEffect: "non-scaling-stroke" })))), /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-center", style: { left: cx + "%" } }, /* @__PURE__ */ import_react5.default.createElement("span", null, byId(actor))), points.map(({ id, x, y, label: label2, type }) => /* @__PURE__ */ import_react5.default.createElement("button", { key: id, className: "sl-node", style: { left: x + "%", top: y + "%" }, title: byId(id) + " · " + label2, "aria-pressed": current.id === id, "data-kind": type, onClick: () => choose(id) }, /* @__PURE__ */ import_react5.default.createElement(Seal, { name: byId(id) }), /* @__PURE__ */ import_react5.default.createElement("strong", null, byId(id)), /* @__PURE__ */ import_react5.default.createElement("small", null, label2)))), /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-legend" }, unique(items.map((e) => e.type)).map((t) => /* @__PURE__ */ import_react5.default.createElement("small", { key: t, "data-kind": t }, /* @__PURE__ */ import_react5.default.createElement("i", null), kinds[t])))), /* @__PURE__ */ import_react5.default.createElement("section", { className: "sl-pair", key: current.id, ref: detail }, /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react5.default.createElement("strong", null, "关系与称呼"), /* @__PURE__ */ import_react5.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react5.default.createElement(Btn, { label: "补充对" + byId(current.id) + "的称呼", i: "write", onClick: () => addAddress(current.id) }), /* @__PURE__ */ import_react5.default.createElement(Btn, { label: "切换到" + byId(current.id) + "的视角", i: "flip", onClick: () => pick(current.id) })), /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-edge" }, /* @__PURE__ */ import_react5.default.createElement("div", null, /* @__PURE__ */ import_react5.default.createElement(Seal, { name: byId(actor) }), /* @__PURE__ */ import_react5.default.createElement("strong", null, byId(actor))), /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-arcs" }, !current.forward && !current.reverse ? /* @__PURE__ */ import_react5.default.createElement("small", null, "关系待定") : [current.forward, current.reverse].map((label2, i) => /* @__PURE__ */ import_react5.default.createElement("div", { key: i, title: label2 || "还没有关系设定" }, label2 || "未设定", /* @__PURE__ */ import_react5.default.createElement("i", null)))), /* @__PURE__ */ import_react5.default.createElement("button", { title: "查看" + byId(current.id) + "的关系", onClick: () => pick(current.id) }, /* @__PURE__ */ import_react5.default.createElement(Seal, { name: byId(current.id) }), /* @__PURE__ */ import_react5.default.createElement("strong", null, byId(current.id)))), links.filter((e) => e.kind === "relationship" && (e.owner === current.id || e.target === current.id)).map((row) => /* @__PURE__ */ import_react5.default.createElement(Manage, { key: row.key, ...{ row, data, write, busy } })), current.rules.map((e) => /* @__PURE__ */ import_react5.default.createElement(Address, { key: e.key, ...{ item: e, byId, read, rev: data.rev, data, write, busy } })), !current.rules.length && /* @__PURE__ */ import_react5.default.createElement("small", { className: "sl-no-terms" }, "还没有记录这两人的称呼。")));
 }
-var marks = { speech: "reply", action: "motion", observation: "scene", thought: "thought", relationship: "network", world: "book", profile: "person", promise: "star" };
+var marks = { speech: "reply", action: "motion", observation: "scene", hearsay: "letter", thought: "thought", relationship: "network", world: "book", profile: "person", promise: "star" };
 function Highlight({ body, query }) {
   const q = query.trim();
   if (!q || !body.includes(q)) return body;
   return body.split(q).map((s, i) => /* @__PURE__ */ import_react5.default.createElement(import_react5.default.Fragment, { key: i }, i > 0 && /* @__PURE__ */ import_react5.default.createElement("mark", null, q), s));
 }
-function Memory({ data, read, write, actor, initial = "" }) {
-  const [query, setQuery] = (0, import_react5.useState)(initial), [page, go] = (0, import_react5.useState)(0), [hits, show] = (0, import_react5.useState)(), [edit, change] = (0, import_react5.useState)();
-  const [dense, toggle] = (0, import_react5.useState)(false);
-  const anchor = (0, import_react5.useRef)();
+function Memory(props) {
+  const { data, actor } = props;
+  const [open, enter] = (0, import_react5.useState)(false), panel = (0, import_react5.useRef)();
+  const who = data.actors.find((a) => a.id === actor)?.name;
+  if (!open) return /* @__PURE__ */ import_react5.default.createElement("section", { className: "sl-group sl-reader-gate" }, /* @__PURE__ */ import_react5.default.createElement("strong", null, /* @__PURE__ */ import_react5.default.createElement(Icon, { i: "lock" }), who, "的私人记忆"), /* @__PURE__ */ import_react5.default.createElement("p", null, "这里可能包含玩家没有亲历的事。进入导演视角后，可以检索这个人的记录和来源。"), /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "eye", label: "查看私人记忆", cls: "sl-accent", onClick: () => enter(true) }, "查看私人记忆"));
+  return /* @__PURE__ */ import_react5.default.createElement("div", { ref: panel }, /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-row sl-memory-scope" }, /* @__PURE__ */ import_react5.default.createElement("strong", { className: "sl-space" }, "导演视角 · ", who), /* @__PURE__ */ import_react5.default.createElement(Btn, { label: "收起私人记忆", i: "hidden", onClick: () => {
+    if (canDiscard(panel.current)) enter(false);
+  } }, "收起")), /* @__PURE__ */ import_react5.default.createElement(Records, { ...props }));
+}
+function Commitments({ data, read, write, actor, editor }) {
+  const [items, show] = (0, import_react5.useState)(null), [waiting, wait] = (0, import_react5.useState)(false);
+  const { branch, rev } = data;
   (0, import_react5.useEffect)(() => {
-    let stale = false;
+    let active = true;
+    read("commitments", { branch, actor, perspective: "director" }).then((v) => {
+      if (active && v?.rev === rev) show(v.items);
+    });
+    return () => {
+      active = false;
+    };
+  }, [actor, branch, rev]);
+  async function dismiss(item) {
+    if (!canDiscard(editor.current) || !window.confirm("停止跟进这项约定？原话和记忆仍会保留，旧分支可以恢复。")) return;
+    wait(true);
+    try {
+      await write("dismissCommitment", { branch, actor, key: item.key, rev });
+    } finally {
+      wait(false);
+    }
+  }
+  if (!items?.length) return null;
+  return /* @__PURE__ */ import_react5.default.createElement("details", { className: "sl-promises" }, /* @__PURE__ */ import_react5.default.createElement("summary", null, /* @__PURE__ */ import_react5.default.createElement(Icon, { i: "threads" }), /* @__PURE__ */ import_react5.default.createElement("strong", { className: "sl-space" }, "待跟进的约定 · ", items.length), /* @__PURE__ */ import_react5.default.createElement(Icon, { i: "down" })), /* @__PURE__ */ import_react5.default.createElement("small", null, "根据本人的发言和发信识别，最多保留 32 项供核对。停止跟进只会关闭这条提醒。"), items.map((item) => /* @__PURE__ */ import_react5.default.createElement("article", { key: item.key }, /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react5.default.createElement("strong", { className: "sl-space" }, item.report ? "答应报信" : "约定", item.peer ? " · " + item.peer : ""), /* @__PURE__ */ import_react5.default.createElement("small", null, item.private ? "私信" : "现场", " · #", item.n)), /* @__PURE__ */ import_react5.default.createElement("p", null, item.body), /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react5.default.createElement("small", { className: "sl-space" }, item.condition ? "条件线索 · " + item.condition : "需要本人核对"), /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "check", disabled: waiting || data.busy || !data.config.active, label: "停止跟进 #" + item.n, onClick: () => dismiss(item) }, "停止跟进")))));
+}
+function Records({ data, read, write, actor, initial, remember }) {
+  const [query, setQuery] = (0, import_react5.useState)(initial), [page, go] = (0, import_react5.useState)(0), [hits, show] = (0, import_react5.useState)(), [edit, change] = (0, import_react5.useState)();
+  const [dense, toggle] = (0, import_react5.useState)(true);
+  const anchor = (0, import_react5.useRef)(), editor = (0, import_react5.useRef)();
+  (0, import_react5.useEffect)(() => {
+    let stale2 = false;
     const t = setTimeout(() => {
       read("search", { actor, query, offset: page * 20 }).then((v) => {
-        if (!v || stale) return;
+        if (!v || stale2) return;
         if (page && !v.rows.length) go(page - 1);
         else show({ ...v, query, page });
       });
     }, 110);
     return () => {
-      stale = true;
+      stale2 = true;
       clearTimeout(t);
     };
   }, [actor, data.rev, data.config.thoughts, query, page]);
-  const filter = (q) => {
+  const filter = (q, reveal = false) => {
+    if (!canDiscard(editor.current)) return;
     go(0);
     setQuery(q);
+    remember(q);
     change(null);
+    if (reveal) scroll();
   };
+  const move = (n) => {
+    if (canDiscard(editor.current)) {
+      change(null);
+      go(n);
+      scroll();
+    }
+  };
+  const stale = edit && (edit.branch !== data.branch || edit.rev !== data.rev);
+  function forget(r) {
+    if (!canDiscard(editor.current)) return;
+    const name2 = data.actors.find((a) => a.id === actor)?.name;
+    if (window.confirm("让「" + name2 + "」忘记这条记忆吗？将保留原分支，其他角色的记忆和原始记录不变。")) {
+      change(null);
+      write("deleteMemory", { actor, key: r.key });
+    }
+  }
   const scroll = () => anchor.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
   async function save(e, r) {
     e.preventDefault();
+    if (stale) return;
     const f = new FormData(e.target);
     const terms = (k) => f.get(k).split(/[、,，\n]/u).map((s) => s.trim()).filter(Boolean);
     const payload = { actor, key: r.key, text: f.get("body") };
@@ -825,18 +859,9 @@ function Memory({ data, read, write, actor, initial = "" }) {
     groups.get(row.n).push(row);
   }
   const topics = [...counts].filter(([word, n]) => n > 1 && !/^(轻轻|我在|一个|大家|旁边|前面|就把|就在|那边|这里|刚才|一下|这次|看着|看向|说的|有点|知道|起来|这样|抬手|我们|自己)$/.test(word)).sort((a, b) => b[1] - a[1]).slice(0, 6);
-  return /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-memories" }, /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-index", ref: anchor }, /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-search" }, /* @__PURE__ */ import_react5.default.createElement(Icon, { i: "search" }), /* @__PURE__ */ import_react5.default.createElement("input", { "aria-label": "检索记忆", placeholder: "搜索记忆、关键词、标签", maxLength: 500, value: query, onChange: (e) => filter(e.target.value) }), query && /* @__PURE__ */ import_react5.default.createElement(Btn, { label: "清空搜索", i: "close", onClick: () => filter("") })), !!topics.length && /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-topics" }, /* @__PURE__ */ import_react5.default.createElement("strong", null, /* @__PURE__ */ import_react5.default.createElement(Icon, { i: "threads", size: 16 }), "本页线索"), /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-chips" }, topics.map(([w, n]) => /* @__PURE__ */ import_react5.default.createElement("button", { key: w, "aria-pressed": query === w, onClick: () => filter(query === w ? "" : w) }, w, /* @__PURE__ */ import_react5.default.createElement("span", null, n)))))), /* @__PURE__ */ import_react5.default.createElement("div", null, /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-row sl-section" }, /* @__PURE__ */ import_react5.default.createElement("strong", null, "记忆脉络"), /* @__PURE__ */ import_react5.default.createElement("small", null, query ? "检索结果" : "最近记录"), /* @__PURE__ */ import_react5.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react5.default.createElement(Btn, { i: dense ? "text" : "list", label: dense ? "展开详情" : "精简显示", "aria-pressed": dense, onClick: () => toggle(!dense) })), /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-timeline" }, [...groups].map(([n, group]) => /* @__PURE__ */ import_react5.default.createElement("article", { key: n }, /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-row sl-moment" }, /* @__PURE__ */ import_react5.default.createElement("strong", null, n ? "# " + n : "开局"), /* @__PURE__ */ import_react5.default.createElement("span", null, unique(group.map((r) => r.speaker).filter(Boolean)).join("、") || "记忆记录"), /* @__PURE__ */ import_react5.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react5.default.createElement("small", null, group.length, " 条")), [...group].reverse().map((r) => /* @__PURE__ */ import_react5.default.createElement("div", { key: r.key, className: "sl-fragment" }, /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react5.default.createElement(Icon, { i: marks[r.kind] || "text", size: 15 }), /* @__PURE__ */ import_react5.default.createElement("small", null, r.tags.join(" · "), r.edited ? " · 已编辑" : ""), /* @__PURE__ */ import_react5.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "edit", label: "编辑记忆", onClick: () => change(r.key) }), /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "trash", label: "删除记忆", onClick: () => {
-    if (!["world", "relationship", "profile"].includes(r.kind) || window.confirm("仅让当前角色忘记，不会删除原设定。要继续吗？")) write("deleteMemory", { actor, key: r.key });
-  } })), edit === r.key ? /* @__PURE__ */ import_react5.default.createElement("form", { onSubmit: (e) => save(e, r) }, /* @__PURE__ */ import_react5.default.createElement("textarea", { name: "body", required: true, "aria-label": "记忆内容", maxLength: r.limit, defaultValue: r.body }), /* @__PURE__ */ import_react5.default.createElement("label", null, "关键词", /* @__PURE__ */ import_react5.default.createElement("input", { name: "words", defaultValue: r.words.join("、") })), /* @__PURE__ */ import_react5.default.createElement("label", null, "标签", /* @__PURE__ */ import_react5.default.createElement("input", { name: "tags", defaultValue: r.tags.join("、") })), /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react5.default.createElement("small", null, "只修改该角色的记忆。用顿号分隔，修改正文时重建索引"), /* @__PURE__ */ import_react5.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react5.default.createElement(Btn, { label: "取消", i: "close", onClick: () => change(null) }), /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "check", type: "submit", label: "保存记忆" }))) : /* @__PURE__ */ import_react5.default.createElement(import_react5.default.Fragment, null, /* @__PURE__ */ import_react5.default.createElement("p", null, /* @__PURE__ */ import_react5.default.createElement(Highlight, { body: r.body, query: hits.query })), !dense && /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-chips" }, r.words.slice(0, 6).map((w) => /* @__PURE__ */ import_react5.default.createElement("button", { key: w, "aria-pressed": query === w, onClick: () => {
-    filter(query === w ? "" : w);
-    scroll();
-  } }, w))))))))), !rows.length && /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-empty" }, /* @__PURE__ */ import_react5.default.createElement(Icon, { i: "motion", size: 27 }), hits ? query ? "没有匹配的记忆" : "还没有亲历记录" : "正在读取记忆"), (!!page || hits?.more) && /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-row sl-pagination" }, /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "left", label: "上一页", disabled: !page, onClick: () => {
-    go(page - 1);
-    scroll();
-  } }), "第 ", page + 1, " 页", /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "right", label: "下一页", disabled: !hits?.more, onClick: () => {
-    go(page + 1);
-    scroll();
-  } }))));
+  return /* @__PURE__ */ import_react5.default.createElement(import_react5.default.Fragment, null, /* @__PURE__ */ import_react5.default.createElement(Commitments, { key: data.rev, ...{ actor, read, write, data, editor } }), /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-memories" }, /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-index", ref: anchor }, /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-search" }, /* @__PURE__ */ import_react5.default.createElement(Icon, { i: "search" }), /* @__PURE__ */ import_react5.default.createElement("input", { "aria-label": "检索记忆", placeholder: "搜索记忆、关键词、标签", maxLength: 500, value: query, onChange: (e) => filter(e.target.value) }), query && /* @__PURE__ */ import_react5.default.createElement(Btn, { label: "清空搜索", i: "close", onClick: () => filter("") })), !!topics.length && /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-topics" }, /* @__PURE__ */ import_react5.default.createElement("strong", null, /* @__PURE__ */ import_react5.default.createElement(Icon, { i: "threads", size: 16 }), "本页线索"), /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-chips" }, topics.map(([w, n]) => /* @__PURE__ */ import_react5.default.createElement("button", { key: w, "aria-pressed": query === w, onClick: () => filter(query === w ? "" : w) }, w, /* @__PURE__ */ import_react5.default.createElement("span", null, n)))))), /* @__PURE__ */ import_react5.default.createElement("div", null, /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-row sl-section" }, /* @__PURE__ */ import_react5.default.createElement("strong", null, "记忆脉络"), /* @__PURE__ */ import_react5.default.createElement("small", null, query ? "检索结果" : "最近记录"), /* @__PURE__ */ import_react5.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react5.default.createElement(Btn, { i: dense ? "text" : "list", label: dense ? "展开详情" : "精简显示", "aria-pressed": dense, onClick: () => toggle(!dense) })), /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-timeline" }, [...groups].map(([n, group2]) => /* @__PURE__ */ import_react5.default.createElement("article", { key: n }, /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-row sl-moment" }, /* @__PURE__ */ import_react5.default.createElement("strong", null, n ? "# " + n : "开局"), /* @__PURE__ */ import_react5.default.createElement("span", null, unique(group2.map((r) => r.speaker).filter(Boolean)).join("、") || "记忆记录"), /* @__PURE__ */ import_react5.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react5.default.createElement("small", null, group2.length, " 条")), [...group2].reverse().map((r) => /* @__PURE__ */ import_react5.default.createElement("div", { key: r.key, className: "sl-fragment" }, /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react5.default.createElement(Icon, { i: marks[r.kind] || "text", size: 15 }), /* @__PURE__ */ import_react5.default.createElement("small", null, r.tags.join(" · "), r.edited ? " · 已编辑" : ""), /* @__PURE__ */ import_react5.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "edit", label: "编辑记忆", onClick: () => {
+    if (edit?.key !== r.key && canDiscard(editor.current)) change({ key: r.key, branch: data.branch, rev: data.rev });
+  } }), /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "trash", label: "删除记忆", onClick: () => forget(r) })), edit?.key === r.key ? /* @__PURE__ */ import_react5.default.createElement("form", { ref: editor, onInputCapture: markDraft, onSubmit: (e) => save(e, r) }, /* @__PURE__ */ import_react5.default.createElement("textarea", { name: "body", required: true, "aria-label": "记忆内容", maxLength: r.limit, defaultValue: r.body }), /* @__PURE__ */ import_react5.default.createElement("label", null, "关键词", /* @__PURE__ */ import_react5.default.createElement("input", { name: "words", defaultValue: r.words.join("、") })), /* @__PURE__ */ import_react5.default.createElement("label", null, "标签", /* @__PURE__ */ import_react5.default.createElement("input", { name: "tags", defaultValue: r.tags.join("、") })), /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react5.default.createElement("small", null, stale ? "版本已变化，请复制草稿后重新编辑。" : "只修改该角色的记忆。用顿号分隔，修改正文时重建索引"), /* @__PURE__ */ import_react5.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react5.default.createElement(Btn, { label: "取消", i: "close", onClick: () => change(null) }), /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "check", type: "submit", label: "保存记忆", disabled: stale || data.busy }))) : /* @__PURE__ */ import_react5.default.createElement(import_react5.default.Fragment, null, /* @__PURE__ */ import_react5.default.createElement("p", null, /* @__PURE__ */ import_react5.default.createElement(Highlight, { body: r.body, query: hits.query })), /* @__PURE__ */ import_react5.default.createElement("details", { className: "sl-sheet-source" }, /* @__PURE__ */ import_react5.default.createElement("summary", null, "为什么知道？"), /* @__PURE__ */ import_react5.default.createElement("p", null, r.origin, r.speaker ? " · " + r.speaker : "", r.edited ? " · 后来手动编辑过" : "")), !dense && /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-chips" }, r.words.slice(0, 6).map((w) => /* @__PURE__ */ import_react5.default.createElement("button", { key: w, "aria-pressed": query === w, onClick: () => filter(query === w ? "" : w, true) }, w))))))))), !rows.length && /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-empty" }, /* @__PURE__ */ import_react5.default.createElement(Icon, { i: "motion", size: 27 }), hits ? query ? "没有匹配的记忆" : "还没有亲历记录" : "正在读取记忆"), (!!page || hits?.more) && /* @__PURE__ */ import_react5.default.createElement("div", { className: "sl-row sl-pagination" }, /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "left", label: "上一页", disabled: !page, onClick: () => move(page - 1) }), "第 ", page + 1, " 页", /* @__PURE__ */ import_react5.default.createElement(Btn, { i: "right", label: "下一页", disabled: !hits?.more, onClick: () => move(page + 1) })))));
 }
 
 // ui/graph.mjs
@@ -1008,11 +1033,12 @@ var import_react7 = __toESM(require("react"), 1);
 
 // ui/paths.mjs
 function pathLayout(tree, { horizontal = false, detail = false } = {}) {
-  const opening = { key: "start", turn: 0, children: [], active: true };
+  const opening = { key: "start", turn: 0, shared: 0, children: [], active: true };
   const rounds = /* @__PURE__ */ new Map();
   for (const item of tree.nodes) {
     const parent = rounds.get(item.previous) ?? opening;
     const node = { key: "r:" + item.answerId, turn: parent.turn + 1, round: item, children: [], active: !!item.selected };
+    node.shared = node.active ? node.turn : parent.shared;
     parent.children.push(node);
     rounds.set(item.answerId, node);
   }
@@ -1123,7 +1149,7 @@ function Diagram({ layout, locked, chosen, select, horizontal, detail, toggle, e
       const v = n.version, start = n.key === "start", current = v && n.active;
       const text = start ? "故事起点" : v ? title(v) : n.round.label;
       const sub = start ? "从这里开始" : v ? n.round?.reply || n.round?.sample || n.round?.label || "等待第一句" : n.round.sample;
-      const summary = start ? "回到开局节点" : (v ? "采用 " + point(v) : "查看第 " + n.turn + " 轮") + " · " + (sub || text);
+      const summary = start ? "回到开局节点" : (v ? "预览 " + point(v) : "查看第 " + n.turn + " 轮") + " · " + (sub || text);
       return /* @__PURE__ */ import_react7.default.createElement(
         "button",
         {
@@ -1140,7 +1166,7 @@ function Diagram({ layout, locked, chosen, select, horizontal, detail, toggle, e
           style: { left: n.x, top: n.y },
           className: "sl-tree-node"
         },
-        /* @__PURE__ */ import_react7.default.createElement("span", { className: "sl-node-meta" }, v ? /* @__PURE__ */ import_react7.default.createElement("b", null, "V", v.number) : /* @__PURE__ */ import_react7.default.createElement(Icon, { i: start ? "book" : n.children.length > 1 ? "fork" : "reply", size: 14 }), start ? "开局" : "第 " + n.turn + " 轮", /* @__PURE__ */ import_react7.default.createElement("span", { className: "sl-space" }), current ? "当前" : n.children.length > 1 ? n.children.length + " 路" : v ? "采用" : ""),
+        /* @__PURE__ */ import_react7.default.createElement("span", { className: "sl-node-meta" }, v ? /* @__PURE__ */ import_react7.default.createElement("b", null, "V", v.number) : /* @__PURE__ */ import_react7.default.createElement(Icon, { i: start ? "book" : n.children.length > 1 ? "fork" : "reply", size: 14 }), start ? "开局" : "第 " + n.turn + " 轮", /* @__PURE__ */ import_react7.default.createElement("span", { className: "sl-space" }), current ? "当前" : n.children.length > 1 ? n.children.length + " 路" : v ? "预览" : ""),
         /* @__PURE__ */ import_react7.default.createElement("strong", null, text),
         /* @__PURE__ */ import_react7.default.createElement("span", null, sub || "查看本轮")
       );
@@ -1151,7 +1177,19 @@ function Paths({ id, data, read, refresh, branch }) {
   const [tree, load] = (0, import_react7.useState)(), [busy, wait] = (0, import_react7.useState)(false), [error, warn] = (0, import_react7.useState)("");
   const [horizontal, orient] = (0, import_react7.useState)(() => localStorage.getItem("story-tree") === "horizontal"), [detail, expand] = (0, import_react7.useState)(false);
   const [selection, pick] = (0, import_react7.useState)(""), [form, edit] = (0, import_react7.useState)(), [draft, write] = (0, import_react7.useState)(""), [parts, setParts] = (0, import_react7.useState)([]);
-  const destination = (0, import_react7.useRef)();
+  const destination = (0, import_react7.useRef)(), editor = (0, import_react7.useRef)(), root = (0, import_react7.useRef)(), preview = (0, import_react7.useRef)();
+  const [candidate, peek] = (0, import_react7.useState)(null), [small, narrow] = (0, import_react7.useState)(false), [list, layoutChoice] = (0, import_react7.useState)(null);
+  const compact = list ?? small;
+  (0, import_react7.useLayoutEffect)(() => {
+    const el = root.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([e]) => narrow(e.contentRect.width < 460));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [!!tree]);
+  (0, import_react7.useLayoutEffect)(() => {
+    if (candidate) preview.current?.scrollIntoView({ block: "nearest" });
+  }, [candidate]);
   (0, import_react7.useEffect)(() => {
     let active = true;
     read("tree").then((v) => {
@@ -1161,6 +1199,7 @@ function Paths({ id, data, read, refresh, branch }) {
       pick(target?.branch === v.current && target.rev === v.rev ? target.focus : "");
       destination.current = null;
       edit(null);
+      peek(null);
       warn("");
     });
     return () => {
@@ -1169,6 +1208,9 @@ function Paths({ id, data, read, refresh, branch }) {
   }, [id, data.rev]);
   const layout = (0, import_react7.useMemo)(() => tree && pathLayout(tree, { horizontal, detail }), [tree, horizontal, detail]);
   if (!tree) return /* @__PURE__ */ import_react7.default.createElement("small", null, "正在读取分支…");
+  const proposed = candidate && tree.versions.find((v) => v.branch === candidate.branch);
+  const endpoint = proposed && layout.rounds.get(candidate.target || proposed.end);
+  const end = proposed && layout.rounds.get(proposed.end);
   const current = tree.versions.find((v) => v.branch === tree.current);
   if (!current) return /* @__PURE__ */ import_react7.default.createElement("small", null, "请先建立故事。");
   const byTurn = tree.nodes.filter((n) => n.selected);
@@ -1207,13 +1249,19 @@ function Paths({ id, data, read, refresh, branch }) {
     refresh(id);
   });
   function select(n) {
+    if (!canDiscard(editor.current)) return;
     const next = n.version?.branch || !n.active && n.round?.destination;
     const target = n.version ? "" : n.round?.answerId || "start";
-    if (next && next !== tree.current) return apply2("choosePath", { branch: next }, target);
     clear();
+    if (next && next !== tree.current) {
+      peek({ branch: next, target });
+      return;
+    }
+    peek(null);
     pick(target);
   }
   const open = (mode) => act(async () => {
+    if (form === mode || !canDiscard(editor.current)) return;
     clear();
     if (mode === "edit") {
       const result = await read("editSource", { messageId: round.userId, rev });
@@ -1227,8 +1275,14 @@ function Paths({ id, data, read, refresh, branch }) {
     edit(mode);
   });
   const changes = parts.filter((p) => p.remove || p.original !== p.text).map(({ n, i, text, remove }) => ({ n, i, text, remove }));
+  const move = (target) => {
+    if (canDiscard(editor.current)) {
+      clear();
+      pick(target);
+    }
+  };
   const resend = form === "edit" || form === "rewrite";
-  const label = { jump: "定位轮次", edit: "重演这一轮", rewrite: "保存改写", renamePath: "保存名称", deletePath: "确认删除", forkPath: "新建并采用" }[form];
+  const label2 = { jump: "定位轮次", edit: "重演这一轮", rewrite: "保存改写", renamePath: "保存名称", deletePath: "确认删除", forkPath: "新建并采用" }[form];
   function submit(e) {
     e.preventDefault();
     if (form === "jump") {
@@ -1246,7 +1300,24 @@ function Paths({ id, data, read, refresh, branch }) {
     });
     return apply2(form, form === "forkPath" ? { start, messageId: round?.answerId, title: draft } : { branch: current.branch, title: draft });
   }
-  return /* @__PURE__ */ import_react7.default.createElement("section", { className: "sl-group sl-paths" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react7.default.createElement(Icon, { i: "network" }), /* @__PURE__ */ import_react7.default.createElement("strong", null, "故事树"), /* @__PURE__ */ import_react7.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react7.default.createElement("small", null, tree.versions.length, " 个分支 · 当前 ", byTurn.length, " 轮")), /* @__PURE__ */ import_react7.default.createElement(
+  return /* @__PURE__ */ import_react7.default.createElement("section", { className: "sl-group sl-paths", ref: root }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-row sl-path-head" }, /* @__PURE__ */ import_react7.default.createElement("strong", null, "故事分支"), /* @__PURE__ */ import_react7.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react7.default.createElement(Btn, { i: compact ? "network" : "list", label: compact ? "显示故事树" : "显示分支列表", onClick: () => layoutChoice(!compact) }, compact ? "故事树" : "列表")), /* @__PURE__ */ import_react7.default.createElement("small", null, "当前 V", current.number, " · 第 ", byTurn.length, " 轮　共 ", tree.versions.length, " 个分支"), compact ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-path-list", role: "group", "aria-label": "分支列表" }, [...tree.versions].reverse().map((v) => {
+    const node = layout.rounds.get(v.end), active = v === current;
+    return /* @__PURE__ */ import_react7.default.createElement(
+      "button",
+      {
+        key: v.branch,
+        type: "button",
+        "data-version": v.number,
+        "data-current": active || void 0,
+        "aria-pressed": proposed ? proposed === v : active,
+        disabled: locked,
+        onClick: () => select({ version: v })
+      },
+      /* @__PURE__ */ import_react7.default.createElement("span", { className: "sl-space" }, /* @__PURE__ */ import_react7.default.createElement("strong", null, point(v)), /* @__PURE__ */ import_react7.default.createElement("small", null, "第 ", node?.turn || 0, " 轮 · ", node?.round.sample || node?.round.reply || "故事起点")),
+      active && /* @__PURE__ */ import_react7.default.createElement("span", { className: "sl-tag" }, "当前"),
+      /* @__PURE__ */ import_react7.default.createElement(Icon, { i: "right" })
+    );
+  })) : /* @__PURE__ */ import_react7.default.createElement(
     Diagram,
     {
       ...{ layout, locked, chosen, select, horizontal, detail },
@@ -1256,10 +1327,18 @@ function Paths({ id, data, read, refresh, branch }) {
         localStorage.setItem("story-tree", x ? "horizontal" : "vertical");
       }
     }
-  ), /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-node-detail" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react7.default.createElement("strong", { className: "sl-space" }, point(current)), /* @__PURE__ */ import_react7.default.createElement(Btn, { i: "write", label: "重命名分支", disabled: locked, onClick: () => open("renamePath") }), /* @__PURE__ */ import_react7.default.createElement(Btn, { i: "trash", label: "删除当前分支", disabled: locked || tree.versions.length === 1, onClick: () => open("deletePath") })), /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-row sl-point-nav" }, /* @__PURE__ */ import_react7.default.createElement(Btn, { i: "left", label: "上一轮", disabled: locked || !number, onClick: () => {
-    clear();
-    pick(byTurn[number - 2]?.answerId || "start");
-  } }), /* @__PURE__ */ import_react7.default.createElement(
+  ), proposed ? /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-path-preview", ref: preview }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react7.default.createElement("strong", { className: "sl-space" }, "预览 · ", point(proposed)), /* @__PURE__ */ import_react7.default.createElement(Btn, { label: "关闭分支预览", i: "close", onClick: () => peek(null) })), /* @__PURE__ */ import_react7.default.createElement("small", null, kinds2[proposed.action] || "故事版本", " · ", end?.turn || 0, " 轮 · ", !end ? "回到开局" : end.shared === end.turn && end.turn === byTurn.length ? "对话轮次相同" : end.shared ? "与当前分支共享前 " + end.shared + " 轮对话" : "从第 1 轮起不同"), candidate.target && endpoint && endpoint !== end && /* @__PURE__ */ import_react7.default.createElement("small", null, "选中的第 ", endpoint.turn, " 轮"), /* @__PURE__ */ import_react7.default.createElement("p", null, [endpoint?.round.sample, endpoint?.round.reply].filter(Boolean).join("\n") || "暂无公开片段"), /* @__PURE__ */ import_react7.default.createElement("small", null, "采用后切换到 V", proposed.number, " 的对话、记忆和读信状态。V", current.number, " 保留。"), /* @__PURE__ */ import_react7.default.createElement(
+    Btn,
+    {
+      i: "check",
+      cls: "sl-accent",
+      label: "采用此分支",
+      disabled: locked,
+      onClick: () => apply2("choosePath", { branch: proposed.branch }, candidate.target)
+    },
+    "采用此分支　V",
+    proposed.number
+  )) : /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-node-detail" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react7.default.createElement("strong", { className: "sl-space" }, point(current)), /* @__PURE__ */ import_react7.default.createElement(Btn, { i: "write", label: "重命名分支", disabled: locked, onClick: () => open("renamePath") }), /* @__PURE__ */ import_react7.default.createElement(Btn, { i: "trash", label: "删除当前分支", disabled: locked || tree.versions.length === 1, onClick: () => open("deletePath") })), /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-row sl-point-nav" }, /* @__PURE__ */ import_react7.default.createElement(Btn, { i: "left", label: "上一轮", disabled: locked || !number, onClick: () => move(byTurn[number - 2]?.answerId || "start") }), /* @__PURE__ */ import_react7.default.createElement(
     "button",
     {
       type: "button",
@@ -1269,36 +1348,43 @@ function Paths({ id, data, read, refresh, branch }) {
       onClick: () => open("jump")
     },
     number ? "第 " + number + " 轮" : "故事起点"
-  ), /* @__PURE__ */ import_react7.default.createElement(Btn, { i: "right", label: "下一轮", disabled: locked || number >= byTurn.length, onClick: () => {
-    clear();
-    pick(byTurn[number]?.answerId);
-  } }), /* @__PURE__ */ import_react7.default.createElement("span", { className: "sl-space" }), !atEnd && /* @__PURE__ */ import_react7.default.createElement(Btn, { i: "last", label: "回到分支末尾", onClick: () => {
-    clear();
-    pick("");
-  } }), /* @__PURE__ */ import_react7.default.createElement(Btn, { i: "fork", label: start ? "从开局分出" : "从这里分出", disabled: locked, onClick: () => open("forkPath") }, "分出")), round && /* @__PURE__ */ import_react7.default.createElement(import_react7.default.Fragment, null, /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-excerpt" }, /* @__PURE__ */ import_react7.default.createElement("span", null, round.label), /* @__PURE__ */ import_react7.default.createElement(Btn, { i: "edit", label: "编辑玩家发言", disabled: locked, onClick: () => open("edit") })), /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-excerpt" }, /* @__PURE__ */ import_react7.default.createElement("span", null, [round.sample, round.reply].filter(Boolean).join("\n") || "本轮正文"), /* @__PURE__ */ import_react7.default.createElement(Btn, { i: "write", label: "编辑本轮正文", disabled: locked, onClick: () => open("rewrite") }))), form && /* @__PURE__ */ import_react7.default.createElement("form", { className: "sl-tree-editor", onSubmit: submit }, form === "jump" ? /* @__PURE__ */ import_react7.default.createElement(
-    "input",
+  ), /* @__PURE__ */ import_react7.default.createElement(Btn, { i: "right", label: "下一轮", disabled: locked || number >= byTurn.length, onClick: () => move(byTurn[number]?.answerId) }), /* @__PURE__ */ import_react7.default.createElement("span", { className: "sl-space" }), !atEnd && /* @__PURE__ */ import_react7.default.createElement(Btn, { i: "last", label: "回到分支末尾", onClick: () => move("") }), /* @__PURE__ */ import_react7.default.createElement(Btn, { i: "fork", label: start ? "从开局分出" : "从这里分出", disabled: locked, onClick: () => open("forkPath") }, "分出")), round && /* @__PURE__ */ import_react7.default.createElement(import_react7.default.Fragment, null, /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-excerpt" }, /* @__PURE__ */ import_react7.default.createElement("span", null, round.label), /* @__PURE__ */ import_react7.default.createElement(Btn, { i: "edit", label: "编辑玩家发言", disabled: locked, onClick: () => open("edit") })), round.sample && /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-excerpt" }, /* @__PURE__ */ import_react7.default.createElement("span", null, [round.sample, round.reply].filter(Boolean).join("\n")), /* @__PURE__ */ import_react7.default.createElement(Btn, { i: "write", label: "编辑本轮正文", disabled: locked, onClick: () => open("rewrite") }))), form && /* @__PURE__ */ import_react7.default.createElement(
+    "form",
     {
-      autoFocus: true,
-      "aria-label": "目标轮次",
-      type: "number",
-      inputMode: "numeric",
-      min: "0",
-      max: byTurn.length,
-      placeholder: "0 至 " + byTurn.length + " 轮，0 为开局",
-      value: draft,
-      onChange: (e) => write(e.target.value)
-    }
-  ) : form === "deletePath" ? /* @__PURE__ */ import_react7.default.createElement("p", null, "删除「", point(current), "」并切换到其他分支？其余分支不变，可从「已删除」恢复。") : form === "edit" ? /* @__PURE__ */ import_react7.default.createElement("label", null, "玩家发言", /* @__PURE__ */ import_react7.default.createElement("textarea", { autoFocus: true, value: draft, maxLength: 16e3, onChange: (e) => write(e.target.value) })) : form === "rewrite" ? parts.map((p, i) => /* @__PURE__ */ import_react7.default.createElement("div", { key: p.n + ":" + p.i }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react7.default.createElement("span", { className: "sl-space" }, p.name, " ", caption[p.type], p.remove ? " · 将删除" : ""), p.type !== "scene" && /* @__PURE__ */ import_react7.default.createElement(Btn, { i: p.remove ? "rewind" : "trash", label: (p.remove ? "恢复" : "删除") + "这段" + caption[p.type], onClick: () => setParts(parts.map((v, j) => j === i ? { ...v, remove: !p.remove } : v)) })), !p.remove && /* @__PURE__ */ import_react7.default.createElement("textarea", { "aria-label": (p.name || "") + caption[p.type], maxLength: 2e3, value: p.text, onChange: (e) => setParts(parts.map((v, j) => j === i ? { ...v, text: e.target.value } : v)) }))) : /* @__PURE__ */ import_react7.default.createElement("input", { autoFocus: true, "aria-label": "分支名称", placeholder: "分支名（可选）", maxLength: 60, value: draft, onChange: (e) => write(e.target.value) }), resend && /* @__PURE__ */ import_react7.default.createElement("small", null, form === "edit" ? "用新发言重新生成本轮。" : "直接改写公开段落，保留本轮角色与设定变化，不调用模型。", "自动切到新分支，原文和后续保留在原分支。"), /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react7.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react7.default.createElement(Btn, { i: "close", label: "取消编辑", onClick: clear }, "取消"), /* @__PURE__ */ import_react7.default.createElement(
-    Btn,
-    {
-      i: form === "deletePath" ? "trash" : "check",
-      cls: "sl-accent",
-      type: "submit",
-      label,
-      disabled: locked || form === "edit" && !draft.trim() || form === "rewrite" && (!changes.length || changes.some((p) => !p.remove && !p.text.trim()))
+      key: form,
+      ref: editor,
+      className: "sl-tree-editor",
+      onInputCapture: markDraft,
+      "data-sl-dirty": !!changes.length || void 0,
+      onSubmit: submit
     },
-    label
-  ))), error && /* @__PURE__ */ import_react7.default.createElement("span", { role: "alert" }, error), locked && /* @__PURE__ */ import_react7.default.createElement("small", null, !data.config.active ? "启用故事后可编辑" : data.busy ? "正在生成，请稍候…" : "正在同步…")), !!tree.removed.length && /* @__PURE__ */ import_react7.default.createElement("details", null, /* @__PURE__ */ import_react7.default.createElement("summary", null, "已删除 · ", tree.removed.length), tree.removed.map((v) => /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-row", key: v.branch }, /* @__PURE__ */ import_react7.default.createElement("span", { className: "sl-space" }, point(v)), /* @__PURE__ */ import_react7.default.createElement(Btn, { i: "rewind", label: "恢复并采用 V" + v.number, disabled: locked, onClick: () => apply2("restorePath", { branch: v.branch }) }, "恢复并采用")))), /* @__PURE__ */ import_react7.default.createElement("small", null, "点分支卡片切换对话和记忆。选中历史轮次后，可以从那里分出新剧情。"));
+    form === "jump" ? /* @__PURE__ */ import_react7.default.createElement(
+      "input",
+      {
+        autoFocus: true,
+        "aria-label": "目标轮次",
+        type: "number",
+        inputMode: "numeric",
+        min: "0",
+        max: byTurn.length,
+        placeholder: "0 至 " + byTurn.length + " 轮，0 为开局",
+        value: draft,
+        onChange: (e) => write(e.target.value)
+      }
+    ) : form === "deletePath" ? /* @__PURE__ */ import_react7.default.createElement("p", null, "删除「", point(current), "」并切换到其他分支？其余分支不变，可从「已删除」恢复。") : form === "edit" ? /* @__PURE__ */ import_react7.default.createElement("label", null, "玩家发言", /* @__PURE__ */ import_react7.default.createElement("textarea", { autoFocus: true, value: draft, maxLength: 16e3, onChange: (e) => write(e.target.value) })) : form === "rewrite" ? parts.map((p, i) => /* @__PURE__ */ import_react7.default.createElement("div", { key: p.n + ":" + p.i }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react7.default.createElement("span", { className: "sl-space" }, p.name, " ", caption[p.type], p.remove ? " · 将删除" : ""), p.type !== "scene" && /* @__PURE__ */ import_react7.default.createElement(Btn, { i: p.remove ? "rewind" : "trash", label: (p.remove ? "恢复" : "删除") + "这段" + caption[p.type], onClick: () => setParts(parts.map((v, j) => j === i ? { ...v, remove: !p.remove } : v)) })), !p.remove && /* @__PURE__ */ import_react7.default.createElement("textarea", { "aria-label": (p.name || "") + caption[p.type], maxLength: 2e3, value: p.text, onChange: (e) => setParts(parts.map((v, j) => j === i ? { ...v, text: e.target.value } : v)) }))) : /* @__PURE__ */ import_react7.default.createElement("input", { autoFocus: true, "aria-label": "分支名称", placeholder: "分支名（可选）", maxLength: 60, value: draft, onChange: (e) => write(e.target.value) }),
+    resend && /* @__PURE__ */ import_react7.default.createElement("small", null, form === "edit" ? "用新发言重新生成本轮。" : "直接改写公开段落，保留本轮角色与设定变化，不调用模型。", "自动切到新分支，原文和后续保留在原分支。"),
+    /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react7.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react7.default.createElement(Btn, { i: "close", label: "取消编辑", onClick: clear }, "取消"), /* @__PURE__ */ import_react7.default.createElement(
+      Btn,
+      {
+        i: form === "deletePath" ? "trash" : "check",
+        cls: "sl-accent",
+        type: "submit",
+        label: label2,
+        disabled: locked || form === "edit" && !draft.trim() || form === "rewrite" && (!changes.length || changes.some((p) => !p.remove && !p.text.trim()))
+      },
+      label2
+    ))
+  ), locked && /* @__PURE__ */ import_react7.default.createElement("small", null, !data.config.active ? "启用故事后可编辑" : data.busy ? "正在生成，请稍候…" : "正在同步…")), error && /* @__PURE__ */ import_react7.default.createElement("span", { role: "alert" }, error), !!tree.removed.length && /* @__PURE__ */ import_react7.default.createElement("details", null, /* @__PURE__ */ import_react7.default.createElement("summary", null, "已删除 · ", tree.removed.length), tree.removed.map((v) => /* @__PURE__ */ import_react7.default.createElement("div", { className: "sl-row", key: v.branch }, /* @__PURE__ */ import_react7.default.createElement("span", { className: "sl-space" }, point(v)), /* @__PURE__ */ import_react7.default.createElement(Btn, { i: "rewind", label: "恢复并采用 V" + v.number, disabled: locked, onClick: () => canDiscard(editor.current) && apply2("restorePath", { branch: v.branch }) }, "恢复并采用")))), /* @__PURE__ */ import_react7.default.createElement("small", null, "点其他分支先看预览。选中当前分支的历史轮次，可以从那里分出新剧情。"));
 }
 
 // ui/versions.jsx
@@ -1334,6 +1420,14 @@ function Sections({ text }) {
     visible: "此前的公开台词与动作",
     speaker: "玩家身份",
     heard: "亲耳听到",
+    channel: "通讯方式",
+    peer: "通讯对象",
+    previousPresent: "此前在场",
+    communications: "通讯调度",
+    present: "现场人员",
+    witnessed: "亲历内容",
+    incoming: "刚收到的私信",
+    notes: "本人适用条目",
     playerAction: "现场所见",
     privateCue: "本人的主观认知",
     blocking: "本轮调度",
@@ -1352,7 +1446,7 @@ function Delivery({ delivery }) {
   const { signals, trace } = delivery;
   const actual = trace.filter((t) => t.sent);
   const cues2 = signals.filter((s) => s.why.length);
-  return /* @__PURE__ */ import_react8.default.createElement("section", { className: "sl-delivery" }, cues2.map((s, i) => /* @__PURE__ */ import_react8.default.createElement("div", { key: i }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react8.default.createElement("strong", null, s.name || "场景"), s.channels.length ? s.channels.map((k) => /* @__PURE__ */ import_react8.default.createElement("span", { key: k, className: "sl-signal", "data-kind": k }, triggers[k])) : /* @__PURE__ */ import_react8.default.createElement("span", { className: "sl-signal" }, "暂停推进")), /* @__PURE__ */ import_react8.default.createElement("small", null, s.why.join(" · ")))), /* @__PURE__ */ import_react8.default.createElement("details", null, /* @__PURE__ */ import_react8.default.createElement("summary", null, /* @__PURE__ */ import_react8.default.createElement(Icon, { i: "book", size: 16 }), "已发送的世界书条目", /* @__PURE__ */ import_react8.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react8.default.createElement("strong", null, actual.length), /* @__PURE__ */ import_react8.default.createElement(Icon, { i: "down" })), trace.map(({ title: title2, via, sent }, i) => /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-row", key: i }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "sl-space" }, title2), /* @__PURE__ */ import_react8.default.createElement("small", null, sent ? via : "超出预算，已跳过"))), !trace.length && /* @__PURE__ */ import_react8.default.createElement("small", null, "没有匹配的世界书条目")));
+  return /* @__PURE__ */ import_react8.default.createElement("section", { className: "sl-delivery" }, delivery.mail && /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react8.default.createElement(Icon, { i: "phone" }), "私信 · ", delivery.outcome || "独立通讯"), cues2.map((s, i) => /* @__PURE__ */ import_react8.default.createElement("div", { key: i }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react8.default.createElement("strong", null, s.name || "场景"), s.channels.length ? s.channels.map((k) => /* @__PURE__ */ import_react8.default.createElement("span", { key: k, className: "sl-signal", "data-kind": k }, triggers[k])) : /* @__PURE__ */ import_react8.default.createElement("span", { className: "sl-signal" }, "暂停推进")), /* @__PURE__ */ import_react8.default.createElement("small", null, s.why.join(" · ")))), /* @__PURE__ */ import_react8.default.createElement("details", null, /* @__PURE__ */ import_react8.default.createElement("summary", null, /* @__PURE__ */ import_react8.default.createElement(Icon, { i: "book", size: 16 }), "已发送的世界书条目", /* @__PURE__ */ import_react8.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react8.default.createElement("strong", null, actual.length), /* @__PURE__ */ import_react8.default.createElement(Icon, { i: "down" })), trace.map(({ title: title2, via, sent, sourceBook }, i) => /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-row", key: i }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "sl-space" }, title2, sourceBook && /* @__PURE__ */ import_react8.default.createElement("small", null, " · 书 ", sourceBook.slice(0, 6))), /* @__PURE__ */ import_react8.default.createElement("small", null, sent ? via : "超出预算，已跳过"))), !trace.length && /* @__PURE__ */ import_react8.default.createElement("small", null, "没有匹配的世界书条目")));
 }
 function CallStats({ call }) {
   const { usage: u, ms, firstMs } = call;
@@ -1404,7 +1498,7 @@ function Inspect({ data, read, messageId, Pick: Pick2, request }) {
   return /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-inspect" }, /* @__PURE__ */ import_react8.default.createElement(Pick2, { label: "选择轮次", items: [["", info?.busy ? "当前生成中" : "最近一轮"], ...rounds], value: turn, onChange: (v) => {
     focus(0);
     setTurn(v);
-  } }), !info || info.busy && !call ? /* @__PURE__ */ import_react8.default.createElement("small", null, "正在读取调用记录…") : !call ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-empty" }, /* @__PURE__ */ import_react8.default.createElement(Icon, { i: "inspect", size: 28 }), "这一轮没有调用快照", /* @__PURE__ */ import_react8.default.createElement("small", null, "只有升级后完成的故事轮次会记录请求。")) : /* @__PURE__ */ import_react8.default.createElement(import_react8.default.Fragment, null, /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-row sl-callers" }, info.calls.map((c, i) => /* @__PURE__ */ import_react8.default.createElement("button", { key: i, "aria-pressed": i === selected, onClick: () => focus(i) }, /* @__PURE__ */ import_react8.default.createElement(Seal, { name: c.name }), c.delivery?.offstage ? "场外 · " : "", c.name, c.ms == null && " · 生成中"))), /* @__PURE__ */ import_react8.default.createElement("section", { className: "sl-group" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react8.default.createElement("strong", null, call.name), /* @__PURE__ */ import_react8.default.createElement("small", null, call.model), /* @__PURE__ */ import_react8.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react8.default.createElement("small", null, call.ms == null ? "生成中" : (call.ms / 1e3).toFixed(1) + " 秒", call.tokens ? " · " + call.tokens + " tokens" : "")), call.childId && /* @__PURE__ */ import_react8.default.createElement("small", { className: "sl-agent", title: call.childId }, "DSH 子智能体 · ", call.agentName || "启动中", call.reused !== void 0 && call.agentName && (call.reused ? " · 续接" : " · 首次")), /* @__PURE__ */ import_react8.default.createElement(CallStats, { call }), call.purge && /* @__PURE__ */ import_react8.default.createElement("small", { className: "sl-purge" }, "Purge · ", call.purge.disabled ? "本会话已关闭" : call.purge.sections ? call.purge.sections + " 段 · " + call.purge.chars.toLocaleString() + " 字符" : "DSH 本次未提供提示段"), /* @__PURE__ */ import_react8.default.createElement(Delivery, { delivery: call.delivery }), /* @__PURE__ */ import_react8.default.createElement("details", { className: "sl-reason" }, /* @__PURE__ */ import_react8.default.createElement("summary", null, /* @__PURE__ */ import_react8.default.createElement(Icon, { i: "thought" }), /* @__PURE__ */ import_react8.default.createElement("span", { className: "sl-space" }, "模型返回的思考"), /* @__PURE__ */ import_react8.default.createElement(Icon, { i: "down" })), /* @__PURE__ */ import_react8.default.createElement("pre", null, call.reasoning || "本次模型没有向 DSH 返回可展示的思考内容。")), /* @__PURE__ */ import_react8.default.createElement("strong", null, /* @__PURE__ */ import_react8.default.createElement(Icon, { i: "data" }), "本次上下文"), /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-context", key: active + "-" + turn }, /* @__PURE__ */ import_react8.default.createElement(Sections, { text: call.context }))), /* @__PURE__ */ import_react8.default.createElement("small", null, "请求可能包含角色私密记忆与幕后设定。模型返回的思考和命中记录只在这里查看，不会作为其他角色的记忆。")));
+  } }), !info || info.busy && !call ? /* @__PURE__ */ import_react8.default.createElement("small", null, "正在读取调用记录…") : !call ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-empty" }, /* @__PURE__ */ import_react8.default.createElement(Icon, { i: "inspect", size: 28 }), "这一轮没有调用快照", /* @__PURE__ */ import_react8.default.createElement("small", null, "只有升级后完成的故事轮次会记录请求。")) : /* @__PURE__ */ import_react8.default.createElement(import_react8.default.Fragment, null, /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-row sl-callers" }, info.calls.map((c, i) => /* @__PURE__ */ import_react8.default.createElement("button", { key: i, "aria-pressed": i === selected, onClick: () => focus(i) }, /* @__PURE__ */ import_react8.default.createElement(Seal, { name: c.name }), c.delivery?.offstage ? "场外 · " : c.delivery?.mail ? "通讯 · " : "", c.name, c.ms == null && " · 生成中"))), /* @__PURE__ */ import_react8.default.createElement("section", { className: "sl-group" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react8.default.createElement("strong", null, call.name), /* @__PURE__ */ import_react8.default.createElement("small", null, call.model), /* @__PURE__ */ import_react8.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react8.default.createElement("small", null, call.ms == null ? "生成中" : (call.ms / 1e3).toFixed(1) + " 秒", call.tokens ? " · " + call.tokens + " tokens" : "")), call.childId && /* @__PURE__ */ import_react8.default.createElement("small", { className: "sl-agent", title: call.childId }, "DSH 子智能体 · ", call.agentName || "启动中", call.reused !== void 0 && call.agentName && (call.reused ? " · 续接" : " · 首次")), /* @__PURE__ */ import_react8.default.createElement(CallStats, { call }), call.purge && /* @__PURE__ */ import_react8.default.createElement("small", { className: "sl-purge" }, "Purge · ", call.purge.disabled ? "本会话已关闭" : call.purge.sections ? call.purge.sections + " 段 · " + call.purge.chars.toLocaleString() + " 字符" : "DSH 本次未提供提示段"), /* @__PURE__ */ import_react8.default.createElement(Delivery, { delivery: call.delivery }), /* @__PURE__ */ import_react8.default.createElement("details", { className: "sl-reason" }, /* @__PURE__ */ import_react8.default.createElement("summary", null, /* @__PURE__ */ import_react8.default.createElement(Icon, { i: "thought" }), /* @__PURE__ */ import_react8.default.createElement("span", { className: "sl-space" }, "模型返回的思考"), /* @__PURE__ */ import_react8.default.createElement(Icon, { i: "down" })), /* @__PURE__ */ import_react8.default.createElement("pre", null, call.reasoning || "本次模型没有向 DSH 返回可展示的思考内容。")), /* @__PURE__ */ import_react8.default.createElement("strong", null, /* @__PURE__ */ import_react8.default.createElement(Icon, { i: "data" }), "本次上下文"), /* @__PURE__ */ import_react8.default.createElement("div", { className: "sl-context", key: active + "-" + turn }, /* @__PURE__ */ import_react8.default.createElement(Sections, { text: call.context }))), /* @__PURE__ */ import_react8.default.createElement("small", null, "请求可能包含角色私密记忆与幕后设定。模型返回的思考和命中记录只在这里查看，不会作为其他角色的记忆。")));
 }
 function Portrait({ name: name2, id, photo, update, scope, started }) {
   const ref = (0, import_react8.useRef)(), [error, warn] = (0, import_react8.useState)(""), [local, setLocal] = (0, import_react8.useState)(false);
@@ -1430,13 +1524,671 @@ function Portrait({ name: name2, id, photo, update, scope, started }) {
   } }), error && /* @__PURE__ */ import_react8.default.createElement("small", { role: "alert" }, error));
 }
 
-// ui/worldbooks.jsx
+// ui/navigation.jsx
 var import_react9 = __toESM(require("react"), 1);
+var primary = [["start", "book", "本局"], ["actors", "people", "人物"], ["mail", "letter", "通讯"], ["paths", "fork", "分支"], ["more", "list", "更多"]];
+var people = [["actors", "档案"], ["network", "关系"], ["memory", "记忆"]];
+var tools = [
+  ["stories", "book", "故事库", "最近游玩、整理开局与平行故事"],
+  ["templates", "people", "角色库", "独立模板、从故事提取与跨故事复用"],
+  ["setup", "studio", "开局管理", "新建故事、复制角色卡、项目与导出"],
+  ["world", "text", "世界书", "本局条目、独立书库与接收范围"],
+  ["voice", "voices", "语音", "角色声线、试听与服务连接"],
+  ["inspect", "inspect", "调用", "按轮次检查导演和演员的输入输出"]
+];
+var group = (tab2) => people.some(([k]) => k === tab2) ? "actors" : tools.some(([k]) => k === tab2) ? "more" : tab2 === "offstage" ? "start" : tab2;
+function Navigation({ tab: tab2, navigate, unread }) {
+  return /* @__PURE__ */ import_react9.default.createElement("nav", { className: "sl-tabs", "aria-label": "故事导航" }, primary.map(([k, i, n]) => /* @__PURE__ */ import_react9.default.createElement(Btn, { key: k, i, label: n, "aria-pressed": group(tab2) === k, onClick: () => navigate(k) }, n, k === "mail" && unread && /* @__PURE__ */ import_react9.default.createElement("i", { className: "sl-unread", title: "有未读私信" }))));
+}
+function Link({ icon, label: label2, detail, onClick }) {
+  return /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "sl-route", "aria-label": label2, onClick }, /* @__PURE__ */ import_react9.default.createElement(Icon, { i: icon, size: 20 }), /* @__PURE__ */ import_react9.default.createElement("span", { className: "sl-space" }, /* @__PURE__ */ import_react9.default.createElement("strong", null, label2), detail && /* @__PURE__ */ import_react9.default.createElement("small", null, detail)), /* @__PURE__ */ import_react9.default.createElement(Icon, { i: "right" }));
+}
+function Section({ tab: tab2, navigate }) {
+  if (group(tab2) === "actors") return /* @__PURE__ */ import_react9.default.createElement("nav", { className: "sl-people-nav", "aria-label": "人物资料" }, people.map(([k, n]) => /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", key: k, "aria-pressed": tab2 === k, onClick: () => navigate(k) }, n)));
+  if (tab2 === "more") return /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-catalog" }, /* @__PURE__ */ import_react9.default.createElement("h2", null, "更多"), tools.map(([k, icon, label2, detail]) => /* @__PURE__ */ import_react9.default.createElement(Link, { key: k, ...{ icon, label: label2, detail }, onClick: () => navigate(k) })));
+  const item = tools.find(([k]) => tab2 === k);
+  if (!item && tab2 !== "offstage") return null;
+  return /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-crumb" }, /* @__PURE__ */ import_react9.default.createElement(Btn, { label: item ? "返回更多" : "返回本局", i: "left", onClick: () => navigate(item ? "more" : "start") }, item ? "更多" : "本局"), /* @__PURE__ */ import_react9.default.createElement("span", null, "/"), /* @__PURE__ */ import_react9.default.createElement("strong", null, item ? item[2] : "场外"));
+}
+function Overview({ data, scene, navigate, pick }) {
+  const { actors, config, versions, present = [], faces, unread } = data;
+  const here = actors.filter((a) => present.includes(a.id)), player = actors.find((a) => a.id === config.player);
+  const visible = [...here, ...actors.filter((a) => !present.includes(a.id))].slice(0, 4);
+  const v = versions.find((v2) => v2.branch === data.branch);
+  return /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-overview" }, /* @__PURE__ */ import_react9.default.createElement("section", { className: "sl-now" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react9.default.createElement("small", { className: "sl-kicker" }, /* @__PURE__ */ import_react9.default.createElement(Icon, { i: "scene" }), "当前场景"), /* @__PURE__ */ import_react9.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react9.default.createElement("span", { className: "sl-tag" }, player ? "扮演 " + player.name : "自定义玩家")), /* @__PURE__ */ import_react9.default.createElement("p", null, scene || "还没有现场描述。可以回到对话继续故事。"), /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react9.default.createElement(Btn, { i: "fork", label: "查看当前分支", onClick: () => navigate("paths") }, "V", v?.number, " · ", v?.title || "当前分支"), /* @__PURE__ */ import_react9.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react9.default.createElement(Btn, { i: "studio", label: "开局管理", onClick: () => navigate("setup") }, "开局管理"))), unread && /* @__PURE__ */ import_react9.default.createElement(Link, { icon: "letter", label: "查看未读私信", detail: "打开来信后才会显示正文", onClick: () => navigate("mail") }), /* @__PURE__ */ import_react9.default.createElement("section", { className: "sl-cast-list" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react9.default.createElement("strong", null, "故事人物"), /* @__PURE__ */ import_react9.default.createElement("small", null, actors.length, " 位"), /* @__PURE__ */ import_react9.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react9.default.createElement(Btn, { i: "people", label: "全部人物", onClick: () => navigate("actors") }, "全部人物")), visible.map((a) => /* @__PURE__ */ import_react9.default.createElement("button", { key: a.id, type: "button", className: "sl-route", onClick: () => {
+    if (navigate("actors")) pick(a.id);
+  } }, faces[a.id] ? /* @__PURE__ */ import_react9.default.createElement("img", { src: faces[a.id], alt: "" }) : /* @__PURE__ */ import_react9.default.createElement(Seal, { name: a.name }), /* @__PURE__ */ import_react9.default.createElement("strong", { className: "sl-space" }, a.name), player === a && /* @__PURE__ */ import_react9.default.createElement("small", null, "玩家"), present.includes(a.id) && /* @__PURE__ */ import_react9.default.createElement("span", { className: "sl-tag" }, "在场"), /* @__PURE__ */ import_react9.default.createElement(Icon, { i: "right" }))), !actors.length && /* @__PURE__ */ import_react9.default.createElement("small", null, "可以在人物页添加角色，或由导演安排登场。")), /* @__PURE__ */ import_react9.default.createElement("section", { className: "sl-access" }, /* @__PURE__ */ import_react9.default.createElement(Link, { icon: "eye", label: "场外", detail: "默认只看现场，导演视角可查异地动向", onClick: () => navigate("offstage") }), /* @__PURE__ */ import_react9.default.createElement(Link, { icon: "book", label: "世界书", detail: "本分支已挂载 " + data.links.length + " 本独立书", onClick: () => navigate("world") })));
+}
+
+// ui/stories.jsx
+var import_react10 = __toESM(require("react"), 1);
+
+// ui/roster.mjs
+function copyCard({ name: name2, card, memories = [] }, includeInitial = false) {
+  return { name: name2, card, memories: includeInitial ? [...memories] : [] };
+}
+function branchCard(data, id) {
+  const actor = data.actors.find((a) => a.id === id);
+  const body = data.cards.find((a) => a.id === id)?.body;
+  if (!actor || !body?.startsWith(actor.name + "\n")) return null;
+  return copyCard({ name: actor.name, card: body.slice(actor.name.length + 1) });
+}
+function canReceive(book, name2) {
+  return book.world.some((w) => w.performers?.includes("*") || w.performers?.includes(name2));
+}
+function setRecipients(links, id, actors) {
+  if (!actors) return links.filter((l) => l.id !== id);
+  const item = { id, actors: [...new Set(actors)].sort() };
+  return links.some((l) => l.id === id) ? links.map((l) => l.id === id ? item : l) : [...links, item];
+}
+function toggleVolume(links, book, actor, original = links) {
+  const link = links.find((l) => l.id === book);
+  if (!link) return [...links, { id: book, actors: [actor] }];
+  const actors = link.actors.includes(actor) ? link.actors.filter((id) => id !== actor) : [...link.actors, actor].sort();
+  if (!actors.length && !original.some((l) => l.id === book)) return links.filter((l) => l !== link);
+  return setRecipients(links, book, actors);
+}
+function appendCards(draft, cards, source2) {
+  const names = new Set(draft.characters.map((c) => c.name.trim()));
+  if (names.size > 160 || draft.characters.length + cards.length > 160) throw Error("一个开局最多 160 位角色。");
+  if (!cards.length) throw Error("请先选择角色。");
+  for (const c of cards) {
+    if (names.has(c.name.trim())) throw Error(c.name ? "本故事已有「" + c.name + "」。请先改名，原卡没有被覆盖。" : "请先填写上一张卡的姓名。");
+    names.add(c.name.trim());
+  }
+  const updates = { characters: [...draft.characters, ...cards] };
+  if (source2) {
+    const chosen = new Set(cards.map((c) => c.name));
+    for (const field of ["relationships", "addresses"]) {
+      const edges = (source2[field] ?? []).filter((r) => chosen.has(r.from) && chosen.has(r.to));
+      if (edges.length) updates[field] = [...draft[field] ?? [], ...structuredClone(edges)];
+    }
+  }
+  return updates;
+}
+function parallelDraft(source2, id, options = {}) {
+  const cards = source2.characters.map((c, index) => ({
+    ...copyCard(c, options.memories === true),
+    transfer: { source: { kind: "opening", id, index }, portrait: !!options.portrait, sound: !!options.sound }
+  }));
+  return {
+    format: source2.format,
+    title: source2.title.slice(0, 72) + " · 平行故事",
+    world: JSON.stringify(source2.world, null, 2),
+    books: options.books ? structuredClone(source2.books ?? []) : [],
+    ...cards.length ? appendCards({ characters: [] }, cards, options.relations ? source2 : null) : { characters: [] }
+  };
+}
+function compileDraft(draft) {
+  const personal = [];
+  const characters = draft.characters.map(({ transfer, ...c }, index) => {
+    if (transfer && (transfer.portrait || transfer.sound)) personal.push({ index, ...transfer });
+    return c;
+  });
+  return { data: { ...draft, characters, world: JSON.parse(draft.world) }, personal };
+}
+function relink(draft, oldName, newName) {
+  if (newName === "*") throw Error("星号代表全体接收者，请使用其他姓名。");
+  const updates = { books: (draft.books ?? []).map((b) => ({ ...b, actors: b.actors.filter((n) => n !== oldName) })) };
+  for (const field of ["relationships", "addresses"]) {
+    if (!draft[field]?.length) continue;
+    updates[field] = draft[field].filter((r) => newName !== null || r.from !== oldName && r.to !== oldName).map((r) => ({ ...r, from: r.from === oldName ? newName : r.from, to: r.to === oldName ? newName : r.to }));
+  }
+  if (typeof draft.world === "string") {
+    let world;
+    try {
+      world = JSON.parse(draft.world);
+    } catch {
+    }
+    if (!Array.isArray(world)) throw Error("先修正开局世界条目的 JSON，再改名或移除角色。");
+    let changed = false;
+    for (const w of world) {
+      if (Array.isArray(w?.performers) && w.performers.includes(oldName)) {
+        changed = true;
+        w.performers = newName === null ? w.performers.filter((n) => n !== oldName) : w.performers.map((n) => n === oldName ? newName : n);
+        if (!w.performers.length) {
+          w.enabled = false;
+          delete w.temperament;
+        }
+      }
+      if (w?.subject === oldName) {
+        changed = true;
+        if (newName === null) {
+          w.enabled = false;
+          delete w.subject;
+        } else w.subject = newName;
+      }
+    }
+    if (changed) updates.world = JSON.stringify(world, null, 2);
+  }
+  return updates;
+}
+function reorder(items, i, direction) {
+  const to = i + direction;
+  if (i < 0 || i >= items.length || to < 0 || to >= items.length) return items;
+  const out = items.slice();
+  [out[i], out[to]] = [out[to], out[i]];
+  return out;
+}
+function assignReaders(links, shelf, actors, player, selected, add) {
+  const people2 = actors.filter((a) => a.id !== player && selected.includes(a.id));
+  const books = new Map(shelf.map((b) => [b.id, b]));
+  return links.map((link) => {
+    const book = books.get(link.id);
+    if (!book) return link;
+    const next = new Set(link.actors);
+    for (const a of people2) {
+      if (!add) next.delete(a.id);
+      else if (!book.eligible || book.eligible.includes(a.name)) next.add(a.id);
+    }
+    return next.size === link.actors.length ? link : { id: link.id, actors: [...next].sort() };
+  });
+}
+function bookConflicts(world, progress = []) {
+  const done = new Set(progress.filter((m) => m.done).map((m) => m.name)), groups = /* @__PURE__ */ new Map();
+  for (const entry of world) {
+    if (entry.enabled === false || entry.scope === "public" || entry.until && done.has(entry.until) || entry.after && !done.has(entry.after)) continue;
+    const key = entry.title.trim().normalize("NFKC").toLowerCase();
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(entry);
+  }
+  return [...groups.values()].filter((group2) => new Set(group2.map((w) => w.sourceBook)).size > 1 && new Set(group2.map((w) => w.text.trim())).size > 1);
+}
+
+// ui/stories.jsx
+var empty = () => ({ format: "dsh-story/opening-v1", title: "", characters: [], world: "[]", books: [] });
+var label = (b) => b.title + " · " + b.id.slice(0, 6);
+function CopyFrom({ data, read, Pick: Pick2, library, add, templates, draft, sync }) {
+  const [source2, choose] = (0, import_react10.useState)(""), [book, list] = (0, import_react10.useState)(), [index, pick] = (0, import_react10.useState)(0);
+  const [waiting, wait] = (0, import_react10.useState)(false), [past, include] = (0, import_react10.useState)(false), [batch, many] = (0, import_react10.useState)(false);
+  const [chosen, check] = (0, import_react10.useState)([]), [relations, edges] = (0, import_react10.useState)(false);
+  const choices = book?.characters ?? data.actors.flatMap((a) => {
+    const card2 = branchCard(data, a.id);
+    return card2 ? [{ ...card2, actor: a.id }] : [];
+  });
+  const card = choices[index], template = source2.startsWith("template:");
+  const same = card && draft.characters.find((c) => c.name.trim() === card.name);
+  const selected = batch ? choices.filter((_, i) => chosen.includes(i)) : [card];
+  function reset2() {
+    include(false);
+    check([]);
+    edges(false);
+  }
+  async function load(id) {
+    if (waiting) return;
+    wait(true);
+    try {
+      if (id.startsWith("template:")) {
+        const row = templates.find((t) => t.id === id.slice(9));
+        const value = row && await read("template", { item: row.id, version: row.rev });
+        if (!value) return;
+        list({ characters: [value] });
+      } else if (id) {
+        const value = await read("book", { mode: "book:" + id });
+        if (!value) return;
+        list(value);
+      } else list(null);
+      choose(id);
+      pick(0);
+      many(false);
+      reset2();
+    } finally {
+      wait(false);
+    }
+  }
+  function insert() {
+    const cards = selected.map((c) => {
+      const copy = copyCard(c, past);
+      if (!template) copy.transfer = { source: source2 ? { kind: "opening", id: source2, index: choices.indexOf(c) } : { kind: "branch", branch: data.branch, rev: data.rev, actor: c.actor } };
+      return copy;
+    });
+    add(cards, batch && relations ? book : null);
+  }
+  return /* @__PURE__ */ import_react10.default.createElement("details", { className: "sl-copy" }, /* @__PURE__ */ import_react10.default.createElement("summary", null, "从其他故事复制角色卡"), /* @__PURE__ */ import_react10.default.createElement(Pick2, { label: "来源故事", disabled: waiting, items: [["", "当前分支 · 已保存的角色卡"], ...templates.map((t) => ["template:" + t.id, ["模板", t.name, t.category, t.id.slice(0, 6), "第 " + t.rev + " 版"].filter(Boolean).join(" · ")]), ...library.map((b) => [b.id, label(b)])], value: source2, onChange: load }), card ? /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, choices.length > 1 && /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", className: "sl-choice", role: "switch", "aria-checked": batch, onClick: () => {
+    reset2();
+    many(!batch);
+  } }, "批量挑选", /* @__PURE__ */ import_react10.default.createElement("span", null)), batch ? /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react10.default.createElement("strong", { className: "sl-space" }, "已选 ", chosen.length, " / ", choices.length), /* @__PURE__ */ import_react10.default.createElement(Btn, { i: "check", label: "全选来源角色", onClick: () => check(chosen.length === choices.length ? [] : choices.map((_, i) => i)) }, chosen.length === choices.length ? "清空" : "全选")), /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-chips sl-multi" }, choices.map((c, i) => /* @__PURE__ */ import_react10.default.createElement(
+    "button",
+    {
+      key: i,
+      type: "button",
+      "aria-pressed": chosen.includes(i),
+      onClick: () => check(chosen.includes(i) ? chosen.filter((n) => n !== i) : [...chosen, i])
+    },
+    c.name
+  ))), !!book && /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", className: "sl-choice", role: "switch", "aria-checked": relations, onClick: () => edges(!relations) }, "复制所选人物之间的关系和称呼", /* @__PURE__ */ import_react10.default.createElement("span", null))) : /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement(Pick2, { label: "来源角色", disabled: waiting, items: choices.map((c, i) => [i, c.name]), value: index, onChange: (i) => {
+    pick(i);
+    include(false);
+  } }), /* @__PURE__ */ import_react10.default.createElement("small", { className: "sl-card-preview" }, card.card), same && /* @__PURE__ */ import_react10.default.createElement("details", { className: "sl-compare", key: source2 + ":" + index }, /* @__PURE__ */ import_react10.default.createElement("summary", null, "对比同名角色 · ", card.name), /* @__PURE__ */ import_react10.default.createElement("small", null, "目标故事 · 当前草稿"), /* @__PURE__ */ import_react10.default.createElement("p", null, same.card), /* @__PURE__ */ import_react10.default.createElement("small", null, "所选来源 · ", same.card === card.card ? "正文相同" : "正文不同"), /* @__PURE__ */ import_react10.default.createElement("p", null, card.card), same.card !== card.card && /* @__PURE__ */ import_react10.default.createElement(Btn, { i: "edit", label: "采用来源正文", onClick: () => sync(same, { card: card.card }) }, "仅替换正文"), book && !!card.memories?.length && /* @__PURE__ */ import_react10.default.createElement("details", null, /* @__PURE__ */ import_react10.default.createElement("summary", null, "比较开局记忆 · 目标 ", same.memories?.length || 0, " 条，来源 ", card.memories.length, " 条"), /* @__PURE__ */ import_react10.default.createElement("small", null, "目标故事"), /* @__PURE__ */ import_react10.default.createElement("p", null, same.memories?.join("\n") || "暂无开局记忆"), /* @__PURE__ */ import_react10.default.createElement("small", null, "所选来源"), /* @__PURE__ */ import_react10.default.createElement("p", null, card.memories.join("\n")), /* @__PURE__ */ import_react10.default.createElement(Btn, { i: "threads", label: "采用来源记忆", onClick: () => sync(same, { memories: [...card.memories] }) }, "仅替换开局记忆")), /* @__PURE__ */ import_react10.default.createElement("small", null, "替换只影响当前草稿，保存时另存版本。"))), selected.some((c) => c.memories?.length) && /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", className: "sl-choice", role: "switch", "aria-checked": past, onClick: () => include(!past) }, "同时复制开局记忆（", selected.reduce((n, c) => n + (c.memories?.length ?? 0), 0), "）", /* @__PURE__ */ import_react10.default.createElement("span", null)), /* @__PURE__ */ import_react10.default.createElement(Btn, { cls: "sl-accent", disabled: waiting || !selected.length, label: batch ? "批量复制角色卡" : "复制角色卡 " + card.name, i: "plus", onClick: insert }, batch ? "复制所选 " + chosen.length + " 人" : "复制「" + card.name + "」")) : /* @__PURE__ */ import_react10.default.createElement("small", null, "这里没有角色，请选择其他来源。"), /* @__PURE__ */ import_react10.default.createElement("small", null, "默认只取姓名和卡片正文。私信、经历和用书不会复制。请检查正文里提到的旧设定。"));
+}
+function Volumes({ data, read, Pick: Pick2, draft, patch, waiting, wait }) {
+  const [selected, select] = (0, import_react10.useState)("");
+  const shelf = data.shelf.filter((b) => !data.archive.book.some((x) => x.id === b.id));
+  const books = draft.books ?? [];
+  const available = shelf.filter((b) => !books.some((v) => v.title === b.title));
+  const current = available.find((b) => b.id === selected) ?? available[0];
+  async function attach() {
+    wait(true);
+    const book = await read("readWorldbook", { book: current.id });
+    wait(false);
+    if (book) patch({ books: [...books, { ...book, actors: [] }] });
+  }
+  const names = [...new Set(draft.characters.map((c) => c.name.trim()).filter(Boolean))];
+  return /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-volumes" }, /* @__PURE__ */ import_react10.default.createElement("strong", null, "开局用书 · ", books.length, " / 24"), /* @__PURE__ */ import_react10.default.createElement("small", null, "可为同一人勾选多本。默认仅导演可用，角色还须满足条目范围。"), books.map((b, i) => /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-volume", key: i }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react10.default.createElement("strong", { className: "sl-space" }, b.title), books.length > 1 && /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement(Btn, { i: "up", disabled: !i || waiting, label: "提前 " + b.title, onClick: () => patch({ books: reorder(books, i, -1) }) }), /* @__PURE__ */ import_react10.default.createElement(Btn, { i: "down", disabled: i === books.length - 1 || waiting, label: "推后 " + b.title, onClick: () => patch({ books: reorder(books, i, 1) }) })), /* @__PURE__ */ import_react10.default.createElement(Btn, { i: "close", disabled: waiting, label: "取消挂载 " + b.title, onClick: () => patch({ books: books.filter((v) => v !== b) }) })), /* @__PURE__ */ import_react10.default.createElement("small", null, b.world.length, " 条 · ", b.actors.join("、") || "仅导演"), /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-chips" }, names.filter((n) => canReceive(b, n)).map((n) => /* @__PURE__ */ import_react10.default.createElement(
+    "button",
+    {
+      key: n,
+      type: "button",
+      disabled: waiting,
+      "aria-label": b.title + " 关联 " + n,
+      "aria-pressed": b.actors.includes(n),
+      onClick: () => {
+        const actors = b.actors.includes(n) ? b.actors.filter((x) => x !== n) : [...b.actors, n];
+        patch({ books: books.map((v) => v === b ? { ...v, actors } : v) });
+      }
+    },
+    n
+  ))))), current && books.length < 24 ? /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react10.default.createElement(Pick2, { label: "从独立书库选书", value: current.id, items: available.map((b) => [b.id, label(b)]), disabled: waiting, onChange: select }), /* @__PURE__ */ import_react10.default.createElement(Btn, { label: "挂载世界书", i: "plus", disabled: waiting, onClick: attach }, "挂载")) : !shelf.length ? /* @__PURE__ */ import_react10.default.createElement("small", null, "可先保存开局，再到「世界书」新建或导入独立书。") : null);
+}
+function Openings({ data, read, write, disabled, select, Pick: Pick2, starter, templates = [], saved }) {
+  const [draft, edit] = (0, import_react10.useState)(() => starter?.draft ?? (starter ? { ...empty(), characters: [starter] } : null));
+  const [original, base2] = (0, import_react10.useState)(null), [actor, pick] = (0, import_react10.useState)(0), [error, warn] = (0, import_react10.useState)("");
+  const [raw, setRaw] = (0, import_react10.useState)(null), [waiting, wait] = (0, import_react10.useState)(false);
+  const editor = (0, import_react10.useRef)();
+  const library = data.library.filter((b) => !data.archive.opening.some((x) => x.id === b.id));
+  const fresh = !original, current = draft?.characters[actor];
+  const added = actor >= (original?.characters.length ?? 0);
+  const dirty = draft && (raw !== null || (fresh ? !!(draft.title || draft.characters.length || draft.books.length || draft.world !== "[]") : draft !== original));
+  (0, import_react10.useEffect)(() => {
+    if (draft) editor.current?.scrollIntoView({ block: "nearest" });
+  }, [!!draft]);
+  (0, import_react10.useEffect)(() => {
+    if (error) editor.current?.querySelector("[role=alert]")?.scrollIntoView({ block: "center" });
+  }, [error]);
+  function begin(value) {
+    base2(value);
+    edit(value || empty());
+    setRaw(null);
+    pick(0);
+    warn("");
+  }
+  function patch(changes) {
+    warn("");
+    edit((prev) => ({ ...prev, ...changes }));
+  }
+  function update(changes) {
+    const characters = draft.characters.map((c, i) => i === actor ? { ...c, ...changes } : c);
+    if (changes.name !== void 0 && changes.name.trim() !== current.name.trim()) {
+      const name2 = changes.name.trim();
+      if (characters.some((c, i) => i !== actor && c.name.trim() === name2)) return warn("角色姓名不能重复，请先选择其他名字。");
+      try {
+        patch({ characters, ...relink(draft, current.name.trim(), name2) });
+      } catch (e) {
+        warn(e.message);
+      }
+    } else patch({ characters });
+  }
+  function add(cards, source2) {
+    try {
+      const changes = appendCards(draft, cards, source2);
+      pick(draft.characters.length);
+      patch(changes);
+    } catch (e) {
+      warn(e.message);
+    }
+  }
+  function sync(card, changes) {
+    if (!window.confirm("替换「" + card.name + "」的" + (changes.card ? "卡片正文" : "开局记忆") + "？其余设定保持不变。")) return;
+    pick(draft.characters.indexOf(card));
+    patch({ characters: draft.characters.map((c) => c === card ? { ...c, ...changes } : c) });
+  }
+  function remove() {
+    if (!window.confirm("移除草稿中的这张卡、相关关系、称呼和用书选择？仅面向此人或指定其完成动作的开局条目将停用。来源故事不变。")) return;
+    try {
+      patch({ characters: draft.characters.filter((c) => c !== current), ...relink(draft, current.name.trim(), null) });
+      pick(Math.max(0, actor - 1));
+    } catch (e) {
+      warn(e.message);
+    }
+  }
+  function compile() {
+    const value = raw === null ? compileDraft(draft) : { data: JSON.parse(raw), personal: [] };
+    if (!fresh && value.data.storyId !== original.storyId) throw Error("另存版本不能变更故事标识。请用「新建故事」制作独立副本。");
+    return value;
+  }
+  async function save(e) {
+    e.preventDefault();
+    if (waiting || disabled) return;
+    wait(true);
+    warn("");
+    try {
+      const { data: value, personal } = compile();
+      const v = await read("importOpening", { data: value, newStory: fresh, ...fresh && personal.length ? { personal } : {} });
+      if (!v) {
+        warn("没有保存，请查看上方的校验提示。");
+        return;
+      }
+      edit(null);
+      await select(v.book, fresh ? value.title.trim() : "");
+      if (fresh) saved("已独立保存「" + value.title.trim() + "」。" + (personal.length ? "已复制 " + v.copied + " 项头像或声线，未设置的项目会略过。" : "") + "可以在下方新建项目。");
+    } catch (err) {
+      warn(err instanceof SyntaxError ? "请检查开局或条目的 JSON 格式。" : err.message);
+    } finally {
+      wait(false);
+    }
+  }
+  if (!draft) return /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement(Btn, { label: "新建故事", cls: "sl-new-story", i: "plus", disabled: disabled || waiting, onClick: () => begin(null) }, "新建故事 · 复制角色卡"), /* @__PURE__ */ import_react10.default.createElement("details", { className: "sl-archive" }, /* @__PURE__ */ import_react10.default.createElement("summary", null, /* @__PURE__ */ import_react10.default.createElement(Icon, { i: "edit", size: 16 }), "管理开局"), library.map((b) => /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-row", key: b.id }, /* @__PURE__ */ import_react10.default.createElement("span", { className: "sl-space" }, b.title, /* @__PURE__ */ import_react10.default.createElement("small", null, b.characters, " 人 · ", b.id.slice(0, 6))), /* @__PURE__ */ import_react10.default.createElement(Btn, { i: "edit", label: "编辑开局 " + b.title, disabled: disabled || waiting, onClick: async () => {
+    wait(true);
+    const value = await read("book", { mode: "book:" + b.id });
+    wait(false);
+    if (value) begin({ ...value, world: JSON.stringify(value.world, null, 2) });
+  } }), /* @__PURE__ */ import_react10.default.createElement(Retire, { ...{ data, write, disabled, book: b }, kind: "opening" }))), /* @__PURE__ */ import_react10.default.createElement(Archive, { ...{ data, write, disabled }, kind: "opening" })));
+  return /* @__PURE__ */ import_react10.default.createElement("form", { ref: editor, className: "sl-setting sl-stories", "data-sl-dirty": dirty || void 0, onSubmit: save }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react10.default.createElement("strong", { className: "sl-space" }, fresh ? "新建独立故事" : "编辑开局副本"), /* @__PURE__ */ import_react10.default.createElement(Btn, { label: "放弃开局编辑", i: "close", disabled: waiting, onClick: () => edit(null) }, "取消")), error && /* @__PURE__ */ import_react10.default.createElement("small", { role: "alert" }, error), raw !== null ? /* @__PURE__ */ import_react10.default.createElement("label", null, "完整开局 · JSON", /* @__PURE__ */ import_react10.default.createElement("textarea", { rows: 18, value: raw, onChange: (e) => setRaw(e.target.value) }), /* @__PURE__ */ import_react10.default.createElement("small", null, "改名或移除角色后，请同步检查关系、称呼和世界书里的人员引用。")) : /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement("label", null, "开局名称", /* @__PURE__ */ import_react10.default.createElement("input", { required: true, maxLength: 80, value: draft.title, onChange: (e) => patch({ title: e.target.value }) })), /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react10.default.createElement("strong", { className: "sl-space" }, "角色卡 · ", draft.characters.length), /* @__PURE__ */ import_react10.default.createElement(Btn, { i: "plus", label: "添加空白角色卡", onClick: () => add([{ name: "", card: "", memories: [] }]) }, "空白卡")), /* @__PURE__ */ import_react10.default.createElement(CopyFrom, { ...{ data, library, read, Pick: Pick2, add, templates, draft, sync } }), current && /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-chips" }, draft.characters.map((c, i) => /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", key: i, "aria-pressed": i === actor, onClick: () => pick(i) }, c.name || "未命名"))), added && /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react10.default.createElement("input", { className: "sl-space", "aria-label": "副本姓名", placeholder: "角色姓名", required: true, maxLength: 40, value: current.name, onChange: (e) => update({ name: e.target.value }) }), /* @__PURE__ */ import_react10.default.createElement(Btn, { label: "移除草稿角色", i: "trash", onClick: remove })), /* @__PURE__ */ import_react10.default.createElement("label", null, "角色卡正文", /* @__PURE__ */ import_react10.default.createElement("textarea", { required: true, rows: 7, value: current.card, maxLength: 32e3, onChange: (e) => update({ card: e.target.value }) })), fresh && current.transfer && /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-transfer" }, ["portrait", "sound"].map((field) => /* @__PURE__ */ import_react10.default.createElement(
+    "button",
+    {
+      key: field,
+      type: "button",
+      role: "switch",
+      className: "sl-choice",
+      "aria-checked": !!current.transfer[field],
+      onClick: () => update({ transfer: { ...current.transfer, [field]: !current.transfer[field] } })
+    },
+    field === "portrait" ? "复制头像" : "复制声线",
+    /* @__PURE__ */ import_react10.default.createElement("span", null)
+  )), /* @__PURE__ */ import_react10.default.createElement("small", null, current.transfer.source.kind === "branch" ? "读取当前分支使用的本局设置或默认值。" : "读取来源开局的角色默认值。", "保存后独立修改。")), /* @__PURE__ */ import_react10.default.createElement("details", { key: actor }, /* @__PURE__ */ import_react10.default.createElement("summary", null, "开局记忆 · ", current.memories?.length || 0), current.memories?.map((m, i) => /* @__PURE__ */ import_react10.default.createElement("div", { key: i }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react10.default.createElement("span", { className: "sl-space" }, "记忆 ", i + 1), /* @__PURE__ */ import_react10.default.createElement(Btn, { label: "移除记忆 " + (i + 1), i: "trash", onClick: () => update({ memories: current.memories.filter((_, j) => i !== j) }) })), /* @__PURE__ */ import_react10.default.createElement("textarea", { required: true, "aria-label": "开局记忆 " + (i + 1), maxLength: 4e3, value: m, onChange: (e) => update({ memories: current.memories.map((v, j) => i === j ? e.target.value : v) }) }))), /* @__PURE__ */ import_react10.default.createElement(Btn, { i: "plus", label: "补充开局记忆", onClick: () => update({ memories: [...current.memories || [], ""] }) }, "补充记忆"))), /* @__PURE__ */ import_react10.default.createElement(Volumes, { ...{ data, read, Pick: Pick2, draft, patch, waiting, wait } }), /* @__PURE__ */ import_react10.default.createElement("details", null, /* @__PURE__ */ import_react10.default.createElement("summary", null, "开局世界条目 · JSON"), /* @__PURE__ */ import_react10.default.createElement("textarea", { rows: 9, "aria-label": "开局世界条目", value: draft.world, onChange: (e) => patch({ world: e.target.value }) })), /* @__PURE__ */ import_react10.default.createElement(Btn, { i: "edit", label: "编辑完整开局", onClick: () => {
+    try {
+      const value = compile();
+      if (value.personal.length && !window.confirm("完整 JSON 不含头像与声线。切换后将放弃这两项复制选择，继续吗？")) return;
+      setRaw(JSON.stringify(value.data, null, 2));
+      warn("");
+    } catch {
+      warn("请检查世界条目的 JSON 格式。");
+    }
+  } }, "完整开局 · 角色、关系与称呼")), /* @__PURE__ */ import_react10.default.createElement("small", null, fresh ? "独立保存，不切换本局。复制的卡可以修改，头像和默认声线单独设置。" : "另存为新版本，旧版与正在进行的故事不变。"), /* @__PURE__ */ import_react10.default.createElement(Btn, { type: "submit", cls: "sl-accent", i: "save", label: fresh ? "保存独立故事" : "另存开局", disabled: disabled || waiting }, fresh ? "保存独立故事" : "另存开局"));
+}
+
+// ui/catalog.jsx
+var import_react11 = __toESM(require("react"), 1);
+var covers = [["night", "夜航"], ["lake", "月湖"], ["sunset", "落日"], ["forest", "远山"]];
+var base = { cover: covers[0][0], category: "", tags: [], description: "", favorite: false };
+var short = (id) => id.slice(0, 6);
+var nameOf = (b) => b.title + " · " + short(b.id);
+function useCatalog({ tab: tab2, read, sessions, mode, tick, running }) {
+  const [result, set] = (0, import_react11.useState)(), [key, reload] = (0, import_react11.useState)(0);
+  const enabled = !!mode && (tab2 === "start" && !running || ["setup", "stories", "templates", "world"].includes(tab2));
+  (0, import_react11.useEffect)(() => {
+    if (!enabled) return;
+    let active = true;
+    read("catalog", { sessions: tab2 === "stories" ? sessions().slice(0, 256) : [] }).then((value2) => {
+      if (active && value2) set({ ...value2, mode });
+    });
+    return () => {
+      active = false;
+    };
+  }, [enabled, tab2, tick, mode, key]);
+  const value = mode === result?.mode ? result : null;
+  const index = new Map(value?.labels.map((r) => [r.kind + "/" + r.id, r]));
+  return {
+    templates: (value?.templates ?? []).map((t) => ({ ...t, category: index.get("template/" + t.id)?.category })),
+    sessions: value?.sessions ?? [],
+    ready: !!value,
+    info: (kind, item) => index.get(kind + "/" + (item.storyId || item.id)) ?? base,
+    reload: () => reload((v) => v + 1),
+    save: async (kind, item, version, details) => {
+      const v = await read("annotate", { kind, item: item.id, version, details });
+      if (v) set((previous) => ({ ...previous, labels: [...(previous?.labels ?? []).filter((l) => l.kind !== v.kind || l.id !== v.id), v] }));
+      return !!v;
+    }
+  };
+}
+function allowLabels(e) {
+  return canDiscard(e.currentTarget.closest(".sl-library-view,.sl-shelf")?.querySelector(".sl-labels [data-sl-dirty]"));
+}
+function useFilter(rows, kind, catalog, label2) {
+  const [term, type] = (0, import_react11.useState)(""), [favorite, only] = (0, import_react11.useState)(false);
+  const normalized = term.trim().toLocaleLowerCase();
+  const filtered = rows.filter((row) => {
+    const m = catalog.info(kind, row);
+    return (!favorite || m.favorite) && [row.name, row.title, row.origin, short(row.id), m.category, m.description, ...m.tags].some((x) => x?.toLocaleLowerCase().includes(normalized));
+  });
+  const controls = /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-row sl-filters" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-search sl-space" }, /* @__PURE__ */ import_react11.default.createElement(Icon, { i: "search", size: 16 }), /* @__PURE__ */ import_react11.default.createElement("input", { "aria-label": "搜索" + label2, placeholder: "名称、编号、分类或标签", value: term, onChange: (e) => {
+    if (allowLabels(e)) type(e.target.value);
+  } }), term && /* @__PURE__ */ import_react11.default.createElement(Btn, { label: "清除筛选", i: "close", onClick: (e) => {
+    if (allowLabels(e)) type("");
+  } })), /* @__PURE__ */ import_react11.default.createElement(Btn, { label: "只看收藏的" + label2, i: "star", "aria-pressed": favorite, onClick: (e) => {
+    if (allowLabels(e)) only(!favorite);
+  } }, "收藏"));
+  return { filtered, controls, active: !!term || favorite };
+}
+function Labels({ kind, item, catalog, disabled = false }) {
+  const [draft, edit] = (0, import_react11.useState)(), [busy, wait] = (0, import_react11.useState)(false);
+  const info = catalog.info(kind, item), title2 = item.name || item.title;
+  const save = async (record, rev) => {
+    wait(true);
+    try {
+      if (await catalog.save(kind, item, rev, record)) edit(null);
+    } finally {
+      wait(false);
+    }
+  };
+  const blocked = disabled || busy || !catalog.ready;
+  return /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-labels" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react11.default.createElement(
+    Btn,
+    {
+      i: "star",
+      label: "收藏 " + title2,
+      "aria-pressed": info.favorite,
+      disabled: blocked || !!draft,
+      onClick: () => save({ ...info, favorite: !info.favorite }, info.rev ?? 0)
+    }
+  ), /* @__PURE__ */ import_react11.default.createElement("small", { className: "sl-space" }, [info.category, ...info.tags.map((t) => "#" + t)].filter(Boolean).join("　") || "未分类"), /* @__PURE__ */ import_react11.default.createElement(Btn, { i: "palette", label: "整理 " + title2, disabled: blocked || !!draft, onClick: () => edit({ ...info, tag: info.tags.join("、") }) }, "整理")), draft && /* @__PURE__ */ import_react11.default.createElement("form", { className: "sl-setting", onInputCapture: markDraft, onSubmit: (e) => {
+    e.preventDefault();
+    save({ ...draft, tags: draft.tag.split(/[、,，]/).map((t) => t.trim()).filter(Boolean) }, draft.rev ?? 0);
+  } }, kind === "opening" && /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-chips" }, covers.map(([value, title3]) => /* @__PURE__ */ import_react11.default.createElement(
+    "button",
+    {
+      key: value,
+      type: "button",
+      "data-cover": value,
+      "aria-pressed": draft.cover === value,
+      onClick: (e) => {
+        e.currentTarget.form.dataset.slDirty = "true";
+        edit({ ...draft, cover: value });
+      }
+    },
+    title3
+  ))), /* @__PURE__ */ import_react11.default.createElement("label", null, "分类", /* @__PURE__ */ import_react11.default.createElement("input", { maxLength: 32, value: draft.category, onChange: (e) => edit({ ...draft, category: e.target.value }) })), /* @__PURE__ */ import_react11.default.createElement("label", null, "标签", /* @__PURE__ */ import_react11.default.createElement("input", { maxLength: 310, placeholder: "用顿号分隔，最多 12 个", value: draft.tag, onChange: (e) => edit({ ...draft, tag: e.target.value }) })), /* @__PURE__ */ import_react11.default.createElement("label", null, "简介", /* @__PURE__ */ import_react11.default.createElement("textarea", { rows: 3, maxLength: 500, value: draft.description, onChange: (e) => edit({ ...draft, description: e.target.value }) })), /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react11.default.createElement(Btn, { i: "close", label: "取消整理", onClick: () => edit(null) }, "取消"), /* @__PURE__ */ import_react11.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react11.default.createElement(Btn, { i: "check", type: "submit", label: "保存整理", disabled: blocked, cls: "sl-accent" }, "保存"))), !draft && info.description && /* @__PURE__ */ import_react11.default.createElement("p", null, info.description));
+}
+function download(data) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+  a.download = data.title.replace(/[\\/:*?"<>|]/g, "_") + ".story.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2e3);
+}
+function StoryTile({ item, catalog, read, write, busy, removed, project, create, open, id, data, navigate }) {
+  const meta = catalog.info("opening", item), active = data.config.mode === "book:" + item.id;
+  const [copy, select] = (0, import_react11.useState)(null), [loading, wait] = (0, import_react11.useState)(false);
+  const sessions = catalog.sessions.filter((s) => s.book === item.id);
+  async function load(exporting = false) {
+    wait(true);
+    try {
+      const v = await read("book", { mode: "book:" + item.id });
+      if (!v) return;
+      if (exporting) download(v);
+      else select({ book: v });
+    } finally {
+      wait(false);
+    }
+  }
+  return /* @__PURE__ */ import_react11.default.createElement("article", { className: "sl-volume-card" }, /* @__PURE__ */ import_react11.default.createElement("header", { className: "sl-jacket", "data-cover": meta.cover }, /* @__PURE__ */ import_react11.default.createElement(Evening, null), /* @__PURE__ */ import_react11.default.createElement("small", null, active ? "当前开局" : removed ? "已归档" : "开局", "　", short(item.id)), /* @__PURE__ */ import_react11.default.createElement("strong", null, item.title)), /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-catalog-body" }, /* @__PURE__ */ import_react11.default.createElement("small", null, item.characters, " 位角色　·　", item.world, " 条世界设定　·　", item.memories, " 条初始记忆"), /* @__PURE__ */ import_react11.default.createElement(Labels, { kind: "opening", ...{ item, catalog }, disabled: busy }), !!sessions.length && /* @__PURE__ */ import_react11.default.createElement("details", { className: "sl-attached" }, /* @__PURE__ */ import_react11.default.createElement("summary", null, "可用会话 · ", sessions.length, /* @__PURE__ */ import_react11.default.createElement("span", { className: "sl-space" }), !!sessions[0].played && /* @__PURE__ */ import_react11.default.createElement("small", null, "最近 ", new Date(sessions[0].played).toLocaleDateString("zh-CN")), /* @__PURE__ */ import_react11.default.createElement(Icon, { i: "down" })), sessions.map((s) => /* @__PURE__ */ import_react11.default.createElement("div", { key: s.id }, /* @__PURE__ */ import_react11.default.createElement(Btn, { i: "fork", label: "打开会话 " + s.id.slice(-6), onClick: (e) => {
+    if (s.id === id) navigate("paths");
+    else if (allowLabels(e)) open(s.id);
+  } }, s.id === id ? "当前会话" : "会话 " + s.id.slice(-6), " · ", s.versions.length, " 个分支"), /* @__PURE__ */ import_react11.default.createElement("small", null, s.versions.map((v) => "V" + v.number + (v.title ? " " + v.title : "")).join("　"))))), /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-row sl-book-actions" }, !removed && /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement(Btn, { i: "play", label: "用于新项目 " + item.title, cls: "sl-accent", onClick: () => project(item) }, "新项目"), /* @__PURE__ */ import_react11.default.createElement(Btn, { i: "fork", label: "复制平行故事 " + item.title, disabled: loading || !!copy, onClick: () => load() }, "平行故事")), /* @__PURE__ */ import_react11.default.createElement(Btn, { i: "download", label: "导出开局 " + item.title, disabled: loading, onClick: () => load(true) }), /* @__PURE__ */ import_react11.default.createElement(Btn, { i: removed ? "rewind" : "list", label: (removed ? "恢复开局 " : "归档开局 ") + item.title, disabled: busy, onClick: (e) => {
+    if (!allowLabels(e)) return;
+    if (removed || window.confirm("归档「" + nameOf(item) + "」？已使用的会话仍可继续。")) write("archive", { kind: "opening", book: item.id, remove: !removed });
+  } }, removed ? "恢复" : "归档")), copy && /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-parallel" }, /* @__PURE__ */ import_react11.default.createElement("strong", null, "复制为独立故事"), /* @__PURE__ */ import_react11.default.createElement("small", null, "保留角色卡和开局世界条目。可选内容如下，已发生的剧情和私信不会带入。"), [["memories", "开局记忆"], ["relations", "关系和称呼"], ["books", "世界书及原接收人"], ["portrait", "默认头像"], ["sound", "默认声线"]].map(([k, text]) => /* @__PURE__ */ import_react11.default.createElement("button", { key: k, type: "button", role: "switch", className: "sl-choice", disabled: k === "books" && !copy.book.books?.length, "aria-checked": !!copy[k], onClick: () => select({ ...copy, [k]: !copy[k] }) }, text, /* @__PURE__ */ import_react11.default.createElement("span", null))), /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react11.default.createElement(Btn, { i: "close", label: "取消平行故事", onClick: () => select(null) }, "取消"), /* @__PURE__ */ import_react11.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react11.default.createElement(Btn, { i: "edit", label: "编辑平行故事", cls: "sl-accent", onClick: () => create({ draft: parallelDraft(copy.book, item.id, copy) }) }, "编辑副本")))));
+}
+function StoryCatalog(props) {
+  const { data, catalog, navigate } = props;
+  const [removed, archive] = (0, import_react11.useState)(false);
+  const hidden = new Set(data.archive.opening.map((v) => v.id));
+  const recent = new Map(catalog.sessions.slice().reverse().map((s) => [s.book, s.played]));
+  const rows = removed ? data.archive.opening : data.library.filter((b) => !hidden.has(b.id)).sort((a, b) => (recent.get(b.id) || 0) - (recent.get(a.id) || 0));
+  const { filtered, controls } = useFilter(rows, "opening", catalog, "故事库");
+  return /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-library-view" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react11.default.createElement("strong", { className: "sl-space" }, removed ? "已归档" : "全部开局", " · ", filtered.length), /* @__PURE__ */ import_react11.default.createElement(Btn, { label: "故事库归档", i: removed ? "left" : "list", onClick: (e) => {
+    if (allowLabels(e)) archive(!removed);
+  } }, removed ? "返回" : "归档"), /* @__PURE__ */ import_react11.default.createElement(Btn, { label: "管理和导入开局", i: "upload", onClick: () => navigate("setup") }, "导入")), controls, /* @__PURE__ */ import_react11.default.createElement("small", null, "每张封面是一个开局版本，包含角色、起始记忆和世界设定，按最近游玩时间排列。可复用的规则和资料在「更多 → 世界书」管理。"), /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-catalog-grid" }, filtered.map((item) => /* @__PURE__ */ import_react11.default.createElement(StoryTile, { key: item.id, ...props, ...{ item, removed } }))), !filtered.length && /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-view-empty" }, "没有符合条件的开局"));
+}
+function TemplateEditor({ initial, read, done, data, Pick: Pick2 }) {
+  const [name2, who] = (0, import_react11.useState)(initial.name || ""), [body, change] = (0, import_react11.useState)(initial.card || ""), [memories, remember] = (0, import_react11.useState)(initial.memories ?? []);
+  const [source2, choose] = (0, import_react11.useState)(""), [characters, list] = (0, import_react11.useState)([]), [pending, wait] = (0, import_react11.useState)(false);
+  const [index, select] = (0, import_react11.useState)(0), form = (0, import_react11.useRef)();
+  const from = data.library.filter((b) => !data.archive.opening.some((a) => a.id === b.id));
+  (0, import_react11.useEffect)(() => {
+    form.current?.scrollIntoView({ block: "nearest" });
+  }, []);
+  async function load(id) {
+    wait(true);
+    try {
+      const arr = id === "branch" ? data.actors.map((a) => branchCard(data, a.id)).filter(Boolean) : (await read("book", { mode: "book:" + id }))?.characters;
+      if (arr) {
+        choose(id);
+        list(arr);
+        select(0);
+      }
+    } finally {
+      wait(false);
+    }
+  }
+  const [origin, record] = (0, import_react11.useState)({ source: initial.source, branch: initial.branch, rev: initial.rev });
+  const card = characters[index];
+  return /* @__PURE__ */ import_react11.default.createElement(
+    "form",
+    {
+      className: "sl-setting sl-template-editor",
+      ref: form,
+      onInputCapture: markDraft,
+      "data-sl-dirty": initial.source ? "true" : void 0,
+      onSubmit: async (e) => {
+        e.preventDefault();
+        wait(true);
+        try {
+          const result = await read("saveTemplate", { item: initial.item, version: initial.version, ...origin, card: { name: name2, card: body, memories } });
+          if (result) done(true);
+        } finally {
+          wait(false);
+        }
+      }
+    },
+    /* @__PURE__ */ import_react11.default.createElement("strong", null, initial.item ? "编辑模板" : "新建模板"),
+    !initial.item && /* @__PURE__ */ import_react11.default.createElement("details", { className: "sl-copy" }, /* @__PURE__ */ import_react11.default.createElement("summary", null, "从故事提取角色"), /* @__PURE__ */ import_react11.default.createElement(Pick2, { label: "提取来源", items: [["branch", "当前分支"], ...from.map((b) => [b.id, nameOf(b)])], value: source2, disabled: pending, onChange: load }), card ? /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement(Pick2, { label: "提取角色", items: characters.map((c, i) => [i, c.name]), value: index, onChange: select }), /* @__PURE__ */ import_react11.default.createElement(Btn, { label: "提取姓名和正文", i: "plus", disabled: pending, onClick: () => {
+      if ((body || name2 || memories.length) && !window.confirm("用所选角色的姓名与正文替换草稿，清空草稿记忆？")) return;
+      who(card.name);
+      change(card.card);
+      remember([]);
+      record({ source: source2, branch: data.branch, rev: data.rev });
+      form.current.dataset.slDirty = "true";
+    } }, "提取姓名和正文")) : source2 && /* @__PURE__ */ import_react11.default.createElement("small", null, "没有可选人物")),
+    /* @__PURE__ */ import_react11.default.createElement("label", null, "模板姓名", /* @__PURE__ */ import_react11.default.createElement("input", { required: true, maxLength: 40, value: name2, onChange: (e) => who(e.target.value) })),
+    /* @__PURE__ */ import_react11.default.createElement("label", null, "模板正文", /* @__PURE__ */ import_react11.default.createElement("textarea", { required: true, rows: 7, maxLength: 32e3, value: body, onChange: (e) => change(e.target.value) })),
+    memories.map((text, i) => /* @__PURE__ */ import_react11.default.createElement("label", { key: i }, "模板记忆 ", i + 1, /* @__PURE__ */ import_react11.default.createElement("textarea", { required: true, maxLength: 4e3, value: text, onChange: (e) => remember(memories.map((v, j) => j === i ? e.target.value : v)) }), /* @__PURE__ */ import_react11.default.createElement(Btn, { i: "trash", label: "移除模板记忆 " + (i + 1), onClick: () => {
+      remember(memories.filter((_, j) => j !== i));
+      form.current.dataset.slDirty = "true";
+    } }))),
+    /* @__PURE__ */ import_react11.default.createElement(Btn, { i: "plus", label: "添加模板记忆", disabled: memories.length >= 100, onClick: () => {
+      remember([...memories, ""]);
+      form.current.dataset.slDirty = "true";
+    } }, "添加模板记忆"),
+    /* @__PURE__ */ import_react11.default.createElement("small", null, "模板仅保存姓名、正文和手填的初始记忆。更改模板不会自动更新任何故事。"),
+    /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react11.default.createElement(Btn, { i: "close", label: "取消模板", onClick: () => done(false) }, "取消"), /* @__PURE__ */ import_react11.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react11.default.createElement(Btn, { i: "save", cls: "sl-accent", label: "保存模板", type: "submit", disabled: pending }, "保存模板"))
+  );
+}
+function Templates({ catalog, data, read, starter, create, Pick: Pick2 }) {
+  const [removed, archive] = (0, import_react11.useState)(false), [draft, edit] = (0, import_react11.useState)(starter), [notice, notify] = (0, import_react11.useState)(""), [pending, wait] = (0, import_react11.useState)(false);
+  const rows = catalog.templates.filter((t) => t.archived === removed);
+  const { filtered, controls } = useFilter(rows, "template", catalog, "角色库");
+  async function act(t, op) {
+    wait(true);
+    notify("");
+    try {
+      const ref = { item: t.id, version: t.rev };
+      if (op === "archive") {
+        if ((removed || window.confirm("归档模板「" + t.name + "」？已复制的角色保持原样。")) && await read("archiveTemplate", { ...ref, remove: !removed })) catalog.reload();
+        return;
+      }
+      const c = await read("template", ref);
+      if (!c) return;
+      if (op === "edit") edit({ ...c, ...ref });
+      else create(copyCard(c, op === "withMemory"));
+    } finally {
+      wait(false);
+    }
+  }
+  if (draft) return /* @__PURE__ */ import_react11.default.createElement(TemplateEditor, { ...{ data, read, Pick: Pick2 }, initial: draft, done: (saved) => {
+    edit(null);
+    if (saved) {
+      archive(false);
+      notify("已保存到角色库。");
+      catalog.reload();
+    }
+  } });
+  return /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-library-view" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react11.default.createElement("strong", { className: "sl-space" }, removed ? "已归档" : "角色模板", " · ", filtered.length), /* @__PURE__ */ import_react11.default.createElement(Btn, { label: "模板归档", i: removed ? "left" : "list", onClick: (e) => {
+    if (allowLabels(e)) archive(!removed);
+  } }, removed ? "返回" : "归档"), /* @__PURE__ */ import_react11.default.createElement(Btn, { label: "新建模板", cls: "sl-accent", i: "plus", onClick: (e) => {
+    if (allowLabels(e)) {
+      notify("");
+      edit({});
+    }
+  } }, "新建模板")), controls, notice && /* @__PURE__ */ import_react11.default.createElement("small", { role: "status" }, notice), /* @__PURE__ */ import_react11.default.createElement("small", null, "在开局编辑器里选择模板，可与同名角色对比，单独替换正文或开局记忆。"), /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-catalog-grid" }, filtered.map((t) => /* @__PURE__ */ import_react11.default.createElement("article", { className: "sl-volume-card", key: t.id }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-catalog-body" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react11.default.createElement(Seal, { name: t.name }), /* @__PURE__ */ import_react11.default.createElement("strong", { className: "sl-space" }, t.name), /* @__PURE__ */ import_react11.default.createElement("small", null, short(t.id), " · 第 ", t.rev, " 版")), /* @__PURE__ */ import_react11.default.createElement("small", null, t.origin || "独立创建", " · ", t.memories, " 条开局记忆"), /* @__PURE__ */ import_react11.default.createElement(Labels, { kind: "template", item: t, catalog, disabled: pending }), /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-row sl-book-actions" }, !removed && /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement(Btn, { label: "从模板新建故事 " + t.name, cls: "sl-accent", i: "fork", disabled: pending, onClick: () => act(t, "copy") }, "新故事"), !!t.memories && /* @__PURE__ */ import_react11.default.createElement(Btn, { label: "带记忆使用模板 " + t.name, i: "threads", disabled: pending, onClick: () => act(t, "withMemory") }, "带记忆使用"), /* @__PURE__ */ import_react11.default.createElement(Btn, { label: "编辑模板 " + t.name, i: "edit", disabled: pending, onClick: (e) => {
+    if (allowLabels(e)) act(t, "edit");
+  } }, "编辑")), /* @__PURE__ */ import_react11.default.createElement(Btn, { label: (removed ? "恢复模板 " : "归档模板 ") + t.name, i: removed ? "rewind" : "list", disabled: pending, onClick: (e) => {
+    if (allowLabels(e)) act(t, "archive");
+  } }, removed ? "恢复" : "归档")))))), !filtered.length && /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-view-empty" }, catalog.ready ? "没有符合条件的角色模板" : "正在读取模板…"));
+}
+
+// ui/worldbooks.jsx
+var import_react12 = __toESM(require("react"), 1);
+function ActorBooks({ actor, person, data, write, busy, navigate }) {
+  const [draft, edit] = (0, import_react12.useState)(null);
+  const links = draft?.links ?? data.links;
+  const stale = draft && (draft.rev !== data.rev || draft.branch !== data.branch);
+  const dirty = draft && JSON.stringify(draft.links) !== JSON.stringify(data.links);
+  const disabled = busy || data.busy || !data.config.active || !!stale;
+  const linked = (id) => links.find((l) => l.id === id);
+  const count = links.filter((l) => l.actors.includes(actor)).length;
+  const titles = new Set(data.shelf.filter((b) => linked(b.id)).map((b) => b.title));
+  const choices = data.shelf.filter((b) => linked(b.id)?.actors.includes(actor) || !b.eligible || b.eligible.includes(person));
+  return /* @__PURE__ */ import_react12.default.createElement("details", { className: "sl-actor-books", "data-sl-dirty": dirty || void 0 }, /* @__PURE__ */ import_react12.default.createElement("summary", null, /* @__PURE__ */ import_react12.default.createElement(Icon, { i: "book" }), "关联世界书 · ", count, " 本"), /* @__PURE__ */ import_react12.default.createElement("small", null, "为", person, "勾选多本书。取消只移除此人的关联，其他接收者与导演仍可用。条目条件继续生效。"), !choices.length && /* @__PURE__ */ import_react12.default.createElement("small", null, "没有适用的书。可在书库新建或调整条目的接收范围。"), choices.map((b) => {
+    const link = linked(b.id), same = !link && titles.has(b.title);
+    const selected = !!link?.actors.includes(actor);
+    return /* @__PURE__ */ import_react12.default.createElement(
+      "button",
+      {
+        type: "button",
+        className: "sl-choice",
+        role: "switch",
+        key: b.id,
+        "aria-label": "关联 " + b.title,
+        "aria-checked": selected,
+        disabled: disabled || same || !link && links.length >= 24,
+        onClick: () => {
+          const next = toggleVolume(links, b.id, actor, data.links);
+          edit(JSON.stringify(next) === JSON.stringify(data.links) ? null : { rev: data.rev, branch: data.branch, links: next });
+        }
+      },
+      /* @__PURE__ */ import_react12.default.createElement("div", null, b.title, /* @__PURE__ */ import_react12.default.createElement("small", null, b.id.slice(0, 6), " · ", same ? "已启用其他版本" : link ? "本局已启用" : "将同时为本局启用")),
+      /* @__PURE__ */ import_react12.default.createElement("span", null)
+    );
+  }), stale && /* @__PURE__ */ import_react12.default.createElement("small", { role: "alert" }, "分支已变化，请取消修改并重新选择。"), /* @__PURE__ */ import_react12.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react12.default.createElement(Btn, { label: "管理独立书库", i: "book", onClick: () => navigate("world") }, "书库"), /* @__PURE__ */ import_react12.default.createElement("div", { className: "sl-space" }), draft && /* @__PURE__ */ import_react12.default.createElement(Btn, { label: "取消用书修改", i: "close", onClick: () => edit(null) }), dirty && /* @__PURE__ */ import_react12.default.createElement(Btn, { label: "保存角色用书", cls: "sl-accent", i: "save", disabled, onClick: async () => {
+    if (await write("setWorldLinks", { links })) edit(null);
+  } }, "保存用书")));
+}
 var extraFields = ["performers", "trigger", "secondaryKeys", "until", "after", "temperament", "subject", "evidence"];
 function Advanced({ entry, patch }) {
-  const [raw, set] = (0, import_react9.useState)(), [error, warn] = (0, import_react9.useState)("");
+  const [raw, set] = (0, import_react12.useState)(), [error, warn] = (0, import_react12.useState)("");
   const current = Object.fromEntries(extraFields.map((k) => [k, entry[k]]));
-  return /* @__PURE__ */ import_react9.default.createElement("details", null, /* @__PURE__ */ import_react9.default.createElement("summary", null, "接收者与触发条件"), /* @__PURE__ */ import_react9.default.createElement("small", null, 'performers 为接收者姓名数组，["*"] 表示允许所有已关联角色，[] 表示仅导演。可设置 trigger、secondaryKeys、until、after、subject 和 evidence。删除字段即可取消该条件。'), /* @__PURE__ */ import_react9.default.createElement("textarea", { "aria-label": "接收者与条件 JSON", value: raw ?? JSON.stringify(current, null, 2), rows: 7, onChange: (e) => {
+  return /* @__PURE__ */ import_react12.default.createElement("details", null, /* @__PURE__ */ import_react12.default.createElement("summary", null, "接收者与触发条件"), /* @__PURE__ */ import_react12.default.createElement("small", null, 'performers 为接收者姓名数组，["*"] 表示允许所有已关联角色，[] 表示仅导演。可设置 trigger、secondaryKeys、until、after、subject 和 evidence。删除字段即可取消该条件。'), /* @__PURE__ */ import_react12.default.createElement("textarea", { "aria-label": "接收者与条件 JSON", value: raw ?? JSON.stringify(current, null, 2), rows: 7, onChange: (e) => {
     const s = e.target.value;
     set(s);
     try {
@@ -1453,10 +2205,10 @@ function Advanced({ entry, patch }) {
     }
   }, onBlur: () => {
     if (!error) set(void 0);
-  } }), error && /* @__PURE__ */ import_react9.default.createElement("small", { role: "alert" }, error));
+  } }), error && /* @__PURE__ */ import_react12.default.createElement("small", { role: "alert" }, error));
 }
 var fmt = "dsh-story/worldbook-v1";
-var empty = () => ({ title: "", text: "", keys: [], constant: true, scope: "director", enabled: true, performers: ["*"] });
+var empty2 = () => ({ title: "", text: "", keys: [], constant: true, scope: "director", enabled: true, performers: ["*"] });
 function source(file, fallback) {
   const v = importFiles([file]);
   if (v.format === fmt) return v;
@@ -1468,38 +2220,59 @@ function source(file, fallback) {
     world: file.format ? world : world?.map((e) => ({ ...e, performers: ["*"] }))
   };
 }
-function download(data) {
+function download2(data) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
   a.download = data.title.replace(/[\\/:*?"<>|]/g, "_") + ".world.json";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2e3);
 }
-function Shelf({ data, read, write, refresh, busy }) {
-  const [links, change] = (0, import_react9.useState)(data.links), [shelf, list] = (0, import_react9.useState)(data.shelf);
-  const [draft, edit] = (0, import_react9.useState)(), [index, page] = (0, import_react9.useState)(0), [waiting, wait] = (0, import_react9.useState)(false);
-  const [message, notify] = (0, import_react9.useState)(""), file = (0, import_react9.useRef)();
-  const [sourceId, sourceBook] = (0, import_react9.useState)(""), [replace, setReplace] = (0, import_react9.useState)(false);
+function Allocation({ links, shelf, change, data, disabled, dirty }) {
+  const [selected, pick] = (0, import_react12.useState)([]);
+  const people2 = data.actors.filter((a) => a.id !== data.config.player);
+  const books = new Map(shelf.map((b) => [b.id, b.title]));
+  const assign = (add) => assignReaders(links, shelf, people2, data.config.player, selected, add);
+  const conflicts = bookConflicts(data.world, data.progress);
+  return /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, !!links.length && /* @__PURE__ */ import_react12.default.createElement("details", { className: "sl-allocation" }, /* @__PURE__ */ import_react12.default.createElement("summary", null, "用书顺序与批量关联 · ", links.length, " 本", /* @__PURE__ */ import_react12.default.createElement(Icon, { i: "down" })), /* @__PURE__ */ import_react12.default.createElement("small", null, "开局条目有独立额度。附加书先按触发条件排序，同级按下列顺序尝试发送，装不下的条目会跳过。"), links.map(({ id, actors }, i) => /* @__PURE__ */ import_react12.default.createElement("div", { key: id, className: "sl-row" }, /* @__PURE__ */ import_react12.default.createElement("span", { className: "sl-space" }, i + 1, "　", books.get(id), /* @__PURE__ */ import_react12.default.createElement("small", null, actors.length ? people2.filter((a) => actors.includes(a.id)).map((a) => a.name).join("、") : "仅导演")), /* @__PURE__ */ import_react12.default.createElement(Btn, { i: "up", label: "提前 " + books.get(id), disabled: disabled || !i, onClick: () => change(reorder(links, i, -1)) }), /* @__PURE__ */ import_react12.default.createElement(Btn, { i: "down", label: "推后 " + books.get(id), disabled: disabled || i === links.length - 1, onClick: () => change(reorder(links, i, 1)) }))), !!people2.length && /* @__PURE__ */ import_react12.default.createElement(import_react12.default.Fragment, null, /* @__PURE__ */ import_react12.default.createElement("small", null, "选择角色，批量调整以上全部书。只会新增符合范围的关联，点「应用到本分支」后生效。"), /* @__PURE__ */ import_react12.default.createElement("div", { className: "sl-chips" }, people2.map((a) => /* @__PURE__ */ import_react12.default.createElement(
+    "button",
+    {
+      key: a.id,
+      type: "button",
+      disabled,
+      "aria-label": "批量选择 " + a.name,
+      "aria-pressed": selected.includes(a.id),
+      onClick: () => pick(selected.includes(a.id) ? selected.filter((id) => id !== a.id) : [...selected, a.id])
+    },
+    a.name
+  ))), /* @__PURE__ */ import_react12.default.createElement("div", { className: "sl-row" }, [true, false].map((add) => {
+    const next = assign(add), count = next.filter((link, i) => link !== links[i]).length;
+    return /* @__PURE__ */ import_react12.default.createElement(Btn, { key: String(add), i: add ? "plus" : "close", label: add ? "添加到全部适用书" : "从全部书移除", disabled: disabled || !count, onClick: () => change(next) }, add ? "关联" : "移除", " ", count, " 本");
+  })))), !!conflicts.length && /* @__PURE__ */ import_react12.default.createElement("details", { className: "sl-allocation" }, /* @__PURE__ */ import_react12.default.createElement("summary", null, "同名条目可能冲突 · ", conflicts.length, " 组", /* @__PURE__ */ import_react12.default.createElement(Icon, { i: "down" })), /* @__PURE__ */ import_react12.default.createElement("small", null, dirty ? "以下为修改前的结果。" : "", "当前分支中不同来源的同名条目内容有差异。各条仍需满足自己的触发和可见条件，不会互相覆盖。"), conflicts.map((group2) => /* @__PURE__ */ import_react12.default.createElement("div", { key: group2[0].title }, /* @__PURE__ */ import_react12.default.createElement("strong", null, group2[0].title), group2.map((w, i) => /* @__PURE__ */ import_react12.default.createElement("small", { key: i }, books.get(w.sourceBook) || "开局", " · 导演", w.performers?.length ? "、" + (w.performers.includes("*") ? "全体角色" : w.performers.join("、")) : ""))))));
+}
+function Shelf({ data, read, write, refresh, busy, catalog }) {
+  const [links, change] = (0, import_react12.useState)(data.links), [shelf, list] = (0, import_react12.useState)(data.shelf);
+  const [draft, edit] = (0, import_react12.useState)(), [index, page] = (0, import_react12.useState)(0), [waiting, wait] = (0, import_react12.useState)(false);
+  const [message, notify] = (0, import_react12.useState)(""), file = (0, import_react12.useRef)(), original = (0, import_react12.useRef)();
+  const [sourceId, sourceBook] = (0, import_react12.useState)(""), [replace, setReplace] = (0, import_react12.useState)(false);
   const linked = links.find((l) => l.id === sourceId);
   const disabled = busy || waiting || data.busy;
   const dirty = JSON.stringify(links) !== JSON.stringify(data.links);
   const entry = draft?.world[index];
-  (0, import_react9.useEffect)(() => list(data.shelf), [data.shelf]);
+  const { filtered, controls } = useFilter(shelf, "book", catalog, "独立书库");
+  (0, import_react12.useEffect)(() => list(data.shelf), [data.shelf]);
   function patch(values) {
     edit({ ...draft, world: draft.world.map((w, i) => i === index ? { ...w, ...values } : w) });
   }
   function update(id, actors) {
-    const rows = links.filter((x) => x.id !== id);
-    if (actors) {
+    if (actors && !links.some((l) => l.id === id)) {
       const title2 = shelf.find((b) => b.id === id)?.title;
-      if (rows.some((l) => shelf.find((b) => b.id === l.id)?.title === title2)) {
+      if (links.some((l) => shelf.find((b) => b.id === l.id)?.title === title2)) {
         notify("该书已有一个版本启用，请先取消旧版，或编辑旧版并替换关联。");
         return;
       }
-      rows.push({ id, actors: [...actors].sort() });
     }
     notify("");
-    change(rows);
+    change(setRecipients(links, id, actors));
   }
   async function save(value) {
     const out = await read("saveWorldbook", { data: value });
@@ -1531,8 +2304,9 @@ function Shelf({ data, read, write, refresh, busy }) {
   }
   async function open(id) {
     wait(true);
-    const v = id ? await read("readWorldbook", { book: id }) : { title: "", format: fmt, world: [empty()] };
+    const v = id ? await read("readWorldbook", { book: id }) : { title: "", format: fmt, world: [empty2()] };
     if (v) {
+      original.current = v;
       edit(v);
       page(0);
       notify("");
@@ -1541,7 +2315,7 @@ function Shelf({ data, read, write, refresh, busy }) {
     }
     wait(false);
   }
-  return /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-shelf" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react9.default.createElement(Icon, { i: "book" }), /* @__PURE__ */ import_react9.default.createElement("strong", null, "独立书库"), /* @__PURE__ */ import_react9.default.createElement("small", null, "已启用 ", data.links.length, " / ", shelf.length), /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-space" }), /* @__PURE__ */ import_react9.default.createElement("input", { hidden: true, ref: file, type: "file", accept: ".json", multiple: true, onChange: upload, "aria-label": "选择世界书文件" }), /* @__PURE__ */ import_react9.default.createElement(Btn, { i: "upload", label: "导入世界书", disabled, onClick: () => file.current.click() }), /* @__PURE__ */ import_react9.default.createElement(Btn, { i: "write", label: "新建世界书", disabled: disabled || !!draft, onClick: () => open() })), /* @__PURE__ */ import_react9.default.createElement("small", null, "书库跨会话共用。选择本局用书，点选可接收提示的角色。未选角色时仅导演可见。"), data.progress?.map((m) => /* @__PURE__ */ import_react9.default.createElement("details", { className: "sl-step", key: m.name }, /* @__PURE__ */ import_react9.default.createElement("summary", null, /* @__PURE__ */ import_react9.default.createElement(Icon, { i: m.done ? "check" : "motion", size: 17 }), /* @__PURE__ */ import_react9.default.createElement("strong", null, m.name), /* @__PURE__ */ import_react9.default.createElement("small", null, m.done ? "已完成" : "进行中"), /* @__PURE__ */ import_react9.default.createElement(Icon, { i: "down", size: 16 })), /* @__PURE__ */ import_react9.default.createElement("p", null, "根据本分支里的玩家动作自动记录。仅在识别有误时校正，校正会保留旧版本，不改对白和角色记忆。"), /* @__PURE__ */ import_react9.default.createElement("button", { className: "sl-btn", disabled: disabled || dirty || !data.config.active, onClick: () => write("setMilestone", { name: m.name, done: !m.done }) }, m.done ? "改为未完成" : "确认已发生"))), message && /* @__PURE__ */ import_react9.default.createElement("small", { role: "status" }, message), draft && /* @__PURE__ */ import_react9.default.createElement("form", { className: "sl-edition", onSubmit: async (e) => {
+  return /* @__PURE__ */ import_react12.default.createElement("div", { className: "sl-shelf", "data-sl-dirty": dirty || void 0 }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react12.default.createElement(Icon, { i: "book" }), /* @__PURE__ */ import_react12.default.createElement("strong", null, "独立书库"), /* @__PURE__ */ import_react12.default.createElement("small", null, "已启用 ", data.links.length, " / ", shelf.length), /* @__PURE__ */ import_react12.default.createElement("div", { className: "sl-space" }), /* @__PURE__ */ import_react12.default.createElement("input", { hidden: true, ref: file, type: "file", accept: ".json", multiple: true, onChange: upload, "aria-label": "选择世界书文件" }), /* @__PURE__ */ import_react12.default.createElement(Btn, { i: "upload", label: "导入世界书", disabled, onClick: () => file.current.click() }), /* @__PURE__ */ import_react12.default.createElement(Btn, { i: "write", label: "新建世界书", disabled: disabled || !!draft, onClick: () => open() }, "新建书")), /* @__PURE__ */ import_react12.default.createElement("small", null, "世界书可供多个故事使用，每个角色也能同时用多本书。选好本局用书后，点选可接收提示的角色。未选角色时仅导演可见。"), data.progress?.map((m) => /* @__PURE__ */ import_react12.default.createElement("details", { className: "sl-step", key: m.name }, /* @__PURE__ */ import_react12.default.createElement("summary", null, /* @__PURE__ */ import_react12.default.createElement(Icon, { i: m.done ? "check" : "motion", size: 17 }), /* @__PURE__ */ import_react12.default.createElement("strong", null, m.name), /* @__PURE__ */ import_react12.default.createElement("small", null, m.done ? "已完成" : "进行中"), /* @__PURE__ */ import_react12.default.createElement(Icon, { i: "down", size: 16 })), /* @__PURE__ */ import_react12.default.createElement("p", null, "根据本分支里的玩家动作自动记录。仅在识别有误时校正，校正会保留旧版本，不改对白和角色记忆。"), /* @__PURE__ */ import_react12.default.createElement("button", { className: "sl-btn", disabled: disabled || dirty || !data.config.active, onClick: () => write("setMilestone", { name: m.name, done: !m.done }) }, m.done ? "改为未完成" : "确认已发生"))), message && /* @__PURE__ */ import_react12.default.createElement("small", { role: "status" }, message), draft && /* @__PURE__ */ import_react12.default.createElement("form", { className: "sl-edition", "data-sl-dirty": draft !== original.current || void 0, onInputCapture: markDraft, onSubmit: async (e) => {
     e.preventDefault();
     wait(true);
     const saved = await save({ ...draft, world: draft.world.map((w) => ({ ...w, keys: w.keys.map((k) => k.trim()).filter(Boolean) })) });
@@ -1565,32 +2339,32 @@ function Shelf({ data, read, write, refresh, busy }) {
     } else notify(saved.added ? "新版本已入库，选择后应用。" : "已有相同版本，已复用。");
     edit(null);
     refresh();
-  } }, /* @__PURE__ */ import_react9.default.createElement("label", null, "书名", /* @__PURE__ */ import_react9.default.createElement("input", { value: draft.title, maxLength: 80, required: true, onChange: (e) => edit({ ...draft, title: e.target.value }) })), (entry.until || entry.after) && /* @__PURE__ */ import_react9.default.createElement("small", null, "进度条件　", entry.until || entry.after, " · ", entry.until ? "完成前" : "完成后", "启用"), /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react9.default.createElement(Btn, { i: "left", label: "上一条", disabled: !index, onClick: () => page(index - 1) }), /* @__PURE__ */ import_react9.default.createElement("span", null, index + 1, " / ", draft.world.length), /* @__PURE__ */ import_react9.default.createElement(Btn, { i: "right", label: "下一条", disabled: index === draft.world.length - 1, onClick: () => page(index + 1) }), /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-space" }), /* @__PURE__ */ import_react9.default.createElement(Btn, { i: "plus", label: "增加条目", disabled: !entry.title.trim() || !entry.text.trim(), onClick: () => {
-    edit({ ...draft, world: [...draft.world, empty()] });
+  } }, /* @__PURE__ */ import_react12.default.createElement("label", null, "书名", /* @__PURE__ */ import_react12.default.createElement("input", { value: draft.title, maxLength: 80, required: true, onChange: (e) => edit({ ...draft, title: e.target.value }) })), (entry.until || entry.after) && /* @__PURE__ */ import_react12.default.createElement("small", null, "进度条件　", entry.until || entry.after, " · ", entry.until ? "完成前" : "完成后", "启用"), /* @__PURE__ */ import_react12.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react12.default.createElement(Btn, { i: "left", label: "上一条", disabled: !index, onClick: () => page(index - 1) }), /* @__PURE__ */ import_react12.default.createElement("span", null, index + 1, " / ", draft.world.length), /* @__PURE__ */ import_react12.default.createElement(Btn, { i: "right", label: "下一条", disabled: index === draft.world.length - 1, onClick: () => page(index + 1) }), /* @__PURE__ */ import_react12.default.createElement("div", { className: "sl-space" }), /* @__PURE__ */ import_react12.default.createElement(Btn, { i: "plus", label: "增加条目", disabled: !entry.title.trim() || !entry.text.trim(), onClick: () => {
+    edit({ ...draft, world: [...draft.world, empty2()] });
     page(draft.world.length);
-  } }), /* @__PURE__ */ import_react9.default.createElement(Btn, { i: "trash", label: "移除草稿条目", disabled: draft.world.length < 2, onClick: () => {
+  } }), /* @__PURE__ */ import_react12.default.createElement(Btn, { i: "trash", label: "移除草稿条目", disabled: draft.world.length < 2, onClick: () => {
     edit({ ...draft, world: draft.world.filter((_, i) => i !== index) });
     page(Math.max(0, index - 1));
-  } })), /* @__PURE__ */ import_react9.default.createElement("label", null, "条目标题", /* @__PURE__ */ import_react9.default.createElement("input", { value: entry.title, maxLength: 160, required: true, onChange: (e) => patch({ title: e.target.value }) })), /* @__PURE__ */ import_react9.default.createElement("label", null, "内容", /* @__PURE__ */ import_react9.default.createElement("textarea", { value: entry.text, maxLength: 5e4, rows: 5, required: true, onChange: (e) => patch({ text: e.target.value }) })), /* @__PURE__ */ import_react9.default.createElement("label", null, "主关键词", /* @__PURE__ */ import_react9.default.createElement("input", { placeholder: "用逗号分隔", value: entry.keys.join("，"), onChange: (e) => patch({ keys: e.target.value.split(/[,，]/), ...!entry.trigger && !entry.keys.length && e.target.value ? { constant: false } : {} }) })), entry.performers?.length && !entry.performers.includes("*") ? /* @__PURE__ */ import_react9.default.createElement("small", null, "条目范围　", entry.performers.join("、"), "。关联只会缩小此范围。") : /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", className: "sl-choice", role: "switch", "aria-checked": !!entry.performers?.length, onClick: () => patch({ performers: entry.performers?.length ? [] : ["*"] }) }, "允许关联给指定角色", /* @__PURE__ */ import_react9.default.createElement("span", null)), /* @__PURE__ */ import_react9.default.createElement(Advanced, { key: index + ":" + draft.world.length, entry, patch }), entry.trigger && /* @__PURE__ */ import_react9.default.createElement("small", null, "保留原场景条件 · ", entry.trigger), entry.secondaryKeys?.length > 0 && /* @__PURE__ */ import_react9.default.createElement("small", null, "附加线索　", entry.secondaryKeys.join("、")), /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-chips" }, !entry.trigger && !entry.secondaryKeys?.length && /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", "aria-pressed": entry.constant, onClick: () => patch({ constant: !entry.constant }) }, "常驻"), /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", "aria-pressed": entry.enabled, onClick: () => patch({ enabled: !entry.enabled }) }, "条目启用")), linked && /* @__PURE__ */ import_react9.default.createElement("button", { type: "button", role: "switch", className: "sl-choice", "aria-checked": replace, onClick: () => setReplace(!replace) }, "另存后替换本分支关联", /* @__PURE__ */ import_react9.default.createElement("span", null)), /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react9.default.createElement(Btn, { label: "放弃草稿", i: "close", onClick: () => edit(null) }), /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-space" }), /* @__PURE__ */ import_react9.default.createElement("button", { disabled: disabled || !!linked && replace && (dirty || !data.config.active) || draft.world.some((w) => !w.title.trim() || !w.text.trim()), className: "sl-btn sl-accent", type: "submit" }, /* @__PURE__ */ import_react9.default.createElement(Icon, { i: "save" }), "另存新版本"))), shelf.map((b) => {
+  } })), /* @__PURE__ */ import_react12.default.createElement("label", null, "条目标题", /* @__PURE__ */ import_react12.default.createElement("input", { value: entry.title, maxLength: 160, required: true, onChange: (e) => patch({ title: e.target.value }) })), /* @__PURE__ */ import_react12.default.createElement("label", null, "内容", /* @__PURE__ */ import_react12.default.createElement("textarea", { value: entry.text, maxLength: 5e4, rows: 5, required: true, onChange: (e) => patch({ text: e.target.value }) })), /* @__PURE__ */ import_react12.default.createElement("label", null, "主关键词", /* @__PURE__ */ import_react12.default.createElement("input", { placeholder: "用逗号分隔", value: entry.keys.join("，"), onChange: (e) => patch({ keys: e.target.value.split(/[,，]/), ...!entry.trigger && !entry.keys.length && e.target.value ? { constant: false } : {} }) })), entry.performers?.length && !entry.performers.includes("*") ? /* @__PURE__ */ import_react12.default.createElement("small", null, "条目范围　", entry.performers.join("、"), "。关联只会缩小此范围。") : /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: "sl-choice", role: "switch", "aria-checked": !!entry.performers?.length, onClick: () => patch({ performers: entry.performers?.length ? [] : ["*"] }) }, "允许关联给指定角色", /* @__PURE__ */ import_react12.default.createElement("span", null)), /* @__PURE__ */ import_react12.default.createElement(Advanced, { key: index + ":" + draft.world.length, entry, patch }), entry.trigger && /* @__PURE__ */ import_react12.default.createElement("small", null, "保留原场景条件 · ", entry.trigger), entry.secondaryKeys?.length > 0 && /* @__PURE__ */ import_react12.default.createElement("small", null, "附加线索　", entry.secondaryKeys.join("、")), /* @__PURE__ */ import_react12.default.createElement("div", { className: "sl-chips" }, !entry.trigger && !entry.secondaryKeys?.length && /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", "aria-pressed": entry.constant, onClick: () => patch({ constant: !entry.constant }) }, "常驻"), /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", "aria-pressed": entry.enabled, onClick: () => patch({ enabled: !entry.enabled }) }, "条目启用")), linked && /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", role: "switch", className: "sl-choice", "aria-checked": replace, onClick: () => setReplace(!replace) }, "另存后替换本分支关联", /* @__PURE__ */ import_react12.default.createElement("span", null)), /* @__PURE__ */ import_react12.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react12.default.createElement(Btn, { label: "放弃草稿", i: "close", onClick: () => edit(null) }), /* @__PURE__ */ import_react12.default.createElement("div", { className: "sl-space" }), /* @__PURE__ */ import_react12.default.createElement("button", { disabled: disabled || !!linked && replace && (dirty || !data.config.active) || draft.world.some((w) => !w.title.trim() || !w.text.trim()), className: "sl-btn sl-accent", type: "submit" }, /* @__PURE__ */ import_react12.default.createElement(Icon, { i: "save" }), "另存新版本"))), /* @__PURE__ */ import_react12.default.createElement(Allocation, { ...{ data, links, change, shelf, dirty }, disabled: disabled || !!draft }), !!shelf.length && controls, !!shelf.length && !filtered.length && /* @__PURE__ */ import_react12.default.createElement("small", null, "没有符合条件的世界书"), filtered.map((b) => {
     const link = links.find((l) => l.id === b.id);
     const allowed = data.actors.filter((a) => a.id !== data.config.player && (!b.eligible || b.eligible.includes(a.name)));
     const names = data.actors.filter((a) => link?.actors.includes(a.id)).map((a) => a.name);
-    return /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-volume", key: b.id, "data-on": !!link }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react9.default.createElement("button", { className: "sl-volume-toggle", "aria-label": "启用世界书 " + b.title, "aria-pressed": !!link, disabled: disabled || !!draft, onClick: () => update(b.id, link ? null : b.eligible ? allowed.map((a) => a.id) : []) }, /* @__PURE__ */ import_react9.default.createElement("i", null, link && /* @__PURE__ */ import_react9.default.createElement(Icon, { i: "check", size: 15 })), /* @__PURE__ */ import_react9.default.createElement("span", null, /* @__PURE__ */ import_react9.default.createElement("strong", null, b.title), /* @__PURE__ */ import_react9.default.createElement("small", null, b.count, " 条 · ", b.id.slice(0, 6), link ? " · " + (names.join("、") || "仅导演") : ""))), /* @__PURE__ */ import_react9.default.createElement(Btn, { i: "edit", label: "查看或另存 " + b.title, disabled: disabled || !!draft || dirty, onClick: () => open(b.id) }), /* @__PURE__ */ import_react9.default.createElement(Retire, { kind: "book", book: b, ...{ data, write }, disabled: disabled || !!draft || dirty }), /* @__PURE__ */ import_react9.default.createElement(Btn, { i: "download", label: "导出 " + b.title, onClick: async () => {
+    return /* @__PURE__ */ import_react12.default.createElement("div", { className: "sl-volume", key: b.id, "data-on": !!link }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react12.default.createElement("button", { className: "sl-volume-toggle", "aria-label": "启用世界书 " + b.title, "aria-pressed": !!link, disabled: disabled || !!draft, onClick: () => update(b.id, link ? null : []) }, /* @__PURE__ */ import_react12.default.createElement("i", null, link && /* @__PURE__ */ import_react12.default.createElement(Icon, { i: "check", size: 15 })), /* @__PURE__ */ import_react12.default.createElement("span", null, /* @__PURE__ */ import_react12.default.createElement("strong", null, b.title), /* @__PURE__ */ import_react12.default.createElement("small", null, b.count, " 条 · ", b.id.slice(0, 6), link ? " · " + (names.join("、") || "仅导演") : ""))), /* @__PURE__ */ import_react12.default.createElement(Btn, { i: "edit", label: "查看或另存 " + b.title, disabled: disabled || !!draft || dirty, onClick: () => open(b.id) }), /* @__PURE__ */ import_react12.default.createElement(Retire, { kind: "book", book: b, ...{ data, write }, disabled: disabled || !!draft || dirty }), /* @__PURE__ */ import_react12.default.createElement(Btn, { i: "download", label: "导出 " + b.title, onClick: async () => {
       const v = await read("readWorldbook", { book: b.id });
-      if (v) download(v);
-    } })), b.eligible && /* @__PURE__ */ import_react9.default.createElement("small", null, b.eligible.length ? "仅可关联　" + b.eligible.join("、") : "只供导演使用"), link && !!allowed.length && /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-chips" }, allowed.map((a) => /* @__PURE__ */ import_react9.default.createElement("button", { key: a.id, "aria-pressed": link.actors.includes(a.id), disabled: disabled || !!draft, onClick: () => update(b.id, link.actors.includes(a.id) ? link.actors.filter((x) => x !== a.id) : [...link.actors, a.id]) }, a.name))));
-  }), /* @__PURE__ */ import_react9.default.createElement(Archive, { kind: "book", ...{ data, write }, disabled: disabled || !!draft || dirty }), dirty && /* @__PURE__ */ import_react9.default.createElement("div", { className: "sl-row sl-shelf-save" }, /* @__PURE__ */ import_react9.default.createElement(Btn, { i: "close", label: "取消关联变更", onClick: () => change(data.links) }), /* @__PURE__ */ import_react9.default.createElement("small", { className: "sl-space" }, "保留原分支"), /* @__PURE__ */ import_react9.default.createElement(Btn, { i: "check", cls: "sl-accent", label: "应用到本分支", disabled: disabled || !data.config.active, onClick: () => write("setWorldLinks", { links }) }, "应用到本分支")));
+      if (v) download2(v);
+    } })), /* @__PURE__ */ import_react12.default.createElement(Labels, { kind: "book", item: b, catalog, disabled: disabled || !!draft || dirty }), b.eligible && /* @__PURE__ */ import_react12.default.createElement("small", null, b.eligible.length ? "仅可关联　" + b.eligible.join("、") : "只供导演使用"), link && !!allowed.length && /* @__PURE__ */ import_react12.default.createElement("div", { className: "sl-chips" }, allowed.map((a) => /* @__PURE__ */ import_react12.default.createElement("button", { key: a.id, "aria-pressed": link.actors.includes(a.id), disabled: disabled || !!draft, onClick: () => update(b.id, link.actors.includes(a.id) ? link.actors.filter((x) => x !== a.id) : [...link.actors, a.id]) }, a.name))));
+  }), /* @__PURE__ */ import_react12.default.createElement(Archive, { kind: "book", ...{ data, write }, disabled: disabled || !!draft || dirty }), dirty && /* @__PURE__ */ import_react12.default.createElement("div", { className: "sl-row sl-shelf-save" }, /* @__PURE__ */ import_react12.default.createElement(Btn, { i: "close", label: "取消关联变更", onClick: () => change(data.links) }), /* @__PURE__ */ import_react12.default.createElement("small", { className: "sl-space" }, "保留原分支"), /* @__PURE__ */ import_react12.default.createElement(Btn, { i: "check", cls: "sl-accent", label: "应用到本分支", disabled: disabled || !data.config.active, onClick: () => write("setWorldLinks", { links }) }, "应用到本分支")));
 }
 
 // ui/offstage.jsx
-var import_react10 = __toESM(require("react"), 1);
+var import_react13 = __toESM(require("react"), 1);
 function Face2({ id, name: name2, faces }) {
-  return faces?.[id] ? /* @__PURE__ */ import_react10.default.createElement("img", { alt: "", src: faces[id] }) : /* @__PURE__ */ import_react10.default.createElement(Seal, { name: name2 });
+  return faces?.[id] ? /* @__PURE__ */ import_react13.default.createElement("img", { alt: "", src: faces[id] }) : /* @__PURE__ */ import_react13.default.createElement(Seal, { name: name2 });
 }
 function Viewpoints({ data, read, roster, Pick: Pick2, configure, memory, calls, busy }) {
-  const [director, change] = (0, import_react10.useState)(false), [only, filter] = (0, import_react10.useState)(false);
-  const [result, show] = (0, import_react10.useState)(), [pending, set] = (0, import_react10.useState)(false), [error, fail] = (0, import_react10.useState)(false);
-  const seq = (0, import_react10.useRef)(0);
+  const [director, change] = (0, import_react13.useState)(false), [only, filter] = (0, import_react13.useState)(false);
+  const [result, show] = (0, import_react13.useState)(), [pending, set] = (0, import_react13.useState)(false), [error, fail] = (0, import_react13.useState)(false);
+  const seq = (0, import_react13.useRef)(0);
   const enabled = data.config.offstage !== false;
   const key = data.branch + ":" + data.rev + ":" + director, ready = result?.key === key;
   const rows = ready ? result.rows : [];
@@ -1613,7 +2387,7 @@ function Viewpoints({ data, read, roster, Pick: Pick2, configure, memory, calls,
       if (token === seq.current) set(false);
     }
   }
-  (0, import_react10.useEffect)(() => {
+  (0, import_react13.useEffect)(() => {
     fetchPage();
     return () => {
       ++seq.current;
@@ -1632,7 +2406,9 @@ function Viewpoints({ data, read, roster, Pick: Pick2, configure, memory, calls,
       if (token === seq.current) set(false);
     }
   }
-  return /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-perspectives" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-sight" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-view-switch", role: "group", "aria-label": "故事视角" }, /* @__PURE__ */ import_react10.default.createElement("button", { "aria-pressed": !director, onClick: () => change(false) }, /* @__PURE__ */ import_react10.default.createElement(Icon, { i: "eye" }), "玩家视角"), /* @__PURE__ */ import_react10.default.createElement("button", { "aria-pressed": director, onClick: () => change(true) }, /* @__PURE__ */ import_react10.default.createElement(Icon, { i: "scene" }), "导演视角")), /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-space" }), /* @__PURE__ */ import_react10.default.createElement(Btn, { i: "reload", label: "刷新视角", disabled: pending, onClick: () => fetchPage() })), !director ? /* @__PURE__ */ import_react10.default.createElement("small", null, "仅显示这条分支的现场片段。切到导演视角可看其他人正在做什么。") : /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-row sl-lens" }, /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", className: "sl-choice", role: "switch", "aria-label": "场外剧情", "aria-checked": enabled, disabled: busy || data.busy, onClick: () => configure({ offstage: !enabled }) }, "场外剧情", /* @__PURE__ */ import_react10.default.createElement("span", null)), /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", className: "sl-only", "aria-pressed": only, onClick: () => filter(!only) }, /* @__PURE__ */ import_react10.default.createElement(Icon, { i: only ? "check" : "list", size: 15 }), "只看场外")), enabled && /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-row sl-track" }, /* @__PURE__ */ import_react10.default.createElement("span", null, "下轮跟拍"), /* @__PURE__ */ import_react10.default.createElement(
+  return /* @__PURE__ */ import_react13.default.createElement("div", { className: "sl-perspectives" }, /* @__PURE__ */ import_react13.default.createElement("div", { className: "sl-sight" }, /* @__PURE__ */ import_react13.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react13.default.createElement("div", { className: "sl-view-switch", role: "group", "aria-label": "故事视角" }, /* @__PURE__ */ import_react13.default.createElement("button", { "aria-pressed": !director, onClick: () => change(false) }, /* @__PURE__ */ import_react13.default.createElement(Icon, { i: "eye" }), "玩家视角"), /* @__PURE__ */ import_react13.default.createElement("button", { "aria-pressed": director, onClick: () => {
+    if (!director && window.confirm("导演视角会显示玩家尚未知晓的内容。进入查看吗？")) change(true);
+  } }, /* @__PURE__ */ import_react13.default.createElement(Icon, { i: "scene" }), "导演视角")), /* @__PURE__ */ import_react13.default.createElement("div", { className: "sl-space" }), /* @__PURE__ */ import_react13.default.createElement(Btn, { i: "reload", label: "刷新视角", disabled: pending, onClick: () => fetchPage() })), !director ? /* @__PURE__ */ import_react13.default.createElement("small", null, "仅显示这条分支的现场片段。切到导演视角可看其他人正在做什么。") : /* @__PURE__ */ import_react13.default.createElement(import_react13.default.Fragment, null, /* @__PURE__ */ import_react13.default.createElement("div", { className: "sl-row sl-lens" }, /* @__PURE__ */ import_react13.default.createElement("button", { type: "button", className: "sl-choice", role: "switch", "aria-label": "场外剧情", "aria-checked": enabled, disabled: busy || data.busy, onClick: () => configure({ offstage: !enabled }) }, "场外剧情", /* @__PURE__ */ import_react13.default.createElement("span", null)), /* @__PURE__ */ import_react13.default.createElement("button", { type: "button", className: "sl-only", "aria-pressed": only, onClick: () => filter(!only) }, /* @__PURE__ */ import_react13.default.createElement(Icon, { i: only ? "check" : "list", size: 15 }), "只看场外")), enabled && /* @__PURE__ */ import_react13.default.createElement("div", { className: "sl-row sl-track" }, /* @__PURE__ */ import_react13.default.createElement("span", null, "下轮跟拍"), /* @__PURE__ */ import_react13.default.createElement(
     Pick2,
     {
       label: "下轮跟拍",
@@ -1641,16 +2417,178 @@ function Viewpoints({ data, read, roster, Pick: Pick2, configure, memory, calls,
       items: [["", "导演按需安排"], ...roster.filter(([id]) => id !== data.config.player)],
       onChange: choose
     }
-  )), /* @__PURE__ */ import_react10.default.createElement("small", null, !enabled ? "已暂停生成，原有经历保留。" : target ? "仅本分支下一轮有效。角色到场或没有新进展时不另记一幕。" : "每轮至多增加一次模型调用。场外经历只有本人记得，回到现场不等于已经说出口。"))), visible.map(({ n, scene, speakers, round, messageId, away }) => /* @__PURE__ */ import_react10.default.createElement("article", { key: n, className: "sl-cut", "data-pair": !!away && !only }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-row sl-cut-label" }, /* @__PURE__ */ import_react10.default.createElement("i", null), round ? "第 " + round + " 轮" : "记录 " + n, /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-space" }), messageId && director && /* @__PURE__ */ import_react10.default.createElement(Btn, { i: "inspect", label: "查看本轮调用", onClick: () => calls(messageId) })), /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-takes" }, (!director || !only) && /* @__PURE__ */ import_react10.default.createElement("section", { className: "sl-here" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-row sl-take-title" }, /* @__PURE__ */ import_react10.default.createElement(Icon, { i: "eye", size: 16 }), "现场"), /* @__PURE__ */ import_react10.default.createElement("p", null, scene), speakers.map((p) => /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-quote", key: p.actor }, /* @__PURE__ */ import_react10.default.createElement(Face2, { id: p.actor, name: p.name, faces: data.faces }), /* @__PURE__ */ import_react10.default.createElement("div", null, /* @__PURE__ */ import_react10.default.createElement("strong", null, p.name), /* @__PURE__ */ import_react10.default.createElement("span", null, p.type === "action" ? "（" + p.text + "）" : p.text))))), director && away && /* @__PURE__ */ import_react10.default.createElement("section", { className: "sl-there" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-row sl-take-title" }, /* @__PURE__ */ import_react10.default.createElement(Icon, { i: "moon", size: 16 }), "同一时间 · 场外"), /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-row sl-away-head" }, /* @__PURE__ */ import_react10.default.createElement(Face2, { id: away.actor, name: away.name, faces: data.faces }), /* @__PURE__ */ import_react10.default.createElement("strong", null, away.name), /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-space" }), /* @__PURE__ */ import_react10.default.createElement(Btn, { label: "查看这位角色的场外记忆", i: "motion", onClick: () => memory(away.actor) })), /* @__PURE__ */ import_react10.default.createElement("p", null, away.text), /* @__PURE__ */ import_react10.default.createElement("small", null, /* @__PURE__ */ import_react10.default.createElement(Icon, { i: away.returned ? "person" : away.meet ? "threads" : "lock", size: 15 }), away.returned ? "后来已登场" : away.meet ? "想约见玩家" : "仅本人知情"))))), !visible.length && !pending && !error && /* @__PURE__ */ import_react10.default.createElement("div", { className: "sl-view-empty" }, /* @__PURE__ */ import_react10.default.createElement(Icon, { i: "scene", size: 26 }), rows.length ? "已加载的片段中没有场外行动" : "下一轮完成后，这里会出现故事片段"), error ? /* @__PURE__ */ import_react10.default.createElement("button", { onClick: () => fetchPage() }, "重新读取") : pending ? /* @__PURE__ */ import_react10.default.createElement("small", { role: "status" }, "正在读取…") : ready && result.more ? /* @__PURE__ */ import_react10.default.createElement("button", { className: "sl-older", onClick: () => fetchPage(rows.at(-1).n) }, "查看更早的片段") : null);
+  )), /* @__PURE__ */ import_react13.default.createElement("small", null, !enabled ? "已暂停生成，原有经历保留。" : target ? "仅本分支下一轮有效。角色到场或没有新进展时不另记一幕。" : "每轮至多增加一次模型调用。场外经历只有本人记得，回到现场不等于已经说出口。"))), visible.map(({ n, scene, speakers, round, messageId, away }) => /* @__PURE__ */ import_react13.default.createElement("article", { key: n, className: "sl-cut", "data-pair": !!away && !only }, /* @__PURE__ */ import_react13.default.createElement("div", { className: "sl-row sl-cut-label" }, /* @__PURE__ */ import_react13.default.createElement("i", null), round ? "第 " + round + " 轮" : "记录 " + n, /* @__PURE__ */ import_react13.default.createElement("div", { className: "sl-space" }), messageId && director && /* @__PURE__ */ import_react13.default.createElement(Btn, { i: "inspect", label: "查看本轮调用", onClick: () => calls(messageId) })), /* @__PURE__ */ import_react13.default.createElement("div", { className: "sl-takes" }, (!director || !only) && /* @__PURE__ */ import_react13.default.createElement("section", { className: "sl-here" }, /* @__PURE__ */ import_react13.default.createElement("div", { className: "sl-row sl-take-title" }, /* @__PURE__ */ import_react13.default.createElement(Icon, { i: "eye", size: 16 }), "现场"), /* @__PURE__ */ import_react13.default.createElement("p", null, scene), speakers.map((p) => /* @__PURE__ */ import_react13.default.createElement("div", { className: "sl-quote", key: p.actor }, /* @__PURE__ */ import_react13.default.createElement(Face2, { id: p.actor, name: p.name, faces: data.faces }), /* @__PURE__ */ import_react13.default.createElement("div", null, /* @__PURE__ */ import_react13.default.createElement("strong", null, p.name), /* @__PURE__ */ import_react13.default.createElement("span", null, p.type === "action" ? "（" + p.text + "）" : p.text))))), director && away && /* @__PURE__ */ import_react13.default.createElement("section", { className: "sl-there" }, /* @__PURE__ */ import_react13.default.createElement("div", { className: "sl-row sl-take-title" }, /* @__PURE__ */ import_react13.default.createElement(Icon, { i: "moon", size: 16 }), "同一时间 · 场外"), /* @__PURE__ */ import_react13.default.createElement("div", { className: "sl-row sl-away-head" }, /* @__PURE__ */ import_react13.default.createElement(Face2, { id: away.actor, name: away.name, faces: data.faces }), /* @__PURE__ */ import_react13.default.createElement("strong", null, away.name), /* @__PURE__ */ import_react13.default.createElement("div", { className: "sl-space" }), /* @__PURE__ */ import_react13.default.createElement(Btn, { label: "查看这位角色的场外记忆", i: "motion", onClick: () => memory(away.actor) })), /* @__PURE__ */ import_react13.default.createElement("p", null, away.text), /* @__PURE__ */ import_react13.default.createElement("small", null, /* @__PURE__ */ import_react13.default.createElement(Icon, { i: away.returned ? "person" : away.meet ? "threads" : "lock", size: 15 }), away.returned ? "后来已登场" : away.meet ? "想约见玩家" : "仅本人知情"))))), !visible.length && !pending && !error && /* @__PURE__ */ import_react13.default.createElement("div", { className: "sl-view-empty" }, /* @__PURE__ */ import_react13.default.createElement(Icon, { i: "scene", size: 26 }), rows.length ? "已加载的片段中没有场外行动" : "下一轮完成后，这里会出现故事片段"), error ? /* @__PURE__ */ import_react13.default.createElement("button", { onClick: () => fetchPage() }, "重新读取") : pending ? /* @__PURE__ */ import_react13.default.createElement("small", { role: "status" }, "正在读取…") : ready && result.more ? /* @__PURE__ */ import_react13.default.createElement("button", { className: "sl-older", onClick: () => fetchPage(rows.at(-1).n) }, "查看更早的片段") : null);
+}
+
+// ui/mail.jsx
+var import_react14 = __toESM(require("react"), 1);
+function Recent({ peers, counts, names, filter, only }) {
+  const list = peers.filter((id) => names.has(id) && (!only || counts.has(id))).sort((a, b) => Number(counts.has(b)) - Number(counts.has(a)));
+  if (!list.length) return null;
+  return /* @__PURE__ */ import_react14.default.createElement("div", { className: "sl-recent", role: "group", "aria-label": "最近联系人" }, list.map((id) => {
+    const n = counts.get(id);
+    return /* @__PURE__ */ import_react14.default.createElement("button", { type: "button", key: id, onClick: () => filter(id), "aria-label": "查看与" + names.get(id) + "的通讯" + (n ? "，" + n + " 条未读" : "") }, /* @__PURE__ */ import_react14.default.createElement(Icon, { i: n ? "letter" : "person", size: 16 }), /* @__PURE__ */ import_react14.default.createElement("span", null, names.get(id)), !!n && /* @__PURE__ */ import_react14.default.createElement("small", null, n, " 未读"));
+  }));
+}
+function Contacts({ data, contacts, write, locked }) {
+  const [draft, edit] = (0, import_react14.useState)(), [query, search] = (0, import_react14.useState)("");
+  const saved = data.contacts, manual = draft?.manual ?? Array.isArray(saved), ids = draft?.ids ?? saved ?? [];
+  const stale = draft && draft.rev !== data.rev;
+  const disabled = locked || stale;
+  const choices = contacts.filter(([, name2]) => name2.toLowerCase().includes(query.trim().toLowerCase()));
+  function update(manual2, ids2) {
+    const same = manual2 ? Array.isArray(saved) && saved.length === ids2.length && saved.every((id) => ids2.includes(id)) : !saved;
+    edit(same ? null : { manual: manual2, ids: ids2, rev: data.rev });
+  }
+  async function apply2() {
+    if (await write("setContacts", { contacts: manual ? ids : null, branch: data.branch, player: data.config.player })) edit(null);
+  }
+  return /* @__PURE__ */ import_react14.default.createElement("div", { className: "sl-contact-edit", "data-sl-dirty": !!draft || void 0 }, /* @__PURE__ */ import_react14.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: "sl-choice",
+      role: "switch",
+      "aria-checked": manual,
+      disabled,
+      onClick: () => update(!manual, ids)
+    },
+    "手动选择联系人",
+    /* @__PURE__ */ import_react14.default.createElement("span", null)
+  ), manual ? /* @__PURE__ */ import_react14.default.createElement(import_react14.default.Fragment, null, /* @__PURE__ */ import_react14.default.createElement("small", null, "只允许你与所选角色互发新消息。历史消息和在途信件保留，角色间联络不受影响。"), contacts.length > 8 && /* @__PURE__ */ import_react14.default.createElement("input", { "aria-label": "搜索联系人", placeholder: "搜索联系人", value: query, onChange: (e) => search(e.target.value) }), /* @__PURE__ */ import_react14.default.createElement("div", { className: "sl-chips", role: "group", "aria-label": "允许联络的角色" }, choices.map(([id, name2]) => /* @__PURE__ */ import_react14.default.createElement(
+    "button",
+    {
+      type: "button",
+      key: id,
+      "aria-label": "允许联络 " + name2,
+      "aria-pressed": ids.includes(id),
+      disabled,
+      onClick: () => update(true, ids.includes(id) ? ids.filter((k) => k !== id) : [...ids, id])
+    },
+    name2
+  )), !choices.length && /* @__PURE__ */ import_react14.default.createElement("small", null, "没有匹配的角色")), /* @__PURE__ */ import_react14.default.createElement("small", null, ids.length ? "已选择 " + ids.length + " 人" : "未选择任何人，你将无法收发新消息。")) : /* @__PURE__ */ import_react14.default.createElement("small", null, "可与本分支的所有角色联络。"), draft && /* @__PURE__ */ import_react14.default.createElement(import_react14.default.Fragment, null, /* @__PURE__ */ import_react14.default.createElement("small", { role: stale ? "alert" : void 0 }, stale ? "分支已变化，请取消修改并重新选择。" : "保存后生效，可切回原分支。"), /* @__PURE__ */ import_react14.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react14.default.createElement(Btn, { label: "取消联系人修改", i: "close", disabled: locked, onClick: () => edit(null) }, "取消"), /* @__PURE__ */ import_react14.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react14.default.createElement(Btn, { label: "保存联系人", i: "save", cls: "sl-accent", disabled, onClick: apply2 }, "保存联系人"))));
+}
+function Source({ id, branch, read }) {
+  const [rows, list] = (0, import_react14.useState)(), [pending, wait] = (0, import_react14.useState)(false), [visible, set] = (0, import_react14.useState)(false);
+  async function toggle() {
+    if (visible || rows) return set(!visible);
+    wait(true);
+    try {
+      const result = await read("mailSource", { branch, id, perspective: "director" });
+      if (result) {
+        list(result.rows);
+        set(true);
+      }
+    } finally {
+      wait(false);
+    }
+  }
+  return /* @__PURE__ */ import_react14.default.createElement("div", { className: "sl-mail-source" }, /* @__PURE__ */ import_react14.default.createElement(Btn, { i: "inspect", label: visible ? "收起来源" : "查看来源", disabled: pending, "aria-expanded": visible, onClick: toggle }, pending ? "正在查看…" : visible ? "收起来源" : "查看来源"), visible && /* @__PURE__ */ import_react14.default.createElement("div", null, rows.map(({ label: label2, text, n }, i) => /* @__PURE__ */ import_react14.default.createElement("div", { key: i }, /* @__PURE__ */ import_react14.default.createElement("strong", null, label2), n != null && /* @__PURE__ */ import_react14.default.createElement("small", null, "记录 ", n), text && /* @__PURE__ */ import_react14.default.createElement("p", null, text))), !rows.length && /* @__PURE__ */ import_react14.default.createElement("small", null, "来源未确认")));
+}
+function Mailbox({ data, read, write, roster, Pick: Pick2, configure, busy, address, refresh, unreadOnly }) {
+  const [director, change] = (0, import_react14.useState)(false), [box, show] = (0, import_react14.useState)(), [only, restrict] = (0, import_react14.useState)(!!unreadOnly);
+  const [playerPeer, setPlayerPeer] = (0, import_react14.useState)(""), [directorPeer, setDirectorPeer] = (0, import_react14.useState)("");
+  const peer = director ? directorPeer : playerPeer, filter = director ? setDirectorPeer : setPlayerPeer;
+  const [pending, wait] = (0, import_react14.useState)(false), [error, warn] = (0, import_react14.useState)("");
+  const seq = (0, import_react14.useRef)(0), { config, branch, rev } = data, method = config.channel || "手机";
+  const contacts = roster.filter(([id]) => id !== config.player), names = new Map(contacts);
+  const allowed = (id) => !data.contacts || data.contacts.includes(id);
+  const name2 = names.get(peer), unread = !director && only, key = JSON.stringify([branch, director, peer, unread]);
+  const current = box?.next?.rev === rev ? box.next : box;
+  const page = current?.key === key && current.rev === rev ? current : null;
+  const rows = page?.rows ?? [];
+  const counts = new Map(page?.unread?.map(({ peer: peer2, count: count2 }) => [peer2, count2]));
+  const count = peer ? counts.get(peer) || 0 : [...counts.values()].reduce((sum, n) => sum + n, 0);
+  const locked = pending || !!page?.next || busy || data.busy || !config.active;
+  async function load(before) {
+    if (!config.active) return;
+    const token = ++seq.current;
+    wait(true);
+    warn("");
+    try {
+      const result = await read("mailbox", { branch, before, peer, unreadOnly: unread, perspective: director ? "director" : "player" });
+      if (token !== seq.current || result?.rev !== rev) return;
+      show({ ...result, key, rows: before ? [...rows, ...result.rows] : result.rows });
+    } finally {
+      if (token === seq.current) wait(false);
+    }
+  }
+  (0, import_react14.useEffect)(() => {
+    if (!page) load();
+    else wait(false);
+    return () => {
+      ++seq.current;
+    };
+  }, [key, rev, config.active]);
+  async function open(id) {
+    const token = ++seq.current;
+    wait(true);
+    try {
+      const result = await read("openMail", { branch, id });
+      if (!result) return;
+      if (token === seq.current && result.item?.id === id) {
+        const next = {
+          ...page,
+          rev: result.rev,
+          rows: rows.map((r) => r.id === id ? result.item : r),
+          unread: page.unread.map((r) => r.peer === result.item.from ? { ...r, count: r.count - 1 } : r).filter((r) => r.count > 0)
+        };
+        show({ ...page, next });
+      }
+      refresh();
+    } finally {
+      if (token === seq.current) wait(false);
+    }
+  }
+  function send(who) {
+    try {
+      warn("");
+      address(who);
+    } catch (e) {
+      warn(e.message);
+    }
+  }
+  if (!config.active) return /* @__PURE__ */ import_react14.default.createElement("div", { className: "sl-view-empty" }, /* @__PURE__ */ import_react14.default.createElement(Icon, { i: "phone" }), "请先在「本局」启用故事");
+  return /* @__PURE__ */ import_react14.default.createElement("div", { className: "sl-post" }, /* @__PURE__ */ import_react14.default.createElement("div", { className: "sl-post-tools" }, /* @__PURE__ */ import_react14.default.createElement("div", { className: "sl-view-switch", role: "group", "aria-label": "通讯视角" }, /* @__PURE__ */ import_react14.default.createElement("button", { "aria-pressed": !director, onClick: () => change(false) }, /* @__PURE__ */ import_react14.default.createElement(Icon, { i: "lock" }), "我的私信"), /* @__PURE__ */ import_react14.default.createElement("button", { "aria-pressed": director, onClick: () => {
+    if (!director && window.confirm("导演视角会显示玩家尚未知晓的内容。进入查看吗？")) change(true);
+  } }, /* @__PURE__ */ import_react14.default.createElement(Icon, { i: "scene" }), "导演视角")), /* @__PURE__ */ import_react14.default.createElement("div", { className: "sl-post-contact" }, /* @__PURE__ */ import_react14.default.createElement(Pick2, { label: "通讯对象", items: [["", "全部联系人"], ...contacts], value: peer, onChange: (id) => {
+    filter(id);
+    if (!director) restrict(false);
+  } }), /* @__PURE__ */ import_react14.default.createElement(Btn, { i: "send", cls: "sl-accent", label: "写私信", disabled: !name2 || !allowed(peer) || locked || method === "关闭", onClick: () => send(name2) }, "写私信")), /* @__PURE__ */ import_react14.default.createElement("small", null, name2 && !allowed(peer) ? "此人不在手动联系人中，可查看历史记录。" : director ? "包含角色间的私信。查看不会让玩家或他人知情。" : name2 ? page?.present.includes(peer) ? "对方在现场，只有收件人能看见消息。" : "写信会在对话输入框里填入收件人。" : "选择联系人，再点写私信。原有输入草稿会保留。"), error && /* @__PURE__ */ import_react14.default.createElement("small", { role: "alert" }, error), /* @__PURE__ */ import_react14.default.createElement("details", null, /* @__PURE__ */ import_react14.default.createElement("summary", null, /* @__PURE__ */ import_react14.default.createElement(Icon, { i: "phone" }), /* @__PURE__ */ import_react14.default.createElement("span", { className: "sl-space" }, "通讯设置"), /* @__PURE__ */ import_react14.default.createElement("small", null, method, data.contacts ? " · " + data.contacts.length + " 人" : ""), /* @__PURE__ */ import_react14.default.createElement(Icon, { i: "down" })), /* @__PURE__ */ import_react14.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react14.default.createElement("span", null, "通讯方式"), /* @__PURE__ */ import_react14.default.createElement(
+    Pick2,
+    {
+      label: "通讯方式",
+      value: method,
+      disabled: locked,
+      items: ["手机", "书信", "传音", "关闭"].map((k) => [k, k]),
+      onChange: (channel) => configure({ channel })
+    }
+  )), /* @__PURE__ */ import_react14.default.createElement(
+    "button",
+    {
+      className: "sl-choice",
+      role: "switch",
+      "aria-checked": config.proactive !== false,
+      disabled: locked || method === "关闭",
+      onClick: () => configure({ proactive: config.proactive === false })
+    },
+    "角色可主动联系",
+    /* @__PURE__ */ import_react14.default.createElement("span", null)
+  ), /* @__PURE__ */ import_react14.default.createElement("small", null, method === "书信" ? "下一次现场剧情推进时送到。" : method === "关闭" ? "暂停收发，保留历史和在途信件。" : "消息即刻送达，玩家点开才算已读。", " 角色可联系你或彼此，每轮至多一发一回。"), /* @__PURE__ */ import_react14.default.createElement(Contacts, { ...{ data, contacts, write, locked } }))), /* @__PURE__ */ import_react14.default.createElement("div", { className: "sl-post-stream" }, !director && !peer && page && /* @__PURE__ */ import_react14.default.createElement(Recent, { peers: page.peers, ...{ counts, names, filter, only } }), /* @__PURE__ */ import_react14.default.createElement("div", { className: "sl-row sl-post-label" }, /* @__PURE__ */ import_react14.default.createElement("strong", null, name2 || "全部通讯"), /* @__PURE__ */ import_react14.default.createElement("span", { className: "sl-space" }), peer && /* @__PURE__ */ import_react14.default.createElement(Btn, { i: "left", label: "返回全部通讯", onClick: () => filter("") }, "全部"), !director && (unread || !!count) ? /* @__PURE__ */ import_react14.default.createElement(Btn, { i: "letter", "aria-pressed": unread, label: "只看未读", onClick: () => restrict(!only) }, "未读 ", count) : /* @__PURE__ */ import_react14.default.createElement("small", null, "最近在前"), /* @__PURE__ */ import_react14.default.createElement(Btn, { i: "reload", label: "刷新通讯", disabled: pending, onClick: () => load() })), unread && page && /* @__PURE__ */ import_react14.default.createElement("small", null, "刚读过的来信暂留在本页，再点「未读」可查看全部记录。"), rows.map((r) => {
+    const mine = r.from === "@player", toMe = r.to === "@player", person = mine ? r.to : r.from;
+    const title2 = mine ? r.recipient : r.sender;
+    const who = names.get(person);
+    return /* @__PURE__ */ import_react14.default.createElement("article", { key: r.id, className: "sl-letter", "data-out": mine, "data-hidden": !r.text }, /* @__PURE__ */ import_react14.default.createElement("div", { className: "sl-row" }, data.faces[person] ? /* @__PURE__ */ import_react14.default.createElement("img", { src: data.faces[person], alt: "" }) : /* @__PURE__ */ import_react14.default.createElement(Seal, { name: title2 }), /* @__PURE__ */ import_react14.default.createElement("strong", { className: "sl-space" }, mine ? "我 → " + r.recipient : toMe ? r.sender : r.sender + " → " + r.recipient), /* @__PURE__ */ import_react14.default.createElement("small", null, r.channel, " · ", toMe && !r.opened && r.status !== "在途" ? "未读" : r.status), toMe && r.text && who && allowed(person) && !director && /* @__PURE__ */ import_react14.default.createElement(Btn, { i: "send", label: "回复" + who, disabled: locked || method === "关闭", onClick: () => send(who) })), r.text ? /* @__PURE__ */ import_react14.default.createElement("p", null, r.text) : /* @__PURE__ */ import_react14.default.createElement("button", { disabled: locked, onClick: () => open(r.id) }, /* @__PURE__ */ import_react14.default.createElement(Icon, { i: "letter" }), "查看私信"), director && /* @__PURE__ */ import_react14.default.createElement(Source, { id: r.id, ...{ branch, read } }));
+  }), !pending && page && !rows.length && /* @__PURE__ */ import_react14.default.createElement("div", { className: "sl-view-empty" }, /* @__PURE__ */ import_react14.default.createElement(Icon, { i: "letter", size: 26 }), unread ? "没有未读消息" : name2 ? "还没有与这位角色的消息" : "当前分支还没有通讯记录"), pending ? /* @__PURE__ */ import_react14.default.createElement("small", { role: "status" }, "正在读取…") : page?.more ? /* @__PURE__ */ import_react14.default.createElement("button", { className: "sl-older", onClick: () => load(rows.at(-1).n) }, "查看更早的消息") : null));
 }
 
 // ui/panel.jsx
-function Pick({ value, items, onChange, label, disabled = false, audition }) {
-  const [open, set] = (0, import_react11.useState)(false), [q, search] = (0, import_react11.useState)(""), [above, flip] = (0, import_react11.useState)(false), root = (0, import_react11.useRef)(), input = (0, import_react11.useRef)();
-  const people = ["查看角色", "玩家身份", "关系对象", "发声角色"].includes(label);
+function Pick({ value, items, onChange, label: label2, disabled = false, audition }) {
+  const [open, set] = (0, import_react15.useState)(false), [q, search] = (0, import_react15.useState)(""), [above, flip] = (0, import_react15.useState)(false), root = (0, import_react15.useRef)(), input = (0, import_react15.useRef)();
+  const people2 = ["查看角色", "玩家身份", "关系对象", "发声角色", "通讯对象"].includes(label2);
   const choices = items.filter(([, n]) => n.toLowerCase().includes(q.trim().toLowerCase()));
   const selected = items.find((r) => r[0] === value);
-  const name2 = (key, n) => /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, people && key && /* @__PURE__ */ import_react11.default.createElement(Seal, { name: n }), /* @__PURE__ */ import_react11.default.createElement("span", { className: "sl-pick-name" }, n));
+  const name2 = (key, n) => /* @__PURE__ */ import_react15.default.createElement(import_react15.default.Fragment, null, people2 && key && /* @__PURE__ */ import_react15.default.createElement(Seal, { name: n }), /* @__PURE__ */ import_react15.default.createElement("span", { className: "sl-pick-name" }, n));
   const close = () => {
     set(false);
     search("");
@@ -1660,12 +2598,12 @@ function Pick({ value, items, onChange, label, disabled = false, audition }) {
     const top = rect.top - Math.max(0, bounds.top) - 54, bottom = Math.min(window.innerHeight, bounds.bottom) - rect.bottom;
     const up = bottom < Math.min(310, items.length * 44 + 28) && top > bottom;
     flip(up);
-    const step = people ? 41 : 38, padding = items.length > 7 ? 62 : 14;
+    const step = people2 ? 41 : 38, padding = items.length > 7 ? 62 : 14;
     const rows = Math.max(2, Math.floor((Math.min(330, (up ? top : bottom) - 14) - padding) / step));
     root.current.style.setProperty("--room", rows * step + padding + "px");
     set(true);
   }
-  (0, import_react11.useEffect)(() => {
+  (0, import_react15.useEffect)(() => {
     const out = (e) => {
       if (!root.current?.contains(e.target)) close();
     };
@@ -1693,33 +2631,34 @@ function Pick({ value, items, onChange, label, disabled = false, audition }) {
       buttons[n < 0 ? Math.max(0, choices.findIndex((x) => x[0] === value)) : (n + (e.key === "ArrowUp" ? -1 : 1) + buttons.length) % buttons.length]?.focus();
     });
   }
-  return /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-pick", "data-up": above, ref: root, onKeyDown: keys, onBlur: (e) => {
+  return /* @__PURE__ */ import_react15.default.createElement("div", { className: "sl-pick", "data-up": above, ref: root, onKeyDown: keys, onBlur: (e) => {
     if (!e.currentTarget.contains(e.relatedTarget)) close();
-  } }, /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", "aria-label": label, title: selected?.[1] || label, "aria-haspopup": "listbox", "aria-expanded": open, disabled, onClick: () => open ? close() : expand() }, name2(value, selected?.[1] || label), /* @__PURE__ */ import_react11.default.createElement(Icon, { i: disabled ? "lock" : open ? "up" : "down", size: 16 })), open && /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-menu" }, items.length > 7 && /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-search" }, /* @__PURE__ */ import_react11.default.createElement(Icon, { i: "search", size: 16 }), /* @__PURE__ */ import_react11.default.createElement("input", { value: q, placeholder: "输入名称筛选", "aria-label": "筛选" + label, ref: input, onChange: (e) => search(e.target.value), onKeyDown: (e) => {
+  } }, /* @__PURE__ */ import_react15.default.createElement("button", { type: "button", "aria-label": label2, title: selected?.[1] || label2, "aria-haspopup": "listbox", "aria-expanded": open, disabled, onClick: () => open ? close() : expand() }, name2(value, selected?.[1] || label2), /* @__PURE__ */ import_react15.default.createElement(Icon, { i: disabled ? "lock" : open ? "up" : "down", size: 16 })), open && /* @__PURE__ */ import_react15.default.createElement("div", { className: "sl-menu" }, items.length > 7 && /* @__PURE__ */ import_react15.default.createElement("div", { className: "sl-search" }, /* @__PURE__ */ import_react15.default.createElement(Icon, { i: "search", size: 16 }), /* @__PURE__ */ import_react15.default.createElement("input", { value: q, placeholder: "输入名称筛选", "aria-label": "筛选" + label2, ref: input, onChange: (e) => search(e.target.value), onKeyDown: (e) => {
     if (e.key === "Enter") {
       e.preventDefault();
       root.current.querySelector("[role=option]")?.click();
     }
-  } })), /* @__PURE__ */ import_react11.default.createElement("div", { role: "listbox", "aria-label": label }, choices.map(([k, n]) => {
-    const option = /* @__PURE__ */ import_react11.default.createElement("button", { key: k, type: "button", role: "option", "aria-selected": k === value, onClick: () => {
+  } })), /* @__PURE__ */ import_react15.default.createElement("div", { role: "listbox", "aria-label": label2 }, choices.map(([k, n]) => {
+    const option = /* @__PURE__ */ import_react15.default.createElement("button", { key: k, type: "button", role: "option", "aria-selected": k === value, onClick: () => {
       close();
       onChange(k);
       root.current.firstChild.focus({ preventScroll: true });
-    } }, name2(k, n), value === k && /* @__PURE__ */ import_react11.default.createElement(Icon, { i: "check" }));
-    return audition ? /* @__PURE__ */ import_react11.default.createElement("div", { key: k, className: "sl-voice-option" }, option, audition(k, n)) : option;
-  }), !choices.length && /* @__PURE__ */ import_react11.default.createElement("small", null, "没有匹配项"))));
+    } }, name2(k, n), value === k && /* @__PURE__ */ import_react15.default.createElement(Icon, { i: "check" }));
+    return audition ? /* @__PURE__ */ import_react15.default.createElement("div", { key: k, className: "sl-voice-option" }, option, audition(k, n)) : option;
+  }), !choices.length && /* @__PURE__ */ import_react15.default.createElement("small", null, "没有匹配项"))));
 }
-function Choice({ label, value, onChange }) {
-  return /* @__PURE__ */ import_react11.default.createElement("button", { className: "sl-choice", role: "switch", "aria-checked": !!value, onClick: () => onChange(!value) }, label, /* @__PURE__ */ import_react11.default.createElement("span", null));
+function Choice({ label: label2, value, onChange, disabled }) {
+  return /* @__PURE__ */ import_react15.default.createElement("button", { className: "sl-choice", role: "switch", disabled, "aria-checked": !!value, onClick: () => onChange(!value) }, label2, /* @__PURE__ */ import_react15.default.createElement("span", null));
 }
-function Profile({ actor, roster, pick, data, fields, navigate, update, write, busy }) {
+function Profile({ actor, roster, pick, data, fields, navigate, update, write, busy, copy, extract }) {
   const person = roster.find(([k]) => k === actor)?.[1];
   const meta = data.cards.find((x) => x.id === actor);
   const card = meta?.body.split("\n").slice(1).join("\n") || "";
+  const notes = fields.filter((f) => f.owner === actor && f.kind === "observation" && f.slot?.startsWith("manual.observation."));
   const sections = card.split(/(?=^【[^】]+】)/mu).filter(Boolean);
-  return /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-profile" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-avatars" }, roster.map(([k, n]) => /* @__PURE__ */ import_react11.default.createElement("button", { key: k, "aria-pressed": actor === k, onClick: () => pick(k) }, /* @__PURE__ */ import_react11.default.createElement(Seal, { name: n }), /* @__PURE__ */ import_react11.default.createElement("span", null, n)))), /* @__PURE__ */ import_react11.default.createElement("section", { className: "sl-group sl-bio" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react11.default.createElement(Portrait, { name: person, id: actor, photo: data.faces?.[actor], update, scope: data.pictures?.[actor], started: data.started }), /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-space" }, /* @__PURE__ */ import_react11.default.createElement("strong", null, person), /* @__PURE__ */ import_react11.default.createElement("small", null, data.config.player === actor ? "玩家身份" : "角色档案")), /* @__PURE__ */ import_react11.default.createElement(Btn, { label: "关系与称呼", i: "network", onClick: () => navigate("network") }), /* @__PURE__ */ import_react11.default.createElement(Btn, { label: "记忆脉络", i: "motion", onClick: () => navigate("memory") })), meta && /* @__PURE__ */ import_react11.default.createElement(Manage, { key: actor, row: { kind: "role", owner: actor, name: person, body: meta.body }, ...{ data, write, busy } }), /* @__PURE__ */ import_react11.default.createElement("details", { key: actor, className: "sl-traits" }, /* @__PURE__ */ import_react11.default.createElement("summary", null, /* @__PURE__ */ import_react11.default.createElement(Icon, { i: "direct", size: 16 }), /* @__PURE__ */ import_react11.default.createElement("strong", null, "表演倾向"), /* @__PURE__ */ import_react11.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react11.default.createElement("small", null, meta?.desire, " · ", meta?.conflict), /* @__PURE__ */ import_react11.default.createElement(Icon, { i: "down", size: 15 })), /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-temper" }, Object.entries(tendencies).map(([slot, values]) => {
+  return /* @__PURE__ */ import_react15.default.createElement("div", { className: "sl-profile" }, roster.length > 1 && roster.length <= 7 && /* @__PURE__ */ import_react15.default.createElement("div", { className: "sl-avatars" }, roster.map(([k, n]) => /* @__PURE__ */ import_react15.default.createElement("button", { key: k, "aria-pressed": actor === k, onClick: () => pick(k) }, /* @__PURE__ */ import_react15.default.createElement(Seal, { name: n }), /* @__PURE__ */ import_react15.default.createElement("span", null, n)))), /* @__PURE__ */ import_react15.default.createElement("section", { className: "sl-group sl-bio" }, /* @__PURE__ */ import_react15.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react15.default.createElement(Portrait, { name: person, id: actor, photo: data.faces?.[actor], update, scope: data.pictures?.[actor], started: data.started }), /* @__PURE__ */ import_react15.default.createElement("div", { className: "sl-space" }, /* @__PURE__ */ import_react15.default.createElement("strong", null, person), /* @__PURE__ */ import_react15.default.createElement("small", null, data.config.player === actor ? "玩家身份" : "角色档案"))), meta && /* @__PURE__ */ import_react15.default.createElement(Manage, { row: { kind: "role", owner: actor, name: person, body: meta.body }, ...{ data, write, busy } }), card && /* @__PURE__ */ import_react15.default.createElement("div", { className: "sl-card-actions" }, /* @__PURE__ */ import_react15.default.createElement(Btn, { i: "fork", cls: "sl-new-story", label: "复制到新故事", disabled: busy, onClick: copy }, "复制到新故事"), /* @__PURE__ */ import_react15.default.createElement(Btn, { i: "save", label: "存为角色模板", disabled: busy, onClick: extract }, "存为模板")), /* @__PURE__ */ import_react15.default.createElement(ActorBooks, { ...{ actor, person, data, write, busy, navigate } }), /* @__PURE__ */ import_react15.default.createElement("details", { className: "sl-traits" }, /* @__PURE__ */ import_react15.default.createElement("summary", null, /* @__PURE__ */ import_react15.default.createElement(Icon, { i: "direct", size: 16 }), /* @__PURE__ */ import_react15.default.createElement("strong", null, "表演倾向"), /* @__PURE__ */ import_react15.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react15.default.createElement("small", null, meta?.desire, " · ", meta?.conflict), /* @__PURE__ */ import_react15.default.createElement(Icon, { i: "down", size: 15 })), /* @__PURE__ */ import_react15.default.createElement("div", { className: "sl-temper" }, Object.entries(tendencies).map(([slot, values]) => {
     const current = fields.find((f) => f.owner === actor && f.slot === "manual.profile." + slot)?.body;
-    return /* @__PURE__ */ import_react11.default.createElement("label", { key: slot }, slot, /* @__PURE__ */ import_react11.default.createElement(
+    return /* @__PURE__ */ import_react15.default.createElement("label", { key: slot }, slot, /* @__PURE__ */ import_react15.default.createElement(
       Pick,
       {
         label: slot,
@@ -1729,20 +2668,20 @@ function Profile({ actor, roster, pick, data, fields, navigate, update, write, b
         onChange: (text) => write("note", { kind: "profile", actor, slot, text })
       }
     ));
-  })), /* @__PURE__ */ import_react11.default.createElement("small", null, "跟随设定会参考个人资料和世界书。手动选择只影响本局，下一次接话时生效。")), sections.map((block, i) => {
+  })), /* @__PURE__ */ import_react15.default.createElement("small", null, "跟随设定会参考个人资料和世界书。手动选择只影响本局，下一次接话时生效。")), sections.map((block, i) => {
     const m = block.match(/^【([^】]+)】/u);
-    return /* @__PURE__ */ import_react11.default.createElement("div", { key: i }, m && /* @__PURE__ */ import_react11.default.createElement("strong", { className: "sl-kicker" }, m[1]), /* @__PURE__ */ import_react11.default.createElement("p", null, block.slice(m?.[0].length || 0).trim()));
-  }), fields.filter((f) => f.owner === actor && f.kind === "profile" && !Object.keys(tendencies).some((k) => f.slot === "manual.profile." + k && tendencies[k].includes(f.body))).map((r) => /* @__PURE__ */ import_react11.default.createElement("div", { key: r.key }, /* @__PURE__ */ import_react11.default.createElement("strong", { className: "sl-kicker" }, r.slot.replace(/^manual\.profile\./, "")), /* @__PURE__ */ import_react11.default.createElement("p", null, r.body), /* @__PURE__ */ import_react11.default.createElement(Manage, { row: r, ...{ data, write, busy } }))), fields.filter((f) => f.owner === actor && f.kind === "observation" && f.slot?.startsWith("manual.observation.")).map((r) => /* @__PURE__ */ import_react11.default.createElement("div", { key: r.key }, /* @__PURE__ */ import_react11.default.createElement("strong", null, "手填记忆"), /* @__PURE__ */ import_react11.default.createElement("p", null, r.body), /* @__PURE__ */ import_react11.default.createElement(Manage, { row: r, ...{ data, write, busy } })))));
+    return /* @__PURE__ */ import_react15.default.createElement("div", { key: i }, m && /* @__PURE__ */ import_react15.default.createElement("strong", { className: "sl-kicker" }, m[1]), /* @__PURE__ */ import_react15.default.createElement("p", null, block.slice(m?.[0].length || 0).trim()));
+  }), fields.filter((f) => f.owner === actor && f.kind === "profile" && !Object.keys(tendencies).some((k) => f.slot === "manual.profile." + k && tendencies[k].includes(f.body))).map((r) => /* @__PURE__ */ import_react15.default.createElement("div", { key: r.key }, /* @__PURE__ */ import_react15.default.createElement("strong", { className: "sl-kicker" }, r.slot.replace(/^manual\.profile\./, "")), /* @__PURE__ */ import_react15.default.createElement("p", null, r.body), /* @__PURE__ */ import_react15.default.createElement(Manage, { row: r, ...{ data, write, busy } }))), !!notes.length && /* @__PURE__ */ import_react15.default.createElement("details", { key: data.branch, className: "sl-personal-notes" }, /* @__PURE__ */ import_react15.default.createElement("summary", null, /* @__PURE__ */ import_react15.default.createElement(Icon, { i: "lock" }), "查看手填的私人记忆 · ", notes.length, " 条"), notes.map((r) => /* @__PURE__ */ import_react15.default.createElement("div", { key: r.key }, /* @__PURE__ */ import_react15.default.createElement("p", null, r.body), /* @__PURE__ */ import_react15.default.createElement(Manage, { row: r, ...{ data, write, busy } }))))));
 }
-function World({ fields, data, q, write, busy }) {
+function World({ fields, data, q, write, busy, library }) {
   const pos = data.library.findIndex((x) => x.id === data.currentBook);
   const book = data.library[pos];
-  const next = book && data.library.slice(0, pos).find((x) => x.title === book.title && x.characters === book.characters);
-  const [scope, set] = (0, import_react11.useState)("");
+  const next = book && data.library.slice(0, pos).find((x) => x.storyId === book.storyId && x.title === book.title && x.characters === book.characters);
+  const [scope, set] = (0, import_react15.useState)("");
   const all = [...fields.filter((x) => x.kind === "world" && x.n > 0).map((x) => ({ row: x, title: x.slot.replace(/^manual\.world\./, ""), text: x.body, scope: x.owner === "@world" ? "public" : "private" })), ...data.world.map((w, i) => ({ ...w, row: w.sourceBook ? null : w.scope === "director" ? { kind: "rule", index: data.ruleIndices[i], ...w } : fields.find((f) => f.kind === "world" && f.owner === "@world" && f.slot === "manual.world." + w.title) }))];
   const category2 = (w) => w.scope === "public" ? "公共" : w.scope === "private" ? "导演 · 本局" : w.constant ? "导演 · 常驻" : "导演 · 触发";
   const rows = all.filter((w) => (!scope || category2(w) === scope) && [w.title, w.text, ...w.keys || [], ...w.secondaryKeys || [], ...w.performers || [], triggers[w.trigger]].join(" ").toLowerCase().includes(q.trim().toLowerCase()));
-  return /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, book && /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-book-revision" }, /* @__PURE__ */ import_react11.default.createElement("span", null, "导演条目 · ", book.id.slice(0, 6)), next && data.config.active && /* @__PURE__ */ import_react11.default.createElement(import_react11.default.Fragment, null, /* @__PURE__ */ import_react11.default.createElement(
+  return /* @__PURE__ */ import_react15.default.createElement(import_react15.default.Fragment, null, book && /* @__PURE__ */ import_react15.default.createElement("div", { className: "sl-book-revision" }, /* @__PURE__ */ import_react15.default.createElement("span", null, "导演条目 · ", book.id.slice(0, 6)), next && data.config.active && /* @__PURE__ */ import_react15.default.createElement(import_react15.default.Fragment, null, /* @__PURE__ */ import_react15.default.createElement(
     Btn,
     {
       i: "reload",
@@ -1752,21 +2691,29 @@ function World({ fields, data, q, write, busy }) {
     },
     "更新至 ",
     next.id.slice(0, 6)
-  ), /* @__PURE__ */ import_react11.default.createElement("small", null, "将另存一个可切换的版本，保留人物、记忆和公共设定。"))), !!all.length && /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-chips" }, ["", ...new Set(all.map(category2))].map((k) => /* @__PURE__ */ import_react11.default.createElement("button", { key: k, "aria-pressed": scope === k, onClick: () => set(k) }, k || "全部", /* @__PURE__ */ import_react11.default.createElement("span", null, k ? all.filter((w) => category2(w) === k).length : all.length)))), !rows.length ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-empty" }, /* @__PURE__ */ import_react11.default.createElement(Icon, { i: "book", size: 27 }), all.length ? "没有匹配的条目" : "暂无世界条目，可以在对话中补充。") : /* @__PURE__ */ import_react11.default.createElement("section", { className: "sl-library" }, rows.map((w, i) => /* @__PURE__ */ import_react11.default.createElement("details", { key: w.title + i }, /* @__PURE__ */ import_react11.default.createElement("summary", null, /* @__PURE__ */ import_react11.default.createElement(Icon, { i: category2(w) === "公共" ? "book" : w.constant ? "moon" : "direct", size: 17 }), /* @__PURE__ */ import_react11.default.createElement("strong", { className: "sl-space" }, w.title), /* @__PURE__ */ import_react11.default.createElement("small", null, category2(w)), /* @__PURE__ */ import_react11.default.createElement(Icon, { i: "down", size: 16 })), w.row && /* @__PURE__ */ import_react11.default.createElement(Manage, { row: w.row, ...{ data, write, busy } }), w.enabled === false && /* @__PURE__ */ import_react11.default.createElement("small", null, "已停用"), w.sourceBook && /* @__PURE__ */ import_react11.default.createElement("small", null, "独立书库 · ", data.shelf?.find((b) => b.id === w.sourceBook)?.title), (w.until || w.after) && /* @__PURE__ */ import_react11.default.createElement("small", null, w.until || w.after, " · ", w.until ? "完成前" : "完成后", "启用"), w.trigger && /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-condition" }, /* @__PURE__ */ import_react11.default.createElement(Icon, { i: "motion", size: 15 }), triggers[w.trigger], w.temperament && /* @__PURE__ */ import_react11.default.createElement("span", null, " · ", { high: "欲望强烈", restrained: "长期压抑", reserved: "慢热" }[w.temperament])), /* @__PURE__ */ import_react11.default.createElement("p", null, w.text), w.keys?.length > 0 && /* @__PURE__ */ import_react11.default.createElement("small", null, "主关键词　", w.keys.join(" · ")), w.secondaryKeys?.length > 0 && /* @__PURE__ */ import_react11.default.createElement("small", null, w.trigger ? "额外场景线索" : "还需命中", "　", w.secondaryKeys.join(" · ")), w.performers?.length > 0 && /* @__PURE__ */ import_react11.default.createElement("small", null, "命中后同步给　", w.performers.includes("*") ? "登场角色" : w.performers.join(" · "))))));
+  ), /* @__PURE__ */ import_react15.default.createElement("small", null, "将另存一个可切换的版本，保留人物、记忆和公共设定。"))), !!all.length && /* @__PURE__ */ import_react15.default.createElement("div", { className: "sl-chips" }, ["", ...new Set(all.map(category2))].map((k) => /* @__PURE__ */ import_react15.default.createElement("button", { key: k, "aria-pressed": scope === k, onClick: () => {
+    if (scope !== k && canDiscard(library.current)) set(k);
+  } }, k || "全部", /* @__PURE__ */ import_react15.default.createElement("span", null, k ? all.filter((w) => category2(w) === k).length : all.length)))), !rows.length ? /* @__PURE__ */ import_react15.default.createElement("div", { className: "sl-empty" }, /* @__PURE__ */ import_react15.default.createElement(Icon, { i: "book", size: 27 }), all.length ? "没有匹配的条目" : "暂无世界条目，可以在对话中补充。") : /* @__PURE__ */ import_react15.default.createElement("section", { className: "sl-library", ref: library }, rows.map((w, i) => /* @__PURE__ */ import_react15.default.createElement("details", { key: w.title + i }, /* @__PURE__ */ import_react15.default.createElement("summary", null, /* @__PURE__ */ import_react15.default.createElement(Icon, { i: category2(w) === "公共" ? "book" : w.constant ? "moon" : "direct", size: 17 }), /* @__PURE__ */ import_react15.default.createElement("strong", { className: "sl-space" }, w.title), /* @__PURE__ */ import_react15.default.createElement("small", null, category2(w)), /* @__PURE__ */ import_react15.default.createElement(Icon, { i: "down", size: 16 })), w.row && /* @__PURE__ */ import_react15.default.createElement(Manage, { key: JSON.stringify([scope, q]), row: w.row, ...{ data, write, busy } }), w.enabled === false && /* @__PURE__ */ import_react15.default.createElement("small", null, "已停用"), w.sourceBook && /* @__PURE__ */ import_react15.default.createElement("small", null, "独立书库 · ", data.shelf?.find((b) => b.id === w.sourceBook)?.title), (w.until || w.after) && /* @__PURE__ */ import_react15.default.createElement("small", null, w.until || w.after, " · ", w.until ? "完成前" : "完成后", "启用"), w.trigger && /* @__PURE__ */ import_react15.default.createElement("div", { className: "sl-condition" }, /* @__PURE__ */ import_react15.default.createElement(Icon, { i: "motion", size: 15 }), triggers[w.trigger], w.temperament && /* @__PURE__ */ import_react15.default.createElement("span", null, " · ", { high: "欲望强烈", restrained: "长期压抑", reserved: "慢热" }[w.temperament])), /* @__PURE__ */ import_react15.default.createElement("p", null, w.text), w.keys?.length > 0 && /* @__PURE__ */ import_react15.default.createElement("small", null, "主关键词　", w.keys.join(" · ")), w.secondaryKeys?.length > 0 && /* @__PURE__ */ import_react15.default.createElement("small", null, w.trigger ? "额外场景线索" : "还需命中", "　", w.secondaryKeys.join(" · ")), w.performers?.length > 0 && /* @__PURE__ */ import_react15.default.createElement("small", null, "命中后同步给　", w.performers.includes("*") ? "登场角色" : w.performers.join(" · "))))));
 }
-var tabs = [["start", "book", "开局"], ["actors", "person", "角色"], ["offstage", "scene", "场外"], ["network", "network", "关系"], ["memory", "motion", "记忆"], ["world", "text", "世界书"], ["paths", "fork", "分支"], ["inspect", "inspect", "调用"], ["voice", "voices", "语音"]];
 var schemes = [["auto", "跟随 DSH"], ["light", "浅色"], ["dark", "深色"]];
-function Panel({ id, api: api2, side, open, newProject, tick, refresh, docked, focus, audio, branch }) {
-  const [mode, setMode] = (0, import_react11.useState)("global"), [chosen, select] = (0, import_react11.useState)(""), [initialPeer, pair] = (0, import_react11.useState)(""), [messageId, inspect] = (0, import_react11.useState)("");
-  const [request, pin] = (0, import_react11.useState)(null);
-  const [memoryQuery, findMemory] = (0, import_react11.useState)("");
-  const [tab2, setTab] = (0, import_react11.useState)("start"), [data, setData] = (0, import_react11.useState)(), [error, report] = (0, import_react11.useState)(""), [busy, setBusy] = (0, import_react11.useState)(false);
-  (0, import_react11.useEffect)(() => {
+var tones = [["sea", "深海蓝"], ["iris", "月夜紫"], ["wine", "莓果红"], ["lake", "湖青"]];
+function appearance(key, options) {
+  const saved = localStorage.getItem("story-" + key);
+  return options.some(([id]) => id === saved) ? saved : options[0][0];
+}
+function Panel({ id, api: api2, side, open, newProject, tick, refresh, docked, focus, audio, branch, address, sessions }) {
+  const [mode, setMode] = (0, import_react15.useState)("person"), [chosen, select] = (0, import_react15.useState)(""), [initialPeer, pair] = (0, import_react15.useState)(""), [messageId, inspect] = (0, import_react15.useState)("");
+  const [request, pin] = (0, import_react15.useState)(null);
+  const [memoryQuery, findMemory] = (0, import_react15.useState)(""), queries = (0, import_react15.useRef)(/* @__PURE__ */ new Map());
+  const [tab2, setTab] = (0, import_react15.useState)("start"), [data, setData] = (0, import_react15.useState)(), [error, report] = (0, import_react15.useState)(""), [busy, setBusy] = (0, import_react15.useState)(false);
+  (0, import_react15.useEffect)(() => {
     if (!docked || !focus) return;
     const receive = () => {
       const target2 = focus.get(id);
       if (!target2) return;
       focus.delete(id);
+      if (!canDiscard(page.current)) return;
+      seed(null);
       findMemory("");
       setTab(target2.tab);
       if (target2.actor) pick(target2.actor);
@@ -1780,16 +2727,18 @@ function Panel({ id, api: api2, side, open, newProject, tick, refresh, docked, f
     window.addEventListener("story-studio-focus", receive);
     return () => window.removeEventListener("story-studio-focus", receive);
   }, [id, docked, focus]);
-  const [look, style] = (0, import_react11.useState)(() => localStorage.getItem("story-look") || "auto"), [tone, color] = (0, import_react11.useState)(() => localStorage.getItem("story-tone") || "sea");
-  const [selected, pick] = (0, import_react11.useState)(""), [prefs, toggle] = (0, import_react11.useState)(false), [project, projectName] = (0, import_react11.useState)("");
-  const [kind, kindOf] = (0, import_react11.useState)("profile"), [target, choose] = (0, import_react11.useState)(""), [use, usage] = (0, import_react11.useState)("direct");
-  const [extra, show] = (0, import_react11.useState)(false), [q, search] = (0, import_react11.useState)("");
-  const [newMode, setNewMode] = (0, import_react11.useState)("");
-  const file = (0, import_react11.useRef)(), generation = (0, import_react11.useRef)(0), editorRef = (0, import_react11.useRef)();
-  (0, import_react11.useEffect)(() => {
+  const [look, style] = (0, import_react15.useState)(() => appearance("look", schemes)), [tone, color] = (0, import_react15.useState)(() => appearance("tone", tones));
+  const [selected, pick] = (0, import_react15.useState)(""), [prefs, toggle] = (0, import_react15.useState)(false), [project, projectName] = (0, import_react15.useState)("");
+  const [kind, kindOf] = (0, import_react15.useState)("profile"), [target, choose] = (0, import_react15.useState)(""), [use, usage] = (0, import_react15.useState)("direct");
+  const [extra, show] = (0, import_react15.useState)(false), [q, search] = (0, import_react15.useState)("");
+  const [newMode, setNewMode] = (0, import_react15.useState)(""), [starter, seed] = (0, import_react15.useState)(null);
+  const [receipt, saved] = (0, import_react15.useState)("");
+  const projectForm = (0, import_react15.useRef)();
+  const file = (0, import_react15.useRef)(), generation = (0, import_react15.useRef)(0), editorRef = (0, import_react15.useRef)();
+  (0, import_react15.useEffect)(() => {
     const sync = () => {
-      style(localStorage.getItem("story-look") || "auto");
-      color(localStorage.getItem("story-tone") || "sea");
+      style(appearance("look", schemes));
+      color(appearance("tone", tones));
     };
     window.addEventListener("story-studio-look", sync);
     return () => window.removeEventListener("story-studio-look", sync);
@@ -1800,13 +2749,13 @@ function Panel({ id, api: api2, side, open, newProject, tick, refresh, docked, f
   }
   async function read(op, p = {}) {
     try {
-      return await api2(id, op, { rev: data?.rev, ...p });
+      return await api2(id, op, { rev: data?.rev, expectedMode: op === "panel" ? void 0 : data?.config.mode, ...p });
     } catch (e) {
       report(e.message);
       return null;
     }
   }
-  (0, import_react11.useEffect)(() => {
+  (0, import_react15.useEffect)(() => {
     const order = ++generation.current;
     read("panel").then((v) => {
       if (v && generation.current === order) setData(v);
@@ -1827,14 +2776,20 @@ function Panel({ id, api: api2, side, open, newProject, tick, refresh, docked, f
       setBusy(false);
     }
   }
-  const page = (0, import_react11.useRef)();
+  const page = (0, import_react15.useRef)(), library = (0, import_react15.useRef)();
+  const catalog = useCatalog({ tab: tab2, read, sessions, mode: data?.config.mode, tick, running: data?.started && data.config.active });
   const shell = {
     ref: page,
     className: "sl-page",
     "data-docked": !!docked,
+    "aria-busy": busy || !data && !error,
     "data-conversation-composer-overlay": docked ? void 0 : ""
   };
-  (0, import_react11.useLayoutEffect)(() => {
+  const actor = data?.actors.find((a) => a.id === selected)?.id || data?.actors[0]?.id;
+  (0, import_react15.useLayoutEffect)(() => {
+    if (data && actor !== selected) pick(actor || "");
+  }, [data, actor, selected]);
+  (0, import_react15.useLayoutEffect)(() => {
     const root = page.current;
     if (!root) return;
     root.scrollTop = 0;
@@ -1851,21 +2806,41 @@ function Panel({ id, api: api2, side, open, newProject, tick, refresh, docked, f
     observer.observe(strip);
     return () => observer.disconnect();
   }, [tab2, !!data]);
-  if (!data) return /* @__PURE__ */ import_react11.default.createElement("div", { ...shell }, error || "正在读取故事…", error && /* @__PURE__ */ import_react11.default.createElement(Btn, { label: "重新载入", i: "reload", onClick: () => refresh(id) }));
+  if (!data) return /* @__PURE__ */ import_react15.default.createElement("div", { ...shell }, /* @__PURE__ */ import_react15.default.createElement("div", { className: "sl-wait", role: error ? "alert" : "status" }, error || "正在读取故事…", error && /* @__PURE__ */ import_react15.default.createElement(Btn, { label: "重新载入", i: "reload", onClick: () => {
+    report("");
+    refresh(id);
+  } }, "重试")));
   const { actors, fields, config: cfg } = data;
-  const openings = [["blank", "空白故事"], ...data.library.filter((b) => !data.archive?.opening.some((a) => a.id === b.id) || cfg.mode === "book:" + b.id).map((b) => ["book:" + b.id, b.title + " · " + b.characters + " 人" + (data.library.some((x) => x.id !== b.id && x.title === b.title) ? " · " + b.id.slice(0, 6) : "")])];
-  const nextMode = data.started && newMode || cfg.mode;
+  const seen = /* @__PURE__ */ new Set(), same = /* @__PURE__ */ new Set(), hidden = new Set(data.archive?.opening.map((b) => b.id));
+  for (const b of data.library) if (seen.has(b.title)) same.add(b.title);
+  else seen.add(b.title);
+  const openings = [["blank", "空白故事"], ...data.library.filter((b) => !hidden.has(b.id) || cfg.mode === "book:" + b.id).map((b) => ["book:" + b.id, b.title + " · " + b.characters + " 人" + (same.has(b.title) ? " · " + b.id.slice(0, 6) : "")])];
+  const nextMode = newMode && openings.some(([id2]) => id2 === newMode) ? newMode : cfg.mode;
   const fromSeed = nextMode === cfg.mode && nextMode !== "blank" && /^role-\d+$/.test(cfg.player);
   const roster = actors.map((a) => [a.id, a.name]);
-  const actor = actors.find((a) => a.id === selected)?.id || actors[0]?.id, others = roster.filter(([x]) => x !== actor);
+  const others = roster.filter(([x]) => x !== actor);
   const peer = others.find(([x]) => x === target)?.[0] || others[0]?.[0];
   const title2 = data.library.find((v) => "book:" + v.id === cfg.mode)?.title || (cfg.active && data.cwd?.includes("DSH Stories") ? data.cwd.split(/[\\/]/).at(-1) : "空白故事");
-  const configure = (p) => write("configure", { ...cfg, ...p });
+  const configuring = busy || data.busy;
+  const configure = (p) => write("configure", { partial: true, ...p });
+  async function selectOpening(book, name2) {
+    const mode2 = "book:" + book;
+    seed(null);
+    if (!name2 && !data.started) {
+      setNewMode("");
+      return configure({ mode: mode2, player: "" });
+    }
+    setNewMode(mode2);
+    if (name2) projectName(name2.slice(0, 70));
+    refresh(id);
+    requestAnimationFrame(() => projectForm.current?.scrollIntoView({ block: "center" }));
+  }
   async function load(e) {
     const files = [...e.target.files];
     e.target.value = "";
     if (!files.length) return;
     report("");
+    setBusy(true);
     try {
       if (files.reduce((a, f) => a + f.size, 0) > 16 * 1024 * 1024) throw Error("源文件合计最多 16 MiB");
       const payload = importFiles(await Promise.all(files.map(async (f) => JSON.parse((await f.text()).replace(/^\uFEFF/, "")))));
@@ -1879,9 +2854,11 @@ function Panel({ id, api: api2, side, open, newProject, tick, refresh, docked, f
       }
     } catch (e2) {
       report(e2 instanceof SyntaxError ? "请选择有效的 JSON 文件" : e2.message);
+    } finally {
+      setBusy(false);
     }
   }
-  async function download2(op) {
+  async function download3(op) {
     const v = await read(op);
     if (!v) return;
     const a = document.createElement("a");
@@ -1895,14 +2872,24 @@ function Panel({ id, api: api2, side, open, newProject, tick, refresh, docked, f
   async function portrait(actor2, photo, saveDefault = false) {
     if (await read("portrait", { actor: actor2, photo, saveDefault })) refresh(id);
   }
+  function selectActor(next) {
+    if (next === actor || !canDiscard(page.current)) return;
+    show(false);
+    findMemory("");
+    pair("");
+    pick(next);
+  }
   function drill(a, b = "") {
     setMode("person");
     pick(a);
     pair(b);
   }
   function navigate(k) {
+    if (k === tab2 || !canDiscard(page.current)) return;
+    saved("");
     findMemory("");
-    if (k === "network" && tab2 === "actors") drill(actor);
+    if (k === "network") drill(actor);
+    if (k === "mail") pin(null);
     if (k === "inspect") {
       inspect("");
       pin(null);
@@ -1911,46 +2898,82 @@ function Panel({ id, api: api2, side, open, newProject, tick, refresh, docked, f
     show(false);
     search("");
     toggle(false);
+    seed(null);
+    return true;
   }
+  function create(value) {
+    if (navigate("setup")) seed(value);
+  }
+  function projectFrom(item) {
+    if (!navigate("setup")) return;
+    setNewMode("book:" + item.id);
+    projectName(item.title.slice(0, 70));
+    requestAnimationFrame(() => projectForm.current?.scrollIntoView({ block: "center" }));
+  }
+  const memoKey = JSON.stringify([data.branch, actor]);
+  const shortRoster = tab2 === "actors" && roster.length > 0 && roster.length <= 7;
+  const noteScope = { actor, branch: data.branch, rev: data.rev };
+  const stale = extra && (extra.actor !== actor || extra.branch !== data.branch || extra.rev !== data.rev);
+  const canReplaceNote = () => canDiscard(editorRef.current);
   function addAddress(target2) {
+    if (extra && kind === "address" && target2 === peer) {
+      editorRef.current?.scrollIntoView({ block: "center" });
+      return;
+    }
+    if (extra && !canReplaceNote()) return;
     choose(target2);
     kindOf("address");
     usage("direct");
-    show(true);
+    show(noteScope);
     requestAnimationFrame(() => editorRef.current?.scrollIntoView({ block: "center" }));
   }
   async function note(e) {
     e.preventDefault();
+    if (stale || !extra) return;
     const p = Object.fromEntries(new FormData(e.target));
-    const saved = kind === "role" ? await write("role", p) : await write("note", { ...p, actor, target: peer, use, kind });
-    if (saved) {
+    const saved2 = kind === "role" ? await write("role", p) : await write("note", { ...p, actor: extra.actor, target: peer, use, kind });
+    if (saved2) {
       show(false);
-      if (kind === "role") pick(saved.actors.at(-1).id);
+      if (kind === "role") pick(saved2.actors.at(-1).id);
     }
   }
+  const running = data.started && cfg.active;
   const scene = data.lines.findLast((row) => row.kind === "scene")?.body;
-  const palette = /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-inline" }, ["sea", "lake", "iris", "wine"].map((t) => /* @__PURE__ */ import_react11.default.createElement("button", { className: "sl-dot", key: t, title: { sea: "深海蓝", lake: "湖青", iris: "月夜紫", wine: "莓果红" }[t], "data-tone": t, "aria-pressed": tone === t, onClick: () => {
-    preference("tone", t);
-  } })));
-  return /* @__PURE__ */ import_react11.default.createElement("div", { ...shell, "data-tone": tone, "data-theme": look }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-cover" }, /* @__PURE__ */ import_react11.default.createElement(Evening, null), /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-head" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-space" }, /* @__PURE__ */ import_react11.default.createElement("small", null, /* @__PURE__ */ import_react11.default.createElement(Icon, { i: "studio", size: 15 }), cfg.active ? "故事进行中" : "当前会话未启用", /* @__PURE__ */ import_react11.default.createElement("i", null), actors.length, " 位角色"), /* @__PURE__ */ import_react11.default.createElement("strong", { title: title2 }, title2)), /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-toolbar" }, /* @__PURE__ */ import_react11.default.createElement(Btn, { i: cfg.thoughts ? "eye" : "hidden", label: "角色内心", "aria-pressed": cfg.thoughts, onClick: () => configure({ thoughts: !cfg.thoughts }) }), /* @__PURE__ */ import_react11.default.createElement(Btn, { i: "palette", label: "外观", "aria-expanded": prefs, onClick: () => toggle(!prefs) }), !docked && /* @__PURE__ */ import_react11.default.createElement(Btn, { i: "side", label: "在右侧打开", onClick: () => side(id, { tab: tab2, actor, mode, messageId }) })))), prefs && /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-row sl-prefs" }, palette, /* @__PURE__ */ import_react11.default.createElement(Pick, { label: "明暗", items: schemes, value: look, onChange: (v) => {
+  const palette = /* @__PURE__ */ import_react15.default.createElement("div", { className: "sl-inline", role: "group", "aria-label": "主题色" }, tones.map(([id2, label2]) => /* @__PURE__ */ import_react15.default.createElement(
+    "button",
+    {
+      className: "sl-dot",
+      type: "button",
+      key: id2,
+      title: label2,
+      "aria-label": label2,
+      "data-tone": id2,
+      "aria-pressed": tone === id2,
+      onClick: () => preference("tone", id2)
+    }
+  )));
+  return /* @__PURE__ */ import_react15.default.createElement("div", { ...shell, "data-tone": tone, "data-theme": look, "data-section": tab2 }, /* @__PURE__ */ import_react15.default.createElement("div", { className: "sl-cover" }, /* @__PURE__ */ import_react15.default.createElement(Evening, null), /* @__PURE__ */ import_react15.default.createElement("div", { className: "sl-head" }, /* @__PURE__ */ import_react15.default.createElement("div", { className: "sl-space" }, /* @__PURE__ */ import_react15.default.createElement("small", null, /* @__PURE__ */ import_react15.default.createElement(Icon, { i: "studio", size: 15 }), cfg.active ? "故事进行中" : "当前会话未启用", /* @__PURE__ */ import_react15.default.createElement("i", null), actors.length, " 位角色"), /* @__PURE__ */ import_react15.default.createElement("strong", { title: title2 }, title2)), /* @__PURE__ */ import_react15.default.createElement("div", { className: "sl-toolbar" }, /* @__PURE__ */ import_react15.default.createElement(Btn, { i: cfg.thoughts ? "eye" : "hidden", label: "角色内心", disabled: configuring, "aria-pressed": cfg.thoughts, onClick: () => configure({ thoughts: !cfg.thoughts }) }), /* @__PURE__ */ import_react15.default.createElement(Btn, { i: "palette", label: "外观", "aria-expanded": prefs, onClick: () => toggle(!prefs) }), !docked && /* @__PURE__ */ import_react15.default.createElement(Btn, { i: "side", label: "在右侧打开", onClick: () => side(id, { tab: tab2, actor, mode, messageId }) })))), prefs && /* @__PURE__ */ import_react15.default.createElement("div", { className: "sl-row sl-prefs" }, palette, /* @__PURE__ */ import_react15.default.createElement(Pick, { label: "明暗", items: schemes, value: look, onChange: (v) => {
     preference("look", v);
-  } })), /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-frame" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-tabs" }, tabs.map(([k, i, n]) => /* @__PURE__ */ import_react11.default.createElement(Btn, { key: k, i, label: n, "aria-pressed": tab2 === k, onClick: () => navigate(k) }, n))), /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-content", "data-tab": global ? "global" : tab2, key: tab2 }, (error || data.error) && /* @__PURE__ */ import_react11.default.createElement("div", { role: "alert" }, error || data.error, /* @__PURE__ */ import_react11.default.createElement(Btn, { i: "reload", label: "重新载入", onClick: () => {
+  } })), /* @__PURE__ */ import_react15.default.createElement("div", { className: "sl-frame" }, /* @__PURE__ */ import_react15.default.createElement(Navigation, { ...{ tab: tab2, navigate }, unread: data.unread }), busy && /* @__PURE__ */ import_react15.default.createElement("div", { className: "sl-writing", role: "status" }, /* @__PURE__ */ import_react15.default.createElement("span", null, "正在处理…")), /* @__PURE__ */ import_react15.default.createElement(Section, { ...{ tab: tab2, navigate } }), /* @__PURE__ */ import_react15.default.createElement("div", { className: "sl-content", "data-tab": global ? "global" : tab2, key: JSON.stringify([tab2, cfg.mode]) }, (error || data.error) && /* @__PURE__ */ import_react15.default.createElement("div", { role: "alert" }, error || data.error, /* @__PURE__ */ import_react15.default.createElement(Btn, { i: "reload", label: "重新载入", onClick: () => {
     report("");
     refresh(id);
-  } })), tab2 === "start" && /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-start" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-lead" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react11.default.createElement("strong", null, /* @__PURE__ */ import_react11.default.createElement(Icon, { i: "book" }), data.started ? "本局资料" : "故事开局"), /* @__PURE__ */ import_react11.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react11.default.createElement(Btn, { label: "导入开局", i: "upload", onClick: () => file.current.click() }), /* @__PURE__ */ import_react11.default.createElement(Btn, { label: "刷新资料库", i: "reload", onClick: () => refresh(id) })), /* @__PURE__ */ import_react11.default.createElement("input", { hidden: true, type: "file", multiple: true, accept: ".json", ref: file, onChange: load }), scene && /* @__PURE__ */ import_react11.default.createElement("p", { className: "sl-excerpt" }, scene), /* @__PURE__ */ import_react11.default.createElement(
+  } })), tab2 === "start" && running && /* @__PURE__ */ import_react15.default.createElement(Overview, { ...{ data, scene, navigate, pick } }), tab2 === "stories" && /* @__PURE__ */ import_react15.default.createElement(StoryCatalog, { ...{ id, data, read, write, busy, catalog, navigate, open, create }, project: projectFrom }), tab2 === "templates" && /* @__PURE__ */ import_react15.default.createElement(Templates, { ...{ data, read, catalog, Pick, starter, create } }), (tab2 === "setup" || tab2 === "start" && !running) && /* @__PURE__ */ import_react15.default.createElement("div", { className: "sl-start" }, /* @__PURE__ */ import_react15.default.createElement("div", { className: "sl-lead" }, /* @__PURE__ */ import_react15.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react15.default.createElement("strong", null, /* @__PURE__ */ import_react15.default.createElement(Icon, { i: "book" }), data.started ? "本局资料" : "故事开局"), /* @__PURE__ */ import_react15.default.createElement("span", { className: "sl-space" }), /* @__PURE__ */ import_react15.default.createElement(Btn, { label: "导入开局", disabled: configuring, i: "upload", onClick: () => file.current.click() }), /* @__PURE__ */ import_react15.default.createElement(Btn, { label: "刷新资料库", i: "reload", onClick: () => refresh(id) })), /* @__PURE__ */ import_react15.default.createElement("input", { hidden: true, type: "file", multiple: true, accept: ".json", disabled: configuring, ref: file, onChange: load }), !data.started && /* @__PURE__ */ import_react15.default.createElement("small", null, "选择开局与身份，启用后回到对话发出第一句话。"), /* @__PURE__ */ import_react15.default.createElement(
     Pick,
     {
       label: "选择开局",
       items: openings,
       value: cfg.mode,
-      disabled: data.started,
-      onChange: (mode2) => configure({ mode: mode2, player: "" })
+      disabled: configuring || data.started,
+      onChange: (mode2) => {
+        if (canDiscard(page.current)) {
+          setNewMode("");
+          configure({ mode: mode2, player: "" });
+        }
+      }
     }
-  ), /* @__PURE__ */ import_react11.default.createElement(Openings, { ...{ data, read, write }, disabled: busy || data.busy, select: (book) => {
-    if (!data.started) return configure({ mode: "book:" + book, player: "" });
-    setNewMode("book:" + book);
-    refresh(id);
-  } }), /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-stats" }, [["角色", actors.length, "actors", "people"], ["关系", fields.filter((f) => f.kind === "relationship").length, "network", "network"], ["世界书", data.world.length + fields.filter((x) => x.kind === "world" && x.n > 0).length, "world", "book"]].map(([n, count, to, icon]) => /* @__PURE__ */ import_react11.default.createElement("button", { key: to, onClick: () => navigate(to) }, /* @__PURE__ */ import_react11.default.createElement(Icon, { i: icon, size: 18 }), /* @__PURE__ */ import_react11.default.createElement("b", null, count), n)))), /* @__PURE__ */ import_react11.default.createElement("section", { className: "sl-group sl-session" }, /* @__PURE__ */ import_react11.default.createElement("strong", null, /* @__PURE__ */ import_react11.default.createElement(Icon, { i: "direct" }), "会话设置"), /* @__PURE__ */ import_react11.default.createElement(Choice, { label: "在此会话启用故事", value: cfg.active, onChange: (active) => configure({ active, intent: "toggle" }) }), data.started && /* @__PURE__ */ import_react11.default.createElement("small", null, "DSH 已锁定这段会话的原生模式。", cfg.active ? "关闭可暂停故事，保留进度。" : "故事已暂停，重新开启后从当前版本继续。"), data.cwd && /* @__PURE__ */ import_react11.default.createElement(Choice, { label: "此项目的新会话默认启用", value: data.project, onChange: (project2) => configure({ project: project2 }) }), data.canSpawn && /* @__PURE__ */ import_react11.default.createElement(Choice, { label: "角色使用原生子智能体", value: cfg.nativeActors !== false, onChange: (nativeActors) => configure({ nativeActors }) }), /* @__PURE__ */ import_react11.default.createElement("small", null, data.canSpawn && cfg.nativeActors !== false ? "同一角色复用一个 DSH 子会话，现场和场外共用。每轮只读取当前分支中角色知情的内容。" : (data.canSpawn ? "轻量模式。" : "当前宿主未提供原生派遣。") + "角色独立接话，进度在故事编队中查看。"), /* @__PURE__ */ import_react11.default.createElement(Choice, { label: "跟随 Purge 提示设置", value: cfg.purge !== false, onChange: (purge) => configure({ purge }) }), /* @__PURE__ */ import_react11.default.createElement("small", null, "仅使用 DSH 为当前会话或该角色启用的提示段。长提示会增加每次调用的输入量。可在「调用」查看实际段数。"), /* @__PURE__ */ import_react11.default.createElement("label", null, "玩家身份", /* @__PURE__ */ import_react11.default.createElement(Pick, { label: "玩家身份", items: [["", "自定义玩家"], ...roster], value: cfg.player, onChange: (player) => configure({ player }) })), /* @__PURE__ */ import_react11.default.createElement("small", null, cfg.active ? "回到「对话」发送消息。用「导演，」开头可给导演单独补充设定。" : "开启本会话的故事模式，或在下方新建独立项目。")), /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-group sl-project" }, /* @__PURE__ */ import_react11.default.createElement("strong", null, /* @__PURE__ */ import_react11.default.createElement(Icon, { i: "fork" }), "新建故事项目"), data.started && /* @__PURE__ */ import_react11.default.createElement(Pick, { label: "新项目开局", items: openings, value: nextMode, onChange: setNewMode }), /* @__PURE__ */ import_react11.default.createElement("small", null, data.started ? "新项目从选定开局开始，不带入本局进度。" : "沿用上方开局和玩家身份。"), /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react11.default.createElement("input", { className: "sl-space", "aria-label": "项目名称", value: project, placeholder: "项目名称", onChange: (e) => projectName(e.target.value) }), /* @__PURE__ */ import_react11.default.createElement(Btn, { cls: "sl-accent", i: "plus", label: "新建项目", disabled: busy || !project.trim(), onClick: async () => {
+  ), /* @__PURE__ */ import_react15.default.createElement(Openings, { ...{ data, read, write, Pick, starter, saved }, templates: catalog.templates.filter((t) => !t.archived), disabled: busy || data.busy, select: selectOpening }), receipt && /* @__PURE__ */ import_react15.default.createElement("small", { role: "status" }, receipt), /* @__PURE__ */ import_react15.default.createElement("div", { className: "sl-row sl-shortcuts" }, /* @__PURE__ */ import_react15.default.createElement(Btn, { i: "book", label: "故事库", onClick: () => navigate("stories") }, "故事库"), /* @__PURE__ */ import_react15.default.createElement(Btn, { i: "people", label: "角色库", onClick: () => navigate("templates") }, "角色库"))), /* @__PURE__ */ import_react15.default.createElement("section", { className: "sl-group sl-session" }, /* @__PURE__ */ import_react15.default.createElement("strong", null, /* @__PURE__ */ import_react15.default.createElement(Icon, { i: "person" }), "身份与会话"), /* @__PURE__ */ import_react15.default.createElement("label", null, "玩家身份", /* @__PURE__ */ import_react15.default.createElement(Pick, { label: "玩家身份", disabled: configuring, items: [["", "自定义玩家"], ...roster], value: cfg.player, onChange: (player) => configure({ player }) })), /* @__PURE__ */ import_react15.default.createElement(Choice, { label: "在此会话启用故事", disabled: configuring, value: cfg.active, onChange: (active) => configure({ active, intent: "toggle" }) }), /* @__PURE__ */ import_react15.default.createElement("small", null, cfg.active ? "在对话中发送消息。以「导演，」开头可单独补充设定。" : data.started ? "故事已暂停，重新开启后从当前版本继续。" : "也可以在下方新建独立项目。"), /* @__PURE__ */ import_react15.default.createElement("details", { className: "sl-options" }, /* @__PURE__ */ import_react15.default.createElement("summary", null, "更多会话设置"), data.cwd && /* @__PURE__ */ import_react15.default.createElement(Choice, { label: "此项目的新会话默认启用", value: data.project, onChange: (project2) => configure({ project: project2 }) }), data.canSpawn && /* @__PURE__ */ import_react15.default.createElement(Choice, { label: "角色使用原生子智能体", value: cfg.nativeActors !== false, onChange: (nativeActors) => configure({ nativeActors }) }), /* @__PURE__ */ import_react15.default.createElement("small", null, data.canSpawn && cfg.nativeActors !== false ? "每位角色复用一个 DSH 子会话，每轮只读取本分支中自己知情的内容。" : "轻量模式，角色独立接话。"), /* @__PURE__ */ import_react15.default.createElement(Choice, { label: "跟随 Purge 提示设置", value: cfg.purge !== false, onChange: (purge) => configure({ purge }) }), /* @__PURE__ */ import_react15.default.createElement("small", null, "仅使用当前会话或该角色已启用的提示段，在「调用」查看实际段数。"))), /* @__PURE__ */ import_react15.default.createElement("div", { className: "sl-group sl-project", ref: projectForm }, /* @__PURE__ */ import_react15.default.createElement("strong", null, /* @__PURE__ */ import_react15.default.createElement(Icon, { i: "fork" }), "新建故事项目"), (data.started || newMode) && /* @__PURE__ */ import_react15.default.createElement(Pick, { label: "新项目开局", items: openings, value: nextMode, onChange: setNewMode }), /* @__PURE__ */ import_react15.default.createElement("small", null, data.started || newMode ? "新项目从选定开局开始，不带入本局进度。" : "沿用上方开局和玩家身份。"), !data.started && nextMode !== cfg.mode && /* @__PURE__ */ import_react15.default.createElement(Btn, { i: "check", label: "在当前会话使用", onClick: async () => {
+    if (canDiscard(page.current) && await configure({ mode: nextMode, player: "" })) setNewMode("");
+  } }, "在当前会话使用"), /* @__PURE__ */ import_react15.default.createElement("div", { className: "sl-row" }, /* @__PURE__ */ import_react15.default.createElement("input", { className: "sl-space", "aria-label": "项目名称", value: project, placeholder: "项目名称", onChange: (e) => projectName(e.target.value) }), /* @__PURE__ */ import_react15.default.createElement(Btn, { cls: "sl-accent", i: "plus", label: "新建项目", disabled: busy || !project.trim(), onClick: async () => {
     setBusy(true);
     try {
       await newProject(id, project, { ...cfg, mode: nextMode, player: fromSeed ? cfg.player : "", voices: {}, casting: {} });
@@ -1959,25 +2982,66 @@ function Panel({ id, api: api2, side, open, newProject, tick, refresh, docked, f
     } finally {
       setBusy(false);
     }
-  } }))), /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-group sl-save" }, /* @__PURE__ */ import_react11.default.createElement("strong", null, /* @__PURE__ */ import_react11.default.createElement(Icon, { i: "data" }), "保存与版本"), /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-actions" }, [["exportOpening", "开局"], ["exportState", "当前设定"], ["exportText", "对话"]].map(([op, label]) => /* @__PURE__ */ import_react11.default.createElement(Btn, { i: "download", label: "导出" + label, key: op, disabled: !data.tip && op === "exportText" || op === "exportOpening" && cfg.mode === "blank", onClick: () => download2(op) }, label))))), tab2 === "network" && /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-modes" }, /* @__PURE__ */ import_react11.default.createElement("button", { "aria-pressed": global, onClick: () => {
-    setMode("global");
-    show(false);
-  } }, /* @__PURE__ */ import_react11.default.createElement(Icon, { i: "network" }), "导演全局"), /* @__PURE__ */ import_react11.default.createElement("button", { "aria-pressed": !global, onClick: () => {
-    drill(chosen || actor);
-  } }, /* @__PURE__ */ import_react11.default.createElement(Icon, { i: "person" }), "人物视角")), global && /* @__PURE__ */ import_react11.default.createElement(GlobalMap, { data, selected: chosen, select, drill }), tab2 === "offstage" && /* @__PURE__ */ import_react11.default.createElement(Viewpoints, { ...{ data, read, roster, Pick, configure, busy }, memory: (id2) => {
+  } }))), /* @__PURE__ */ import_react15.default.createElement("div", { className: "sl-group sl-save" }, /* @__PURE__ */ import_react15.default.createElement("strong", null, /* @__PURE__ */ import_react15.default.createElement(Icon, { i: "data" }), "导出"), /* @__PURE__ */ import_react15.default.createElement("div", { className: "sl-actions" }, [["exportOpening", "开局"], ["exportState", "当前设定"], ["exportText", "对话"]].map(([op, label2]) => /* @__PURE__ */ import_react15.default.createElement(Btn, { i: "download", label: "导出" + label2, key: op, disabled: !data.tip && op === "exportText" || op === "exportOpening" && cfg.mode === "blank", onClick: () => download3(op) }, label2))))), tab2 === "network" && /* @__PURE__ */ import_react15.default.createElement("div", { className: "sl-modes" }, /* @__PURE__ */ import_react15.default.createElement("button", { "aria-pressed": global, onClick: () => {
+    if (!global && canDiscard(page.current)) {
+      setMode("global");
+      show(false);
+    }
+  } }, /* @__PURE__ */ import_react15.default.createElement(Icon, { i: "network" }), "导演全局"), /* @__PURE__ */ import_react15.default.createElement("button", { "aria-pressed": !global, onClick: () => {
+    if (global) drill(chosen || actor);
+  } }, /* @__PURE__ */ import_react15.default.createElement(Icon, { i: "person" }), "人物视角")), global && /* @__PURE__ */ import_react15.default.createElement(GlobalMap, { data, selected: chosen, select, drill }), tab2 === "offstage" && /* @__PURE__ */ import_react15.default.createElement(Viewpoints, { ...{ data, read, roster, Pick, configure, busy }, memory: (id2) => {
     pick(id2);
     navigate("memory");
     findMemory("场外");
   }, calls: (id2) => {
     navigate("inspect");
     inspect(id2);
-  } }), tab2 === "paths" && /* @__PURE__ */ import_react11.default.createElement(Paths, { ...{ id, read, data, refresh, branch } }), tab2 === "inspect" && /* @__PURE__ */ import_react11.default.createElement(Inspect, { ...{ data, read, Pick, messageId, request } }), editor && /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-row sl-tools" }, tab2 === "world" ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "sl-search sl-space" }, /* @__PURE__ */ import_react11.default.createElement(Icon, { i: "search", size: 17 }), /* @__PURE__ */ import_react11.default.createElement("input", { "aria-label": "搜索世界书", placeholder: "搜索世界书", value: q, onChange: (e) => search(e.target.value) })) : roster.length ? /* @__PURE__ */ import_react11.default.createElement(Pick, { label: "查看角色", items: roster, value: actor, onChange: (a) => {
-    pair("");
-    pick(a);
-  } }) : /* @__PURE__ */ import_react11.default.createElement("small", { className: "sl-space" }, "可手动建角或让导演安排登场"), /* @__PURE__ */ import_react11.default.createElement(Btn, { cls: "sl-accent", i: extra ? "close" : "plus", label: extra ? "收起设定" : "补充设定", onClick: () => {
+  } }), tab2 === "mail" && /* @__PURE__ */ import_react15.default.createElement(
+    Mailbox,
+    {
+      key: JSON.stringify([data.branch, cfg.player, request?.mailVisit]),
+      unreadOnly: request?.unread && data.unread,
+      ...{ data, read, write, roster, Pick, configure, busy },
+      refresh: () => refresh(id),
+      address: (name2) => address(id, name2)
+    }
+  ), tab2 === "paths" && /* @__PURE__ */ import_react15.default.createElement(Paths, { ...{ id, read, data, refresh, branch } }), tab2 === "inspect" && /* @__PURE__ */ import_react15.default.createElement(Inspect, { ...{ data, read, Pick, messageId, request } }), editor && /* @__PURE__ */ import_react15.default.createElement("div", { className: "sl-row sl-tools" }, tab2 === "world" ? /* @__PURE__ */ import_react15.default.createElement("div", { className: "sl-search sl-space" }, /* @__PURE__ */ import_react15.default.createElement(Icon, { i: "search", size: 17 }), /* @__PURE__ */ import_react15.default.createElement("input", { "aria-label": "搜索世界书", placeholder: "搜索世界书", value: q, onChange: (e) => {
+    if (canDiscard(library.current)) search(e.target.value);
+  } })) : shortRoster ? /* @__PURE__ */ import_react15.default.createElement("strong", { className: "sl-space" }, "角色档案 · ", roster.length, " 位") : roster.length ? /* @__PURE__ */ import_react15.default.createElement(Pick, { label: "查看角色", items: roster, value: actor, onChange: selectActor }) : /* @__PURE__ */ import_react15.default.createElement("small", { className: "sl-space" }, "可手动建角或让导演安排登场"), /* @__PURE__ */ import_react15.default.createElement(Btn, { cls: "sl-accent", i: extra ? "close" : "plus", label: extra ? "收起设定" : "补充设定", onClick: () => {
+    if (extra) {
+      if (canReplaceNote()) show(false);
+      return;
+    }
     kindOf(!actor && tab2 !== "world" ? "role" : { actors: "role", network: "relationship", memory: "observation", world: "world" }[tab2]);
-    show(!extra);
-  } })), extra && /* @__PURE__ */ import_react11.default.createElement("form", { ref: editorRef, className: "sl-group sl-add", onSubmit: note }, /* @__PURE__ */ import_react11.default.createElement(Pick, { label: "类型", items: [["role", "新角色"], ["world", "公共世界"], ...actor ? [["observation", "私人记忆"], ["profile", "个人设定"]] : [], ...peer ? [["relationship", "关系"], ["address", "称呼"]] : []], value: kind, onChange: kindOf }), ["address", "relationship"].includes(kind) && /* @__PURE__ */ import_react11.default.createElement(Pick, { label: "关系对象", items: others, value: peer, onChange: choose }), kind === "address" && /* @__PURE__ */ import_react11.default.createElement(Pick, { label: "用法", items: [["direct", "当面"], ["mention", "提及"]], value: use, onChange: usage }), kind !== "relationship" && /* @__PURE__ */ import_react11.default.createElement("input", { required: true, name: kind === "role" ? "name" : "slot", placeholder: kind === "role" ? "人物姓名" : kind === "address" ? "场合，如公司" : "条目名，同名更新" }), /* @__PURE__ */ import_react11.default.createElement("textarea", { name: "text", required: true, maxLength: kind === "relationship" ? 240 : kind === "role" ? 8192 : 1800, placeholder: kind === "relationship" ? "对方是我的…" : kind === "address" ? "多个称呼用顿号隔开" : "内容" }), /* @__PURE__ */ import_react11.default.createElement(Btn, { cls: "sl-accent", type: "submit", i: "check", label: "保存设定", disabled: busy })), tab2 === "actors" && actor && /* @__PURE__ */ import_react11.default.createElement(Profile, { update: portrait, ...{ actor, roster, pick, data, fields, navigate, write, busy } }), tab2 === "memory" && actor && /* @__PURE__ */ import_react11.default.createElement(Memory, { key: actor, initial: memoryQuery, ...{ actor, data, read, write } }), tab2 === "network" && !global && actor && /* @__PURE__ */ import_react11.default.createElement(Network, { key: actor, ...{ actor, data, read, write, busy, pick, addAddress, initialPeer } }), tab2 === "world" && /* @__PURE__ */ import_react11.default.createElement(Shelf, { key: data.branch + ":" + data.rev, ...{ data, read, write, busy }, refresh: () => refresh(id) }), tab2 === "world" && /* @__PURE__ */ import_react11.default.createElement(World, { ...{ fields, data, q, write, busy } }), tab2 === "voice" && /* @__PURE__ */ import_react11.default.createElement(Voice, { ...{ data, roster, configure, write, audio, busy, Pick, Choice }, request: (op, params) => api2(id, op, params) }))));
+    show(noteScope);
+  } }, shortRoster || tab2 === "world" ? extra ? "收起" : shortRoster ? "新增角色" : "加条目" : null)), extra && /* @__PURE__ */ import_react15.default.createElement("form", { key: JSON.stringify([kind, target]), ref: editorRef, className: "sl-group sl-add", onInputCapture: markDraft, onSubmit: note }, stale ? /* @__PURE__ */ import_react15.default.createElement("small", { role: "alert" }, "角色或版本已变化。请复制草稿后重新打开设定。") : kind !== "role" && kind !== "world" && /* @__PURE__ */ import_react15.default.createElement("strong", null, "为", roster.find(([id2]) => id2 === actor)?.[1], "补充设定"), /* @__PURE__ */ import_react15.default.createElement(Pick, { label: "类型", disabled: stale, items: [["role", "新角色"], ["world", "公共世界"], ...actor ? [["observation", "私人记忆"], ["profile", "个人设定"]] : [], ...peer ? [["relationship", "关系"], ["address", "称呼"]] : []], value: kind, onChange: (k) => {
+    if (k !== kind && canReplaceNote()) kindOf(k);
+  } }), ["address", "relationship"].includes(kind) && /* @__PURE__ */ import_react15.default.createElement(Pick, { label: "关系对象", disabled: stale, items: others, value: peer, onChange: (id2) => {
+    if (id2 !== peer && canReplaceNote()) choose(id2);
+  } }), kind === "address" && /* @__PURE__ */ import_react15.default.createElement(Pick, { label: "用法", items: [["direct", "当面"], ["mention", "提及"]], value: use, onChange: usage }), kind !== "relationship" && /* @__PURE__ */ import_react15.default.createElement("input", { required: true, name: kind === "role" ? "name" : "slot", placeholder: kind === "role" ? "人物姓名" : kind === "address" ? "场合，如公司" : "条目名，同名更新" }), /* @__PURE__ */ import_react15.default.createElement("textarea", { name: "text", required: true, maxLength: kind === "relationship" ? 240 : kind === "role" ? 8192 : 1800, placeholder: kind === "relationship" ? "对方是我的…" : kind === "address" ? "多个称呼用顿号隔开" : "内容" }), /* @__PURE__ */ import_react15.default.createElement(Btn, { cls: "sl-accent", type: "submit", i: "check", label: "保存设定", disabled: busy || stale || data.busy })), tab2 === "actors" && actor && /* @__PURE__ */ import_react15.default.createElement(
+    Profile,
+    {
+      key: actor,
+      update: portrait,
+      pick: selectActor,
+      copy: () => create({ ...branchCard(data, actor), transfer: { source: { kind: "branch", actor, branch: data.branch, rev: data.rev } } }),
+      extract: () => {
+        if (navigate("templates")) seed({ ...branchCard(data, actor), source: "branch", branch: data.branch, rev: data.rev });
+      },
+      ...{ actor, roster, data, fields, navigate, write, busy }
+    }
+  ), tab2 === "memory" && actor && /* @__PURE__ */ import_react15.default.createElement(
+    Memory,
+    {
+      key: memoKey,
+      initial: memoryQuery || queries.current.get(memoKey) || "",
+      remember: (value) => {
+        if (value) queries.current.set(memoKey, value);
+        else queries.current.delete(memoKey);
+      },
+      ...{ actor, data, read, write }
+    }
+  ), tab2 === "network" && !global && actor && /* @__PURE__ */ import_react15.default.createElement(Network, { key: actor, pick: selectActor, ...{ actor, data, read, write, busy, addAddress, initialPeer } }), tab2 === "world" && /* @__PURE__ */ import_react15.default.createElement(Shelf, { key: data.branch + ":" + data.rev, ...{ data, read, write, busy, catalog }, refresh: () => refresh(id) }), tab2 === "world" && /* @__PURE__ */ import_react15.default.createElement(World, { ...{ fields, data, q, write, busy, library } }), tab2 === "voice" && /* @__PURE__ */ import_react15.default.createElement(Voice, { ...{ data, roster, configure, write, audio, busy, Pick, Choice }, request: (op, params) => api2(id, op, params) }))));
 }
 
 // ui/story.css
@@ -2239,9 +3303,14 @@ var story_default = `/* Native message actions retain DSH's typography and color
   .sl-legend{gap:9px}
   .sl-prefs .sl-pick{flex:1}
 }
-@container story (min-width:510px){
+@container story (min-width:510px) and (max-width:779px){
+  .sl-tabs .sl-btn{font-size:14px;padding:9px 0}
+}
+@container story (min-width:780px){
   .sl-tabs .sl-btn{flex-direction:row;gap:7px;font-size:14px;padding:16px 4px;max-width:146px}
   .sl-tabs .sl-btn[aria-pressed=true]:after{width:48px}
+}
+@container story (min-width:510px){
   .sl-head{min-height:124px;padding:23px 26px}
   .sl-head strong{font-size:25px}
   .sl-content{padding:20px;gap:16px}
@@ -2438,8 +3507,8 @@ var workspace_default = `.sl-shelf,.sl-edition{display:grid;gap:10px;border-radi
   .sl-sight{padding:10px}
   .sl-view-switch button{padding:8px 7px;gap:4px}
   .sl-tabs{overflow-x:auto;justify-content:flex-start;scrollbar-width:none}
-  .sl-tabs .sl-btn{min-width:32px}
-  .sl-tabs .sl-btn:nth-child(6){min-width:42px}
+  .sl-tabs .sl-btn{min-width:0}
+  .sl-tabs .sl-btn:nth-child(7){flex-grow:1.35}
   .sl-takes section{padding:12px}
 }
 .sl-page .sl-paths{grid-template-columns:minmax(0,1fr);min-width:0;gap:11px;align-content:start}
@@ -2514,6 +3583,39 @@ var workspace_default = `.sl-shelf,.sl-edition{display:grid;gap:10px;border-radi
 .sl-speech[data-shade="6"],[data-sl-shade="6"]{--who:light-dark(#866035,#eeca96)}
 .sl-speech[data-shade="7"],[data-sl-shade="7"]{--who:light-dark(#4c7647,#b6d89a)}
 .sl-speaker{position:relative}
+.sl-mail-dot{position:relative}
+.sl-mail-dot:after{content:"";position:absolute;right:3px;top:3px;width:7px;height:7px;border-radius:50%;background:light-dark(#c34138,#ff9687);box-shadow:0 0 0 1.5px light-dark(white,#222)}
+.sl-script .sl-mail-sent,.sl-mail-in>div,.sl-letter>button{display:flex;align-items:center;gap:7px}
+.sl-script .sl-mail-sent{justify-self:end;opacity:.72;font-size:13px}
+.sl-mail-in{width:min(100%,460px);padding:9px 13px 11px;border-radius:16px 16px 16px 4px;background:color-mix(in srgb,currentColor 4%,transparent);border:1px solid color-mix(in srgb,currentColor 13%,transparent)}
+.sl-mail-in small{font-size:13px;opacity:.76}
+.sl-mail-in strong{font-size:15px}
+.sl-mail-in .sl-btn{margin-left:auto}
+.sl-mail-in[data-unread=true] .sl-btn{background:color-mix(in srgb,currentColor 8%,transparent)}
+.sl-mail-in p{margin:4px 0 0;white-space:pre-wrap}
+.sl-post{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;max-width:1040px;width:100%;margin:0 auto;align-items:start}
+.sl-post-tools,.sl-post-stream{display:grid;gap:12px;align-content:start}
+.sl-post-tools{padding:15px;background:var(--surface);border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow)}
+.sl-post-tools .sl-view-switch button{flex:1;padding-inline:3px}
+.sl-post-tools details{border-top:1px solid var(--line);padding-top:8px}
+.sl-post-tools details[open] summary{margin-bottom:10px}
+.sl-post-tools .sl-choice{margin:9px 0}
+.sl-post-tools .sl-pick{flex:1}
+.sl-post-contact{display:flex;gap:8px}
+.sl-post-contact .sl-btn{padding:7px 12px;border-radius:11px}
+.sl-post small{font-size:13px}
+.sl-post-label{padding:0 5px}
+.sl-post-label strong{font-size:16px}
+.sl-letter{width:min(95%,620px);background:var(--surface);border:1px solid var(--line);border-radius:16px 16px 16px 4px;padding:11px 15px;box-shadow:var(--shadow)}
+.sl-letter[data-out=true]{justify-self:end;border-radius:16px 16px 4px 16px;background:var(--pale);border-color:color-mix(in srgb,var(--ink) 18%,transparent)}
+.sl-letter .sl-row img,.sl-letter .sl-row .sl-seal{width:31px;height:31px;border-radius:10px;object-fit:cover;flex:none}
+.sl-letter .sl-row strong{font-size:15px}
+.sl-letter p{margin:6px 0 0;line-height:1.75;font-size:15px}
+.sl-page .sl-letter>button{margin-top:8px;border-radius:10px;padding:10px 12px;color:var(--ink);background:var(--pale);width:100%}
+.sl-letter[data-hidden=true] small{color:var(--ink);font-weight:600}
+@container story (min-width:760px){.sl-post{grid-template-columns:minmax(285px,32%) minmax(0,1fr);gap:24px}.sl-post-tools{position:sticky;top:76px}}
+@container story (max-width:380px){.sl-post-tools{padding:11px}.sl-letter{width:100%;padding:10px}.sl-post-contact .sl-btn{padding:7px}}
+@container story (max-width:305px){.sl-tabs .sl-btn{min-width:29px}.sl-post-contact{flex-wrap:wrap}.sl-post-contact .sl-pick{flex-basis:100%}}
 /* DSH leaves plugin identities on each contribution. Only narrow story rows. */
 [data-clock=end]:has(.sl-turn-actions) [data-plugin="@deepseek-ai/dsh-client-ui-message-feedback"],
 [data-clock=end]:has(.sl-turn-actions[data-speech=true]) [data-plugin="@deepseek-ai/dsh-client-ui-read-aloud"]{display:none!important}
@@ -2647,17 +3749,48 @@ p[data-sl-speaker]+p{padding-left:calc(48px + 15px);margin-top:0;min-height:24px
 .sl-archive[open]>summary:after{content:'−'}
 .sl-page .sl-archive>summary svg:last-child{transform:none;color:inherit}
 .sl-page .sl-identity small,.sl-page .sl-setting small,.sl-page .sl-archive small{font-size:13px}
+.sl-page .sl-new-story{width:100%;justify-content:center;min-height:42px;padding:9px 12px;border:1px solid var(--edge);background:var(--soft);color:var(--ink)}
+.sl-stories,.sl-stories>*,.sl-volumes,.sl-copy,.sl-copy .sl-pick,.sl-volumes .sl-pick{min-width:0;max-width:100%}
+.sl-page form.sl-stories{padding:14px;grid-template-columns:minmax(0,1fr);background:var(--soft);gap:14px}
+.sl-stories label,.sl-volumes{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.sl-volumes .sl-pick{flex:1 1 145px}
+.sl-copy,.sl-actor-books{border-block:1px solid var(--line);padding:8px 0}
+.sl-copy[open]>*+*,.sl-actor-books[open]>*+*{margin-top:9px}
+.sl-page .sl-card-preview{display:-webkit-box;overflow:hidden;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.sl-actor-books .sl-choice{text-align:left;min-height:48px;gap:10px}
+.sl-actor-books .sl-choice small{display:block}
+.sl-actor-books>.sl-row{flex-wrap:wrap}
+
+/* Mailbox controls stay usable in a phone-width dock with a long cast. */
+.sl-page .sl-post-tools:has(details[open]){position:static}
+.sl-page .sl-contact-edit{margin-top:12px;border-top:1px solid var(--line)}
+.sl-page .sl-contact-edit .sl-chips{display:flex;flex-wrap:wrap;max-height:172px;overflow:auto;gap:6px;padding:3px 1px}
+.sl-page .sl-contact-edit .sl-chips button{max-width:100%;white-space:normal;overflow-wrap:anywhere;min-height:36px}
+.sl-page .sl-contact-edit :is(input,.sl-chips,.sl-row){margin-top:9px}
+.sl-page .sl-post .sl-recent button{max-width:85%}
+.sl-page .sl-post .sl-recent button span{overflow:hidden;text-overflow:ellipsis}
+.sl-page .sl-post .sl-recent button small{flex:none}
+.sl-page .sl-post-label .sl-btn[aria-pressed]{color:var(--ink);border:1px solid var(--line);border-radius:10px;padding-inline:10px}
+.sl-page .sl-post-label .sl-btn[aria-pressed=true]{background:var(--ink);color:var(--surface)}
+.sl-page .sl-post .sl-mail-source{margin-top:9px;padding-top:5px;border-top:1px solid var(--line)}
+.sl-page .sl-post .sl-mail-source .sl-btn{color:var(--ink);padding-inline:0}
+.sl-page .sl-mail-source>div{margin-top:5px;background:var(--soft);border-radius:11px;padding:10px 12px}
+.sl-page .sl-mail-source>div>div+div{margin-top:10px}
+.sl-page .sl-post .sl-mail-source p{font-size:14px;line-height:1.7;margin:5px 0 0}
 `;
 
 // ui/sound.css
 var sound_default = ".sl-sound,.sl-v-tools,.sl-v-body,.sl-v-side,.sl-v-design,.sl-v-audition,.sl-v-roster>div:last-child{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:14px}\n.sl-sound small{font-size:13px;line-height:1.55}\n.sl-sound a,.sl-sound .sl-btn,.sl-sound strong svg{color:var(--ink)}\n.sl-sound [role=alert]{color:light-dark(#a43929,#ffb49e)}\n.sl-sound .sl-group{grid-template-columns:minmax(0,1fr)}\n.sl-v-services,.sl-v-filter,.sl-v-item,.sl-v-item button,.sl-v-roster button,.sl-v-top,.sl-v-meter,.sl-v-tabs,.sl-v-switch,.sl-v-moods,.sl-v-current,.sl-v-services button{display:flex;align-items:center;gap:9px}\n.sl-v-top,.sl-v-meter{justify-content:space-between}\n.sl-v-top strong,.sl-v-meter b{font-size:16px}\n.sl-v-services{flex-wrap:wrap}\n.sl-sound .sl-v-services button{padding:8px 11px;border-radius:12px;border:1px solid var(--edge);background:var(--surface)}\n.sl-sound .sl-v-services button[aria-expanded=true],.sl-sound .sl-v-services button:hover{border-color:var(--ink);color:var(--ink)}\n.sl-v-services i{width:8px;height:8px;background:var(--edge);border-radius:50%}\n.sl-v-services button[data-ready=true] i{background:light-dark(#138360,#5ed9af);box-shadow:0 0 0 3px color-mix(in srgb,#238669 11%,transparent)}\n.sl-v-meter,.sl-v-audition{background:var(--soft);padding:13px;border-radius:12px}\n.sl-v-meter b{font-variant-numeric:tabular-nums}\n.sl-sound .sl-v-primary,.sl-sound .sl-v-primary:hover{background:var(--ink);color:var(--surface);font-weight:600;padding:10px 15px;border-radius:11px;min-height:42px}\n.sl-sound .sl-v-primary:hover{filter:brightness(1.09)}\n.sl-sound .sl-v-switch{background:var(--bg);border-radius:12px;gap:3px;padding:4px}\n.sl-v-switch button,.sl-v-tabs button{flex:1;min-height:36px;color:var(--muted);padding:6px 2px;border-radius:9px;white-space:nowrap}\n.sl-v-switch [aria-pressed=true]{color:var(--ink);background:var(--surface);box-shadow:0 1px 5px #15233417;font-weight:600}\n.sl-v-tabs{border-bottom:1px solid var(--line);gap:3px}\n.sl-sound .sl-v-tabs button{color:var(--muted);border-radius:0;min-height:41px;border-bottom:2px solid transparent}\n.sl-sound .sl-v-tabs [aria-pressed=true]{color:var(--ink);font-weight:600;border-color:var(--ink)}\n.sl-v-roster.sl-group{display:none}\n.sl-v-roster>div:last-child{max-height:min(55vh,640px);overflow:auto;gap:3px;padding:3px}\n.sl-v-roster button,.sl-v-item button:not(.sl-btn){text-align:left;justify-content:flex-start;gap:11px;border-radius:11px;padding:8px}\n.sl-v-roster button>span:nth-child(2),.sl-v-item button>span,.sl-v-item button:not(.sl-btn),.sl-v-current>div{flex:1}\n.sl-v-roster [aria-pressed=true],.sl-v-item[data-current=true],.sl-v-trials [data-current=true]{color:var(--ink);background:var(--pale)}\n.sl-v-roster b,.sl-v-roster small,.sl-v-item b,.sl-v-item small,.sl-v-current strong,.sl-v-current small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n.sl-v-face{width:38px;aspect-ratio:1;display:grid;place-items:center;flex:none;background:var(--pale);color:var(--ink);font-size:18px;border-radius:13px;font-weight:600;overflow:hidden}\n.sl-v-face img{width:100%;height:100%;min-height:0;object-fit:cover}\n.sl-v-current{position:relative;isolation:isolate;overflow:hidden;color:white;border-radius:15px;padding:17px;gap:13px;background:radial-gradient(ellipse at 104% 120%,var(--mist),transparent 46%),linear-gradient(116deg,var(--sky),var(--ridge))}\n.sl-v-current .sl-v-face{background:#ffffff24;color:white;width:46px;font-size:21px;border:1px solid #ffffff30}\n.sl-v-current strong{font-size:19px;letter-spacing:.04em}\n.sl-v-current small{color:#ffffffe6}\n.sl-v-current>svg{width:24%;max-width:145px;stroke:#fff9;stroke-width:2.6;stroke-linecap:round;display:none}\n.sl-v-current[data-playing=true]>svg path{transform-origin:center;animation:sl-v-pulse .95s ease-in-out infinite alternate}\n@keyframes sl-v-pulse{to{transform:scaleY(.25)}}\n@media(prefers-reduced-motion:reduce){.sl-v-current[data-playing=true]>svg path{animation:none}}\n.sl-sound .sl-v-play{border-radius:50%;background:var(--pale);width:38px;height:38px}\n.sl-sound .sl-v-current .sl-v-play{color:var(--sky);background:white;width:42px;height:42px}\n.sl-sound .sl-v-play:hover,.sl-sound .sl-v-play[aria-pressed=true]{color:var(--surface);background:var(--ink)}\n.sl-v-connect{display:grid;text-align:center;justify-items:center;gap:13px;padding:18px 7%}\n.sl-v-connect>svg{color:var(--ink)}\n.sl-v-filter .sl-pick{width:90px;flex:none}\n.sl-v-filter .sl-search{flex:1}\n.sl-v-filter>button,.sl-v-moods button{padding:7px 11px;min-height:37px;white-space:nowrap;background:var(--soft);color:var(--muted);border-radius:10px;flex:none}\n.sl-v-filter>button[aria-pressed=true],.sl-v-moods button[aria-pressed=true]{background:var(--pale);box-shadow:inset 0 0 0 1px var(--ink);color:var(--ink)}\n.sl-v-catalog{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:4px;max-height:min(50vh,500px);overflow-y:auto;padding:2px 4px 2px 2px}\n.sl-v-item{padding:4px 4px 4px 9px;border-radius:13px}\n.sl-v-item button:not(.sl-btn){min-height:44px}\n.sl-v-moods{flex-wrap:wrap;gap:6px}\n.sl-v-audition p{font-size:16px;line-height:1.8}\n.sl-sound .sl-v-design textarea{min-height:88px;line-height:1.65}\n.sl-v-trials{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}\n.sl-v-trials>div{display:grid;justify-items:center;gap:3px;border:1px solid var(--line);border-radius:12px;padding:10px 2px 5px}\n.sl-v-trials>div[data-current=true]{border-color:var(--ink)}\n.sl-v-trials button:not(.sl-btn){padding:5px;width:100%;border-radius:9px}\n@container story (min-width:490px){\n  .sl-v-current>svg{display:block}\n  .sl-v-catalog{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:9px}\n  .sl-v-catalog>:not(.sl-v-item){grid-column:1 / -1}\n}\n@container story (min-width:715px){\n  .sl-v-body{grid-template-columns:minmax(226px,29%) minmax(0,1fr);gap:18px}\n  .sl-sound .sl-v-roster{display:grid;padding:15px 10px 10px;gap:9px}\n  .sl-v-roster>.sl-v-top{padding:0 9px}\n  .sl-v-mobile{display:none}\n  .sl-v-switch button{font-size:14px}\n  .sl-v-side .sl-v-auto{padding:15px}\n  .sl-v-account{max-width:560px}\n}\n@container story (max-width:390px){\n  .sl-v-filter{display:grid;grid-template-columns:minmax(0,1fr) auto}\n  .sl-v-filter .sl-search{grid-column:1/-1}\n  .sl-v-filter .sl-pick{width:auto}\n  .sl-v-current{padding:13px;gap:9px}\n  .sl-v-services,.sl-v-tabs{gap:5px}\n  .sl-sound .sl-v-services button{padding:8px;gap:6px}\n  .sl-sound .sl-v-tabs button{font-size:13px;gap:4px}\n  .sl-sound .sl-group{padding:12px}\n}\n\n.sl-v-services strong{margin-right:auto;font-size:16px}\n.sl-sound .sl-v-services button{background:transparent}\n.sl-sound .sl-v-services button:hover{background:var(--surface)}\n.sl-v-spaces{display:grid;gap:9px;grid-template-columns:repeat(3,minmax(0,1fr))}\n.sl-sound .sl-v-spaces .sl-btn{min-height:44px;background:var(--surface);border:1px solid var(--line)}\n.sl-sound .sl-v-spaces [aria-pressed=true]{background:var(--ink);color:var(--surface)}\n.sl-v-top .sl-btn{max-width:52%;overflow-wrap:anywhere}\n.sl-v-account .sl-v-top .sl-v-primary{max-width:none}\n.sl-sound .sl-v-roster .sl-v-face{background:color-mix(in srgb,var(--ink) 12%,var(--surface))}\n.sl-v-roster button:nth-child(3n+2) .sl-v-face{background:light-dark(#f5e7dc,#473833);color:light-dark(#934d25,#faceb0)}\n.sl-v-roster button:nth-child(3n+3) .sl-v-face{background:light-dark(#e2efec,#183d3d);color:light-dark(#22645a,#95ddd0)}\n@container story (max-width:714px){\n  .sl-v-side .sl-v-auto{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 12px}\n  .sl-v-auto .sl-v-top{gap:4px}\n  .sl-v-auto .sl-v-top strong{font-size:14px}\n  .sl-v-auto .sl-v-switch{flex:1;min-width:188px}\n  .sl-v-auto .sl-v-switch button{font-size:13px}\n  .sl-v-auto small{width:100%}\n  .sl-v-side,.sl-v-body,.sl-sound,.sl-v-desk.sl-group{gap:10px}\n}\n@container story (max-width:490px){\n  .sl-v-filter{display:grid;grid-template-columns:1fr 1fr auto;gap:7px}\n  .sl-v-filter .sl-search{grid-column:1/-1}\n  .sl-v-filter .sl-pick{width:auto}\n  .sl-sound .sl-v-tabs button{gap:4px}\n  .sl-v-audition{padding:11px}\n}\n@container story (max-width:374px){\n  .sl-v-services strong,.sl-v-tabs button svg,.sl-v-auto .sl-v-top strong svg{display:none}\n  .sl-v-spaces{grid-template-columns:repeat(2,minmax(0,1fr))}\n}\n";
 
+// ui/reading-room.css
+var reading_room_default = '/* The same reading tools live in a sidebar and the full DSH workspace.\n   Use panel width, not the host window, for the compact layout. */\n.sl-page{font-size:15px;line-height:1.65;--shadow:0 3px 12px #1c383305;scroll-padding-top:76px}\n.sl-page[data-tone=lake]{--ink:light-dark(#145e58,#89d8c7);--bg:light-dark(#f8faf6,#161d1e);--surface:light-dark(#fffefa,#202828);--text:light-dark(#213130,#e6eeeb);--muted:light-dark(#596b66,#adbfba);--sky:#143e40;--ridge:#497b72;--mountain:#cfbf92;--water:#447871;--near:#153d3e;--mist:#d7b07e}\n.sl-page .sl-head{min-height:90px;padding:14px 20px;align-items:center}\n.sl-page .sl-head strong{font-size:21px;margin-top:3px}\n.sl-page .sl-toolbar{align-self:center}\n.sl-page .sl-toolbar .sl-btn{min-width:34px;min-height:36px}\n.sl-page .sl-cover:after{background:linear-gradient(90deg,var(--sky) 2%,color-mix(in srgb,var(--sky) 78%,transparent) 37%,transparent 74%)}\n.sl-page .sl-tabs{height:66px;padding:0 7px;gap:2px;justify-content:center}\n.sl-page .sl-tabs .sl-btn{display:flex;flex-direction:column;gap:3px;font-size:14px;height:100%;max-width:174px;padding:5px 0;border-radius:0}\n.sl-page .sl-tabs .sl-btn svg{width:20px;height:20px}\n.sl-page .sl-tabs .sl-btn[aria-pressed=true]:after{width:46%;max-width:64px}\n.sl-page .sl-unread{position:absolute;left:calc(50% + 7px);top:9px;width:8px;height:8px;background:#c64b32;border-radius:50%;box-shadow:0 0 0 2px var(--surface)}\n.sl-page .sl-tabs .sl-btn[aria-pressed=false]{color:var(--muted)}\n.sl-page .sl-content{gap:18px;padding:20px 18px 36px}\n.sl-page .sl-content:empty{display:none}\n.sl-page .sl-content small,.sl-page .sl-head small{font-size:13px}\n.sl-page .sl-content button,.sl-page .sl-people-nav button{font-size:14px}\n.sl-page .sl-content .sl-btn{min-width:36px;min-height:36px}\n.sl-page .sl-content .sl-accent{min-height:40px;border-radius:10px}\n.sl-page .sl-content input,.sl-page .sl-content textarea{font-size:15px}\n.sl-page .sl-content .sl-group,.sl-page .sl-lead{border-radius:15px}\n.sl-page .sl-content .sl-profile,.sl-page .sl-content .sl-start{gap:16px}\n.sl-page .sl-options>*+*{margin-top:9px}\n.sl-page .sl-catalog,.sl-page .sl-people-nav,.sl-page .sl-crumb{width:min(100% - 36px,1068px);margin:16px auto 0}\n.sl-page .sl-catalog{max-width:760px;padding:6px 2px 28px}\n.sl-page .sl-catalog h2{font:600 23px/1.5 var(--serif);margin:0 0 12px}\n.sl-page .sl-crumb,.sl-page .sl-people-nav{display:flex;align-items:center;gap:10px}\n.sl-page .sl-people-nav{max-width:610px;background:var(--pale);border-radius:12px;gap:4px;padding:4px}\n.sl-page .sl-people-nav button{flex:1;min-height:39px;color:var(--muted);border-radius:9px}\n.sl-page .sl-people-nav [aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 4px #152d2a12;font-weight:600}\n.sl-page .sl-crumb .sl-btn,.sl-page .sl-now .sl-btn,.sl-page .sl-cast-list .sl-btn{color:var(--ink);padding-inline:3px}\n.sl-page .sl-crumb>span{color:var(--edge)}\n.sl-page .sl-crumb+.sl-content{padding-top:10px}\n.sl-overview,.sl-access,.sl-now{display:grid;gap:18px;align-items:start;grid-template-columns:minmax(0,1fr)}\n.sl-now{gap:10px}\n.sl-page .sl-overview{width:min(100%,900px);margin:0 auto}\n.sl-page .sl-overview .sl-row{flex-wrap:wrap}\n.sl-page .sl-overview .sl-kicker,.sl-tag{display:inline-flex;align-items:center;gap:6px;font-size:14px}\n.sl-page .sl-tag{color:var(--ink);padding:3px 9px;border-radius:7px;background:var(--pale);font-size:13px}\n.sl-page .sl-now p{font:500 18px/1.85 var(--serif);letter-spacing:.015em;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;max-height:10em;overflow-y:auto}\n.sl-page .sl-route{display:flex;align-items:center;padding:16px 2px;min-height:56px;gap:14px;font-size:16px;line-height:1.6;width:100%;text-align:left;color:var(--text)}\n.sl-page .sl-route small{font-size:14px;margin-top:3px;font-weight:400;color:var(--muted)}\n.sl-page .sl-route svg{color:var(--ink)}\n.sl-page .sl-route+.sl-route{border-top:1px solid var(--line)}\n.sl-page .sl-route:hover{background:var(--soft)}\n.sl-page .sl-overview>.sl-route{background:var(--pale);padding:12px 16px;border-radius:13px;gap:12px;color:var(--ink)}\n.sl-page .sl-cast-list .sl-route{font-size:16px;gap:12px;padding:11px 2px}\n.sl-cast-list img,.sl-page .sl-cast-list .sl-seal{width:39px;height:39px;border-radius:50%;object-fit:cover}\n.sl-page .sl-access{border-radius:14px;padding:0 14px;border:1px solid var(--line);background:var(--surface);gap:0}\n.sl-page .sl-access .sl-route{font-size:15px}\n.sl-page .sl-access small{font-size:13px}\n.sl-page .sl-reader-gate{align-content:start;justify-items:start;padding:22px;gap:14px}\n.sl-page .sl-reader-gate strong{font-size:17px}\n.sl-page .sl-sheet-source{font-size:13px;color:var(--muted);padding-bottom:4px}\n.sl-page .sl-sheet-source summary{justify-content:flex-start;min-height:32px;color:var(--ink);font-size:13px}\n.sl-page .sl-sheet-source p{font-size:13px}\n.sl-page .sl-fragment>p,.sl-page .sl-letter p,.sl-page .sl-bio p{font-size:16px;line-height:1.85}\n.sl-page .sl-content .sl-tools .sl-btn{width:44px;height:44px}\n.sl-page .sl-content .sl-post-tools{padding:12px 16px}\n.sl-page .sl-post .sl-letter{border-radius:15px}\n.sl-page .sl-post small{font-size:13px}\n.sl-page .sl-post-stream{grid-template-columns:minmax(0,1fr)}\n.sl-page .sl-recent{display:flex;gap:8px;overflow-x:auto;padding:2px}\n.sl-page .sl-recent button{flex:none;white-space:nowrap;display:flex;align-items:center;gap:6px;padding:9px 12px;border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--ink)}\n.sl-page .sl-recent small{font-weight:600;color:light-dark(#944321,#ffc9af)}\n.sl-page .sl-post-label{flex-wrap:wrap}\n@container story (min-width:720px){\n  .sl-page .sl-head{padding:16px 30px;min-height:106px}\n  .sl-page .sl-head strong{font-size:25px}\n  .sl-page .sl-content{padding:24px 26px 44px}\n  .sl-page .sl-tabs{height:59px}\n  .sl-page .sl-tabs .sl-btn{flex-direction:row;gap:9px;font-size:16px}\n  .sl-page .sl-unread{left:calc(50% + 26px);top:13px}\n  .sl-page .sl-overview{grid-template-columns:1.15fr 1fr;gap:22px 42px}\n  .sl-page .sl-overview>*{grid-column:1}\n  .sl-page .sl-overview .sl-cast-list{grid-column:2;grid-row:1 / span 3}\n  .sl-page .sl-now p{font-size:21px}\n}\n@container story (max-width:455px){\n  .sl-page .sl-head{min-height:82px;gap:6px;padding:10px 14px}\n  .sl-page .sl-head strong{font-size:18px}\n  .sl-page .sl-head small{font-size:12px}\n  .sl-page .sl-tabs{height:60px}\n  .sl-page .sl-content{gap:14px;padding:15px 13px 32px}\n  .sl-page .sl-cover .sl-evening{right:0;top:0;height:100%;width:100%;min-width:390px}\n  .sl-page .sl-toolbar .sl-btn{min-width:30px}\n  .sl-page .sl-catalog,.sl-page .sl-people-nav,.sl-page .sl-crumb{width:calc(100% - 26px);margin-top:12px}\n  .sl-page .sl-content input,.sl-page .sl-content textarea{font-size:16px}\n  .sl-page .sl-content .sl-start{gap:12px}\n  .sl-page .sl-now p{font-size:17px}\n  .sl-page .sl-overview{padding-inline:4px}\n}\n@media(max-height:480px){\n  .sl-page .sl-head{min-height:45px;padding:4px 12px}\n  .sl-page .sl-head .sl-space small,.sl-page .sl-evening{display:none}\n  .sl-page .sl-head strong{font-size:16px;margin:0}\n  .sl-page .sl-tabs{height:45px}\n  .sl-page .sl-tabs .sl-btn{flex-direction:row;gap:5px;font-size:14px}\n  .sl-page .sl-unread{left:calc(50% + 20px);top:6px}\n}\n.sl-page .sl-path-head{color:var(--ink)}\n.sl-page .sl-path-head strong{font:600 19px var(--serif)}\n.sl-path-list,.sl-path-preview{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}\n.sl-path-list{overflow:auto;max-height:clamp(200px,37vh,420px);padding:1px}\n.sl-page .sl-path-list button{border:1px solid var(--line);border-radius:12px;display:flex;align-items:center;gap:8px;padding:14px 12px;text-align:left;background:var(--surface)}\n.sl-page .sl-path-list button[aria-pressed=true]{background:var(--pale);border-color:color-mix(in srgb,var(--ink) 45%,var(--surface))}\n.sl-page .sl-path-list strong{color:var(--ink);font-size:15px;display:block;margin-bottom:3px}\n.sl-page .sl-path-list small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.sl-page .sl-path-preview{padding:15px;border:1px solid var(--edge);border-radius:12px;background:var(--soft)}\n.sl-page .sl-path-preview p{font-size:16px}\n.sl-page .sl-path-preview .sl-accent{min-height:44px}\n.sl-page .sl-content .sl-paths .sl-btn{min-width:32px;padding-inline:6px}\n.sl-page .sl-node-detail>.sl-row:not(.sl-point-nav){flex-wrap:wrap}\n.sl-page .sl-content .sl-tools:has(>strong,>.sl-search) .sl-btn{width:auto;padding-inline:12px}\n.sl-page .sl-shelf>.sl-row{flex-wrap:wrap;row-gap:9px}\n.sl-page .sl-profile:not(:has(.sl-avatars)){grid-template-columns:minmax(0,1fr)}\n.sl-page .sl-actor-books summary,.sl-page .sl-personal-notes summary{justify-content:flex-start;gap:10px}\n.sl-page .sl-bio>.sl-manage>.sl-row{justify-content:flex-start;flex-wrap:wrap;gap:9px}\n.sl-page .sl-bio>.sl-manage>.sl-row .sl-btn{flex:1;min-height:40px;padding-inline:4px;border:1px solid var(--line)}\n.sl-page .sl-bio>.sl-manage>.sl-row .sl-btn:last-child{color:light-dark(#954d36,#edbaa9)}\n.sl-page .sl-memory-scope{margin-bottom:12px;color:var(--ink)}\n.sl-page .sl-wait{padding:32px 18px;display:flex;align-items:center;justify-content:center;gap:8px}\n.sl-page .sl-writing{height:0;position:sticky;z-index:7;top:68px;text-align:center;pointer-events:none}\n.sl-page .sl-writing span{display:inline-block;padding:0 14px;background:var(--surface);border-radius:10px;color:var(--ink);font-size:13px;line-height:30px;box-shadow:0 2px 8px #16272220;opacity:0;animation:sl-processing .18s ease-out .24s forwards}\n@keyframes sl-processing{to{opacity:1}}\n@media(prefers-reduced-motion:reduce){.sl-page .sl-writing span{animation-duration:0s}}\n\n/* The library can occupy the full reading room or a single sidebar column. */\n.sl-page :is(.sl-library-view,.sl-catalog-body,.sl-labels,.sl-parallel,.sl-template-editor,.sl-transfer){display:grid;grid-template-columns:minmax(0,1fr);gap:10px;overflow-wrap:anywhere}\n.sl-page .sl-catalog-grid{display:grid;align-items:start;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr))}\n.sl-page .sl-volume-card{border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:0 3px 10px #14223706}\n.sl-page .sl-jacket{--sky:#144b50;--ridge:#457370;--mountain:#ceb68d;--water:#33615f;--near:#0f3b41;--mist:#e7c998;position:relative;isolation:isolate;overflow:hidden;display:grid;align-content:end;gap:7px;padding:17px;min-height:106px;border-radius:15px 15px 0 0;background:var(--sky);color:#fffcef;overflow-wrap:anywhere}\n.sl-page .sl-jacket[data-cover=sunset]{--sky:#9b483d;--ridge:#9a5c48;--mist:#ffd8a5;--mountain:#dd9160;--water:#d48b60;--near:#783539}\n.sl-page .sl-jacket[data-cover=night]{--sky:#212845;--ridge:#454378;--mist:#e4afa9;--mountain:#7f759c;--water:#394569;--near:#191e3b}\n.sl-page .sl-jacket[data-cover=forest]{--sky:#294931;--ridge:#657952;--mist:#ede2b3;--mountain:#c9bf7d;--water:#576a4f;--near:#183124}\n.sl-page .sl-jacket .sl-evening{display:block;mask-image:linear-gradient(90deg,transparent,#000 55%)}\n.sl-page .sl-jacket::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(15deg,var(--near) 5%,transparent 80%)}\n.sl-page .sl-jacket small{color:#f3e3c2;font-size:12px;letter-spacing:.08em}\n.sl-page .sl-jacket strong{font-family:var(--serif,serif);font-size:21px;line-height:1.4;text-shadow:0 1px 4px var(--near)}\n.sl-page .sl-catalog-body,.sl-page .sl-template-editor{padding:14px}\n.sl-page .sl-template-editor{background:var(--surface);border:1px solid var(--line);border-radius:15px}\n.sl-page .sl-filters .sl-btn[aria-pressed=true],.sl-page .sl-labels .sl-btn[aria-pressed=true]{color:var(--ink);background:var(--pale)}\n.sl-page :is(.sl-filters,.sl-labels) .sl-btn[aria-pressed=true] svg{fill:currentColor}\n.sl-page .sl-labels{gap:5px}\n.sl-page .sl-labels p,.sl-page .sl-compare p{color:var(--muted);white-space:pre-wrap;line-height:1.7;margin:0 0 6px;max-height:12em;overflow:auto}\n.sl-page :is(.sl-book-actions,.sl-card-actions,.sl-shortcuts){display:flex;flex-wrap:wrap;gap:6px}\n.sl-page .sl-book-actions{border-top:1px solid var(--line);padding-top:11px}\n.sl-page .sl-book-actions .sl-btn{min-height:36px;padding:6px 9px}\n.sl-page :is(.sl-card-actions,.sl-shortcuts) .sl-btn{flex:1 1 auto;border-radius:10px;min-height:39px;border:1px solid var(--line);margin:0;width:auto}\n.sl-page :is(.sl-allocation,.sl-attached,.sl-parallel,.sl-template-editor .sl-copy){padding:8px 11px;border-radius:11px;background:var(--soft)}\n.sl-page :is(.sl-allocation,.sl-attached,.sl-template-editor .sl-copy) summary{display:flex;align-items:center;justify-content:space-between;gap:6px;cursor:pointer;color:var(--ink);min-height:30px}\n.sl-page :is(.sl-allocation,.sl-attached,.sl-compare,.sl-template-editor .sl-copy)[open]>*+*{margin-top:9px}\n.sl-page :is(.sl-allocation,.sl-attached) small{display:block;overflow-wrap:anywhere}\n.sl-page .sl-allocation .sl-chips,.sl-page .sl-stories .sl-multi{display:flex;flex-wrap:wrap;max-height:178px;overflow:auto}\n.sl-page .sl-labels .sl-setting{display:grid;gap:10px;padding:10px;background:var(--bg);border-radius:10px}\n.sl-page .sl-labels .sl-chips{display:flex;flex-wrap:wrap}\n.sl-page .sl-compare{border-left:2px solid var(--ink);padding:4px 10px;overflow-wrap:anywhere}\n.sl-page :is(.sl-filters,.sl-allocation,.sl-compare,.sl-labels,.sl-template-editor,.sl-parallel) .sl-btn{min-height:36px}\n\n.sl-page .sl-promises{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-block:12px;overflow-wrap:anywhere}\n.sl-page .sl-promises summary{color:var(--ink);min-height:34px}\n.sl-page .sl-promises article{margin-top:10px;padding-top:12px;border-top:1px solid var(--line)}\n.sl-page .sl-promises article p{white-space:pre-wrap;line-height:1.75;margin:7px 0 9px}\n.sl-page .sl-promises .sl-btn{min-height:38px;background:var(--soft);color:var(--ink);padding:6px 10px}\n.sl-page .sl-promises[open] summary svg:last-child{transform:rotate(180deg)}\n';
+
 // ui/chat.jsx
-var import_react12 = __toESM(require("react"), 1);
+var import_react16 = __toESM(require("react"), 1);
 var serial = 0;
 function Projection({ hidden, script }) {
-  const ref = (0, import_react12.useRef)();
-  (0, import_react12.useLayoutEffect)(() => {
+  const ref = (0, import_react16.useRef)();
+  (0, import_react16.useLayoutEffect)(() => {
     const el = ref.current, flow = el?.closest('[data-slot="conversation.chat.flow"]');
     const turn = el?.closest("[data-chat-turn]")?.dataset.chatTurn;
     if (!flow || !/^\d+$/.test(turn) || !hidden && !script) return;
@@ -2669,13 +3802,13 @@ function Projection({ hidden, script }) {
     document.head.appendChild(style);
     return () => style.remove();
   }, [hidden, script]);
-  return /* @__PURE__ */ import_react12.default.createElement("span", { hidden: true, ref });
+  return /* @__PURE__ */ import_react16.default.createElement("span", { hidden: true, ref });
 }
 var shade = (name2) => Array.from(name2).reduce((v, x) => (v * 7 + x.codePointAt(0)) % 8, 2) % 8;
 function Face3({ part, photos, play, onOpen }) {
-  const [playing, set] = (0, import_react12.useState)(false), [error, warn] = (0, import_react12.useState)("");
+  const [playing, set] = (0, import_react16.useState)(false), [error, warn] = (0, import_react16.useState)("");
   const f = part.name || "旁白", color = shade(f);
-  return /* @__PURE__ */ import_react12.default.createElement("div", { className: "sl-speech", "data-shade": color }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "sl-speaker" }, /* @__PURE__ */ import_react12.default.createElement("button", { className: "sl-character", title: "查看" + f + "的资料", "aria-label": "查看" + f + "的资料", onClick: () => onOpen(part.actor) }, photos?.[part.actor] ? /* @__PURE__ */ import_react12.default.createElement("img", { alt: "", src: photos[part.actor] }) : Array.from(f)[0]), play && /* @__PURE__ */ import_react12.default.createElement(Btn, { cls: "sl-audio", i: playing ? "stop" : "play", label: playing ? "停止朗读" : "朗读这句", onClick: async () => {
+  return /* @__PURE__ */ import_react16.default.createElement("div", { className: "sl-speech", "data-shade": color }, /* @__PURE__ */ import_react16.default.createElement("div", { className: "sl-speaker" }, /* @__PURE__ */ import_react16.default.createElement("button", { className: "sl-character", title: "查看" + f + "的资料", "aria-label": "查看" + f + "的资料", onClick: () => onOpen(part.actor) }, photos?.[part.actor] ? /* @__PURE__ */ import_react16.default.createElement("img", { alt: "", src: photos[part.actor] }) : Array.from(f)[0]), play && /* @__PURE__ */ import_react16.default.createElement(Btn, { cls: "sl-audio", i: playing ? "stop" : "play", label: playing ? "停止朗读" : "朗读这句", onClick: async () => {
     warn("");
     if (playing) {
       play(null);
@@ -2690,27 +3823,44 @@ function Face3({ part, photos, play, onOpen }) {
     } finally {
       set(false);
     }
-  } })), /* @__PURE__ */ import_react12.default.createElement("div", { className: "sl-spoken" }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "sl-byline" }, /* @__PURE__ */ import_react12.default.createElement("strong", null, f), part.mood && /* @__PURE__ */ import_react12.default.createElement("span", { className: "sl-emotion", "data-tone": moodTones[part.mood] }, part.mood)), /* @__PURE__ */ import_react12.default.createElement("p", null, part.text), error && /* @__PURE__ */ import_react12.default.createElement("small", { role: "alert" }, error)));
+  } })), /* @__PURE__ */ import_react16.default.createElement("div", { className: "sl-spoken" }, /* @__PURE__ */ import_react16.default.createElement("div", { className: "sl-byline" }, /* @__PURE__ */ import_react16.default.createElement("strong", null, f), part.mood && /* @__PURE__ */ import_react16.default.createElement("span", { className: "sl-emotion", "data-tone": moodTones[part.mood] }, part.mood)), /* @__PURE__ */ import_react16.default.createElement("p", null, part.text), error && /* @__PURE__ */ import_react16.default.createElement("small", { role: "alert" }, error)));
 }
-function Cast({ info, photos, play, onOpen }) {
+function Letter({ part: p, readMail, replyMail }) {
+  const [error, warn] = (0, import_react16.useState)(""), [busy, wait] = (0, import_react16.useState)(false);
+  async function use(fn) {
+    wait(true);
+    warn("");
+    try {
+      await fn(p);
+    } catch (e) {
+      warn(e.message);
+    } finally {
+      wait(false);
+    }
+  }
+  if (p.outgoing) return /* @__PURE__ */ import_react16.default.createElement("small", { className: "sl-mail-sent" }, /* @__PURE__ */ import_react16.default.createElement(Icon, { size: 15, i: "lock" }), p.channel, " · 仅发给 ", p.name, " · ", p.status);
+  return /* @__PURE__ */ import_react16.default.createElement("div", { className: "sl-mail-in", "data-unread": !p.text }, /* @__PURE__ */ import_react16.default.createElement("div", null, /* @__PURE__ */ import_react16.default.createElement(Icon, { i: p.channel === "手机" ? "phone" : "letter" }), /* @__PURE__ */ import_react16.default.createElement("strong", null, p.name), /* @__PURE__ */ import_react16.default.createElement("small", null, p.channel, " · 私信"), p.text ? /* @__PURE__ */ import_react16.default.createElement(Btn, { i: "send", label: "私信回复" + p.name, disabled: busy, onClick: () => use(replyMail) }) : /* @__PURE__ */ import_react16.default.createElement(Btn, { i: "letter", label: "查看" + p.name + "的私信", disabled: busy, onClick: () => use(readMail) }, "查看")), p.text && /* @__PURE__ */ import_react16.default.createElement("p", null, p.text), error && /* @__PURE__ */ import_react16.default.createElement("small", { role: "alert" }, error));
+}
+function Cast({ info, photos, play, onOpen, readMail, replyMail }) {
   if (!info?.active) return null;
-  if (info.hidden) return /* @__PURE__ */ import_react12.default.createElement(Projection, { hidden: true });
+  if (info.hidden) return /* @__PURE__ */ import_react16.default.createElement(Projection, { hidden: true });
   const parts = info.parts.filter((p) => !["input", "direction"].includes(p.type));
   if (!parts.length) return null;
   let last;
-  return /* @__PURE__ */ import_react12.default.createElement("div", { className: "sl-script" }, /* @__PURE__ */ import_react12.default.createElement(Projection, { script: true }), parts.map((p, i) => {
+  return /* @__PURE__ */ import_react16.default.createElement("div", { className: "sl-script" }, /* @__PURE__ */ import_react16.default.createElement(Projection, { script: true }), parts.map((p, i) => {
     const key = p.n + "-" + p.i, show = p.name !== last;
     last = p.name;
-    if (p.type === "dialogue") return /* @__PURE__ */ import_react12.default.createElement(Face3, { key, part: p, photos, play, onOpen });
-    if (p.type === "thought") return /* @__PURE__ */ import_react12.default.createElement("div", { className: "sl-thoughts", key }, /* @__PURE__ */ import_react12.default.createElement("div", null, /* @__PURE__ */ import_react12.default.createElement(Icon, { i: "eye", size: 14 }), /* @__PURE__ */ import_react12.default.createElement("strong", null, p.name), p.text));
-    if (p.type === "scene") return /* @__PURE__ */ import_react12.default.createElement("p", { className: "sl-location", key }, /* @__PURE__ */ import_react12.default.createElement(Icon, { i: "scene", size: 16 }), p.text);
-    return /* @__PURE__ */ import_react12.default.createElement("p", { key, className: "sl-move" }, show && p.name && !p.text.startsWith(p.name) && /* @__PURE__ */ import_react12.default.createElement("b", null, p.name), p.text);
+    if (p.type === "message") return /* @__PURE__ */ import_react16.default.createElement(Letter, { key: p.id, part: p, ...{ readMail, replyMail } });
+    if (p.type === "dialogue") return /* @__PURE__ */ import_react16.default.createElement(Face3, { key, part: p, photos, play, onOpen });
+    if (p.type === "thought") return /* @__PURE__ */ import_react16.default.createElement("div", { className: "sl-thoughts", key }, /* @__PURE__ */ import_react16.default.createElement("div", null, /* @__PURE__ */ import_react16.default.createElement(Icon, { i: "eye", size: 14 }), /* @__PURE__ */ import_react16.default.createElement("strong", null, p.name), p.text));
+    if (p.type === "scene") return /* @__PURE__ */ import_react16.default.createElement("p", { className: "sl-location", key }, /* @__PURE__ */ import_react16.default.createElement(Icon, { i: "scene", size: 16 }), p.text);
+    return /* @__PURE__ */ import_react16.default.createElement("p", { key, className: "sl-move" }, show && p.name && !p.text.startsWith(p.name) && /* @__PURE__ */ import_react16.default.createElement("b", null, p.name), p.text);
   }));
 }
 function Pager({ info, change, busy }) {
   const { index, options } = info;
   if (!(options?.length > 1)) return null;
-  return /* @__PURE__ */ import_react12.default.createElement("span", { className: "sl-pager" }, /* @__PURE__ */ import_react12.default.createElement(Btn, { i: "left", label: "上一个版本", disabled: busy || index === 0, onClick: () => change(options[index - 1]) }), /* @__PURE__ */ import_react12.default.createElement("span", null, index + 1, " / ", options.length), /* @__PURE__ */ import_react12.default.createElement(Btn, { i: "right", label: "下一个版本", disabled: busy || index === options.length - 1, onClick: () => change(options[index + 1]) }));
+  return /* @__PURE__ */ import_react16.default.createElement("span", { className: "sl-pager" }, /* @__PURE__ */ import_react16.default.createElement(Btn, { i: "left", label: "上一个版本", disabled: busy || index === 0, onClick: () => change(options[index - 1]) }), /* @__PURE__ */ import_react16.default.createElement("span", null, index + 1, " / ", options.length), /* @__PURE__ */ import_react16.default.createElement(Btn, { i: "right", label: "下一个版本", disabled: busy || index === options.length - 1, onClick: () => change(options[index + 1]) }));
 }
 
 // ui/acoustics.mjs
@@ -2917,7 +4067,7 @@ var route = "/api/" + name + "/v1/stage";
 var dataFolder = "story-studio";
 
 // ui/main.jsx
-var inject = ["slots", "workspaces", "sessions", "uiWorkspace", "commandUi", "sidebarRight", "sidebarRightTabs", "remote", "remote.agentPresets"];
+var inject = ["slots", "workspaces", "sessions", "conversation", "uiWorkspace", "commandUi", "sidebarRight", "sidebarRightTabs", "remote", "remote.agentPresets"];
 var tab = dataFolder;
 async function api(sessionId, op, data = {}, attempt = 0, signal) {
   const r = await fetch("." + route, { method: "POST", signal, headers: { "content-type": "application/json" }, body: JSON.stringify({ sessionId, op, ...data }) });
@@ -2931,7 +4081,7 @@ async function api(sessionId, op, data = {}, attempt = 0, signal) {
 }
 function apply(ctx) {
   const style = document.createElement("style");
-  style.textContent = story_default + "\n" + workspace_default + "\n" + sound_default;
+  style.textContent = story_default + "\n" + workspace_default + "\n" + sound_default + "\n" + reading_room_default;
   ctx.effect(() => {
     document.head.append(style);
     return () => style.remove();
@@ -2965,8 +4115,8 @@ function apply(ctx) {
     revisions.dispatchEvent(new Event(id));
   };
   function useRefresh(id) {
-    const [tick, set] = (0, import_react13.useState)(0);
-    (0, import_react13.useEffect)(() => {
+    const [tick, set] = (0, import_react17.useState)(0);
+    (0, import_react17.useEffect)(() => {
       if (!id) return;
       const run = () => set((v) => v + 1);
       revisions.addEventListener(id, run);
@@ -2975,8 +4125,9 @@ function apply(ctx) {
     return tick;
   }
   const focus = /* @__PURE__ */ new Map();
+  let mailVisit = 0;
   const side = (id, target) => {
-    if (target) focus.set(id, target);
+    if (target) focus.set(id, target.tab === "mail" ? { ...target, mailVisit: ++mailVisit } : target);
     ctx.sidebarRight.openTabIn(id, tab);
     if (target) window.dispatchEvent(new Event("story-studio-focus"));
   };
@@ -2996,8 +4147,8 @@ function apply(ctx) {
     return preferences.get(id);
   };
   function useAudio(id) {
-    const [, tick] = (0, import_react13.useState)(0);
-    (0, import_react13.useEffect)(() => {
+    const [, tick] = (0, import_react17.useState)(0);
+    (0, import_react17.useEffect)(() => {
       const changed = () => tick((n) => n + 1);
       audioEvents.addEventListener(id, changed);
       return () => audioEvents.removeEventListener(id, changed);
@@ -3095,7 +4246,7 @@ function apply(ctx) {
   const panelApi = async (id, op, p) => {
     if (op === "configure" && p.intent === "toggle") await selectMode(id, p.active);
     const result = await api(id, op, p);
-    if (["azure", "breeze"].includes(op) && p.clear && !result.speech || op === "configure" && !p.active) {
+    if (["azure", "breeze"].includes(op) && p.clear && !result.speech || op === "configure" && p.active === false) {
       reader.stop();
       preferences.set(id, "off");
       audioErrors.delete(id);
@@ -3126,17 +4277,38 @@ function apply(ctx) {
     }
     throw Error("已创建项目，请在新会话中启用故事");
   }
+  function address(id, recipient) {
+    if (/[】\]\r\n]/.test(recipient)) throw Error("角色名包含地址分隔符，请先修改名称");
+    const binding = ctx.sessions.binding(id);
+    if (!binding) throw Error("请先连接会话");
+    const result = ctx.conversation.input.requestDraftInitialization(binding, {
+      prompt: "【私信·" + recipient + "】",
+      whenDraftExists: "keep"
+    });
+    if (result !== "applied") throw Error(result === "preserved" ? "输入框保留了原草稿。清空后再选择收件人，或另起一行输入【私信·" + recipient + "】。" : "请等待输入框可用");
+    if (ctx.sidebarRight.isFullscreen?.()) ctx.sidebarRight.toggleExpanded();
+    const tabs = [...document.querySelectorAll("[data-conversation-tabs]")].find((n) => n.getClientRects().length);
+    const chat = tabs?.querySelector("[role=tab]");
+    if (chat && chat.getAttribute("aria-selected") !== "true") chat.click();
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const box = [...document.querySelectorAll("[contenteditable=true]")].find((n) => n.getClientRects().length && n.textContent.includes("【私信·" + recipient + "】"));
+      if (box) {
+        box.focus();
+        window.getSelection()?.collapse(box, box.childNodes.length);
+      }
+    }));
+  }
   function View({ storySid: id, docked }) {
     const tick = useRefresh(id) + useRefresh(id + "-turn");
     const audio = useAudio(id);
-    return /* @__PURE__ */ import_react13.default.createElement(Panel, { key: id, api: panelApi, ...{ id, side, open, newProject, tick, refresh, docked, focus, audio, branch } });
+    return /* @__PURE__ */ import_react17.default.createElement(Panel, { key: id, api: panelApi, sessions: () => Object.keys(ctx.sessions.list.getSnapshot().byId), ...{ id, side, open, newProject, tick, refresh, docked, focus, audio, branch, address } });
   }
   register("conversation.view", { id: tab, order: 18, label: () => "故事" }, View);
   ctx.effect(() => ctx.sidebarRightTabs.register({ id: name, kind: tab, title: () => "故事", guide: [
-    { id: "story", order: 25, title: () => "故事", description: () => "人物、关系、记忆与世界书", icon: () => /* @__PURE__ */ import_react13.default.createElement(Icon, { i: "studio" }) }
+    { id: "story", order: 25, title: () => "故事", description: () => "人物、关系、记忆与世界书", icon: () => /* @__PURE__ */ import_react17.default.createElement(Icon, { i: "studio" }) }
   ] }), "story notebook");
-  register("sidebar.right.pane.tab", { key: name }, (props) => /* @__PURE__ */ import_react13.default.createElement(View, { ...props, docked: true }));
-  register("sidebar.right.pane.tab.title", { key: name }, () => /* @__PURE__ */ import_react13.default.createElement("span", { className: "sl-inline" }, /* @__PURE__ */ import_react13.default.createElement(Icon, { i: "studio" }), "故事"));
+  register("sidebar.right.pane.tab", { key: name }, (props) => /* @__PURE__ */ import_react17.default.createElement(View, { ...props, docked: true }));
+  register("sidebar.right.pane.tab.title", { key: name }, () => /* @__PURE__ */ import_react17.default.createElement("span", { className: "sl-inline" }, /* @__PURE__ */ import_react17.default.createElement(Icon, { i: "studio" }), "故事"));
   ctx.effect(() => ctx.commandUi.register({
     name: "story",
     label: () => "故事",
@@ -3146,10 +4318,10 @@ function apply(ctx) {
   }), "story command");
   const introduced = /* @__PURE__ */ new Set();
   function Launch({ storySid: id }) {
-    const [info, set] = (0, import_react13.useState)(null), anchor = (0, import_react13.useRef)();
+    const [info, set] = (0, import_react17.useState)(null), anchor = (0, import_react17.useRef)();
     const tick = useRefresh(id), turn = useRefresh(id + "-turn"), audio = useAudio(id);
     useSpeakers(id, info?.active, anchor, tick);
-    (0, import_react13.useEffect)(() => {
+    (0, import_react17.useEffect)(() => {
       if (!info?.active) return;
       let off = false, timer;
       async function update() {
@@ -3163,7 +4335,7 @@ function apply(ctx) {
         if (off) return;
         publishCrew(id, result.calls.map((call, index) => {
           const { status, name: name2, started, ms, tokens, model } = call;
-          const label = { running: "生成中", waiting: "等待接话", done: "已完成" }[status];
+          const label2 = { running: "生成中", waiting: "等待接话", done: "已完成" }[status];
           return {
             id: "story-" + index,
             text: name2,
@@ -3172,7 +4344,7 @@ function apply(ctx) {
             ...status === "waiting" ? {} : { action: { kind: "goto", onClick: () => side(id, { tab: "inspect", index, messageId: result.messageId }) } },
             details: {
               title: name2,
-              statusText: label,
+              statusText: label2,
               description: model ? [model] : [],
               ...ms != null ? { usage: { durationMs: ms, tokens } } : {}
             }
@@ -3187,7 +4359,7 @@ function apply(ctx) {
         publishCrew(id, []);
       };
     }, [id, info?.active, tick, turn]);
-    (0, import_react13.useEffect)(() => {
+    (0, import_react17.useEffect)(() => {
       let alive = true;
       api(id, "status").then((x) => {
         if (!alive) return;
@@ -3205,9 +4377,9 @@ function apply(ctx) {
       return () => {
         alive = false;
       };
-    }, [id, tick]);
+    }, [id, tick, turn]);
     const on = audio.mode !== "off";
-    return /* @__PURE__ */ import_react13.default.createElement("span", { className: "sl-inline", ref: anchor }, /* @__PURE__ */ import_react13.default.createElement(Btn, { i: "studio", label: "打开故事侧栏", cls: info?.active ? "sl-live" : "", onClick: () => side(id) }), info?.active && info.speech && /* @__PURE__ */ import_react13.default.createElement(
+    return /* @__PURE__ */ import_react17.default.createElement("span", { className: "sl-inline", ref: anchor }, /* @__PURE__ */ import_react17.default.createElement(Btn, { i: "studio", label: "打开故事侧栏", cls: info?.active ? "sl-live" : "", onClick: () => side(id) }), info?.active && /* @__PURE__ */ import_react17.default.createElement(Btn, { i: "phone", label: info.unread ? "故事通讯，有未读消息" : "故事通讯", cls: info.unread ? "sl-mail-dot" : "", onClick: () => side(id, { tab: "mail", unread: info.unread }) }), info?.active && info.speech && /* @__PURE__ */ import_react17.default.createElement(
       Btn,
       {
         i: audio.playing ? "stop" : on ? "speaker" : "muted",
@@ -3216,7 +4388,7 @@ function apply(ctx) {
         cls: on ? "sl-live" : "",
         onClick: () => audio.playing ? audio.stop() : audio.change(on ? "off" : "reply")
       }
-    ), audio.error && /* @__PURE__ */ import_react13.default.createElement("button", { className: "sl-read-error", title: audio.error, onClick: () => side(id, { tab: "voice" }) }, "朗读受阻"));
+    ), audio.error && /* @__PURE__ */ import_react17.default.createElement("button", { className: "sl-read-error", title: audio.error, onClick: () => side(id, { tab: "voice" }) }, "朗读受阻"));
   }
   register("conversation.input.left", { id: name, order: 16 }, Launch);
   const wait = () => new Promise((r) => setTimeout(r, 120));
@@ -3257,7 +4429,7 @@ function apply(ctx) {
     return reader.play(id, { part, rev });
   }
   function useSpeakers(id, active, anchor, tick) {
-    (0, import_react13.useEffect)(() => {
+    (0, import_react17.useEffect)(() => {
       if (!active) return;
       const root = anchor.current?.closest("[data-conversation-scroll]") || anchor.current?.closest("[data-conversation-content]");
       if (!root) return;
@@ -3270,7 +4442,7 @@ function apply(ctx) {
         delete p.dataset.slPhoto;
       };
       function mark(p) {
-        const label = p.querySelector(selector), name2 = label?.textContent?.trim();
+        const label2 = p.querySelector(selector), name2 = label2?.textContent?.trim();
         if (!name2 || name2.length > 40 || name2 !== p.textContent.trim() || !p.closest('[data-chat-flow-kind="assistant-step"]') || p.closest('[data-chat-group-part="process"],[data-chat-group-part="reasoning"]')) {
           if (p.dataset.slSpeaker) reset2(p);
           return;
@@ -3335,9 +4507,9 @@ function apply(ctx) {
     });
   }
   function Transcript({ storySid: id, seq }) {
-    const [info, set] = (0, import_react13.useState)(), [photos, show] = (0, import_react13.useState)({});
+    const [info, set] = (0, import_react17.useState)(), [photos, show] = (0, import_react17.useState)({});
     const tick = useRefresh(id), turn = useRefresh(id + "-turn");
-    (0, import_react13.useEffect)(() => {
+    (0, import_react17.useEffect)(() => {
       let current = true;
       lookup(id, { seq, script: true }).then((x) => {
         if (!current) return;
@@ -3353,26 +4525,34 @@ function apply(ctx) {
         current = false;
       };
     }, [id, seq, tick, turn]);
-    return /* @__PURE__ */ import_react13.default.createElement(
+    return /* @__PURE__ */ import_react17.default.createElement(
       Cast,
       {
         info,
         photos,
         play: info?.speech ? (p) => lineAudio(id, p, info.rev) : null,
+        readMail: async (item) => {
+          await api(id, "openMail", { id: item.id, branch: info.branch, rev: info.rev });
+          refresh(id);
+        },
+        replyMail: async (item) => {
+          const { name: name2 } = await api(id, "replyAddress", { id: item.id, branch: info.branch, rev: info.rev });
+          address(id, name2);
+        },
         onOpen: (actor) => side(id, { tab: "actors", actor })
       }
     );
   }
   register("conversation.chat.turnTail", { id: name, order: 10 }, Transcript);
   function Actions({ storySid: id, messageId, user }) {
-    const [info, set] = (0, import_react13.useState)(null), [error, report] = (0, import_react13.useState)(""), [busy, lock] = (0, import_react13.useState)(false);
-    const [edit, change] = (0, import_react13.useState)(null);
+    const [info, set] = (0, import_react17.useState)(null), [error, report] = (0, import_react17.useState)(""), [busy, lock] = (0, import_react17.useState)(false);
+    const [edit, change] = (0, import_react17.useState)(null);
     const tick = useRefresh(id);
     const turn = useRefresh(id + "-turn");
-    (0, import_react13.useEffect)(() => {
+    (0, import_react17.useEffect)(() => {
       if (!user) refresh(id + "-turn");
     }, [id, messageId]);
-    (0, import_react13.useEffect)(() => {
+    (0, import_react17.useEffect)(() => {
       let live = true;
       lookup(id, { messageId, user }).then((v) => {
         if (live) set(v?.active ? v : null);
@@ -3383,7 +4563,7 @@ function apply(ctx) {
       };
     }, [id, messageId, tick, turn]);
     if (!info) return null;
-    if (info.hidden) return /* @__PURE__ */ import_react13.default.createElement(Projection, { hidden: true });
+    if (info.hidden) return /* @__PURE__ */ import_react17.default.createElement(Projection, { hidden: true });
     function choose(version) {
       run(async () => {
         await api(id, "choosePath", { branch: version, rev: info.rev });
@@ -3406,7 +4586,7 @@ function apply(ctx) {
       audioErrors.delete(id);
       await reader.play(id, { messageId, rev: info.rev, kind: user ? "user" : "reply" });
     }
-    if (user && edit) return /* @__PURE__ */ import_react13.default.createElement("form", { className: "sl-edit", onSubmit: (e) => {
+    if (user && edit) return /* @__PURE__ */ import_react17.default.createElement("form", { className: "sl-edit", onSubmit: (e) => {
       e.preventDefault();
       if (edit.prompt.trim()) run(async () => {
         await branch(id, messageId, edit.rev, true, edit.prompt);
@@ -3424,7 +4604,7 @@ function apply(ctx) {
         e.preventDefault();
         e.currentTarget.requestSubmit();
       }
-    } }, /* @__PURE__ */ import_react13.default.createElement(
+    } }, /* @__PURE__ */ import_react17.default.createElement(
       "textarea",
       {
         autoFocus: true,
@@ -3435,22 +4615,26 @@ function apply(ctx) {
         disabled: busy,
         onChange: (e) => change({ ...edit, prompt: e.target.value })
       }
-    ), /* @__PURE__ */ import_react13.default.createElement("div", null, /* @__PURE__ */ import_react13.default.createElement("small", null, edit.branch ? "原剧情保留在分支里" : "替换未完成的消息"), /* @__PURE__ */ import_react13.default.createElement(Btn, { i: "close", disabled: busy, label: "取消编辑", onClick: () => {
+    ), /* @__PURE__ */ import_react17.default.createElement("div", null, /* @__PURE__ */ import_react17.default.createElement("small", null, edit.branch ? "原剧情保留在分支里" : "替换未完成的消息"), /* @__PURE__ */ import_react17.default.createElement(Btn, { i: "close", disabled: busy, label: "取消编辑", onClick: () => {
       change(null);
       report("");
-    } }), /* @__PURE__ */ import_react13.default.createElement(Btn, { i: "send", disabled: busy || !edit.prompt.trim(), type: "submit", label: "发送修改" })), error && /* @__PURE__ */ import_react13.default.createElement("small", { role: "alert" }, error));
-    return /* @__PURE__ */ import_react13.default.createElement("span", { className: "sl-inline sl-turn-actions", "data-speech": !!info.speech }, /* @__PURE__ */ import_react13.default.createElement(Pager, { ...{ busy, info, change: choose } }), user && /* @__PURE__ */ import_react13.default.createElement(Btn, { i: "edit", label: "编辑消息", disabled: busy, onClick: () => run(async () => {
+    } }), /* @__PURE__ */ import_react17.default.createElement(Btn, { i: "send", disabled: busy || !edit.prompt.trim(), type: "submit", label: "发送修改" })), error && /* @__PURE__ */ import_react17.default.createElement("small", { role: "alert" }, error));
+    return /* @__PURE__ */ import_react17.default.createElement("span", { className: "sl-inline sl-turn-actions", "data-speech": !!info.speech }, /* @__PURE__ */ import_react17.default.createElement(Pager, { ...{ busy, info, change: choose } }), user && /* @__PURE__ */ import_react17.default.createElement(Btn, { i: "edit", label: "编辑消息", disabled: busy, onClick: () => run(async () => {
       reader.stop();
       const source2 = await api(id, "editSource", { messageId, rev: info.rev });
       change({ ...source2, rev: info.rev });
-    }) }), !user && /* @__PURE__ */ import_react13.default.createElement(Btn, { i: "inspect", label: "本轮调用", onClick: () => side(id, { tab: "inspect", messageId }) }), info.speech && /* @__PURE__ */ import_react13.default.createElement(Btn, { i: busy ? "stop" : "speaker", label: busy ? "停止" : "朗读", onClick: () => busy ? reader.stop(id) : run(read) }), user && info.draft && /* @__PURE__ */ import_react13.default.createElement(Btn, { i: "trash", label: "丢弃未完成的消息", disabled: busy, onClick: () => run(async () => {
+    }) }), !user && /* @__PURE__ */ import_react17.default.createElement(Btn, { i: "inspect", label: "本轮调用", onClick: () => side(id, { tab: "inspect", messageId }) }), info.speech && /* @__PURE__ */ import_react17.default.createElement(Btn, { i: busy ? "stop" : "speaker", label: busy ? "停止" : "朗读", onClick: () => busy ? reader.stop(id) : run(read) }), user && info.draft && /* @__PURE__ */ import_react17.default.createElement(Btn, { i: "trash", label: "丢弃未完成的消息", disabled: busy, onClick: () => run(async () => {
       if (window.confirm("从当前故事移除这条中断的发言？")) {
         await api(id, "discardDraft", { messageId, branch: info.branch, rev: info.rev });
         refresh(id);
       }
-    }) }), !info.draft && /* @__PURE__ */ import_react13.default.createElement(Btn, { i: "rewind", disabled: busy, label: user ? "回到发言前" : "撤回本轮", onClick: () => run(() => branch(id, messageId, info.rev, false)) }), !user && /* @__PURE__ */ import_react13.default.createElement(Btn, { i: "again", disabled: busy, label: "重新生成本轮", onClick: () => run(() => branch(id, messageId, info.rev, true)) }), error && /* @__PURE__ */ import_react13.default.createElement("span", { role: "alert" }, error));
+    }) }), !info.draft && /* @__PURE__ */ import_react17.default.createElement(Btn, { i: "rewind", disabled: busy, label: user ? "回到发言前" : "撤回本轮", onClick: () => {
+      if (window.confirm("回到这条发言之前？原剧情会保留在旧分支。")) run(() => branch(id, messageId, info.rev, false));
+    } }), !user && /* @__PURE__ */ import_react17.default.createElement(Btn, { i: "again", disabled: busy, label: "重新生成本轮", onClick: () => {
+      if (window.confirm("重新生成本轮会再次调用模型，原剧情保留在旧分支。继续吗？")) run(() => branch(id, messageId, info.rev, true));
+    } }), error && /* @__PURE__ */ import_react17.default.createElement("span", { role: "alert" }, error));
   }
   register("conversation.chat.assistant-actions", { id: name, order: 15 }, Actions);
-  register("conversation.chat.user-actions", { id: name, order: 15 }, (props) => /* @__PURE__ */ import_react13.default.createElement(Actions, { ...props, user: true }));
+  register("conversation.chat.user-actions", { id: name, order: 15 }, (props) => /* @__PURE__ */ import_react17.default.createElement(Actions, { ...props, user: true }));
 }
 return module.exports;}});

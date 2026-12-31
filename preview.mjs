@@ -1,5 +1,5 @@
 // Development only. The real plugin never creates a model client or launches a server.
-import {mkdtempSync,rmSync,existsSync} from 'node:fs';
+import {mkdtempSync,rmSync,existsSync,writeFileSync} from 'node:fs';
 import {execFileSync,spawn} from 'node:child_process';
 import {tmpdir} from 'node:os';
 import {join,dirname,resolve,basename} from 'node:path';
@@ -25,11 +25,13 @@ function desktopInstall(){
 }
 
 export async function preview(install=desktopInstall(),peers=[]){
-  if(!install)throw Error('没有找到 DeepSeek Harness。请在命令后指定桌面应用安装目录。');
-  const bin=join(install,'DeepSeek Harness.exe');
-  const cli=join(install,'resources',existsSync(join(install,'resources/app/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js'))?'app':'app.asar','dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js');
-  const npm=process.env.npm_execpath??join(dirname(process.execPath),'node_modules/npm/bin/npm-cli.js');
-  if(!existsSync(bin)||!existsSync(npm))throw Error('本机试演需要 Windows DSH 0.3.0-rc.5、0.4.0-rc.1 或 0.4.0-rc.2 与 Node 24。可传入 DSH 安装目录。');
+  if(!install)throw Error('没有找到 DeepSeek Harness。请指定桌面应用安装目录或 @deepseek-ai/dsh 包目录。');
+  install=resolve(install);
+  const desktop=existsSync(join(install,'DeepSeek Harness.exe'));
+  const bin=desktop?join(install,'DeepSeek Harness.exe'):process.execPath;
+  const cli=desktop?join(install,'resources',existsSync(join(install,'resources/app/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js'))?'app':'app.asar','dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js'):join(install,'lib/bin.js');
+  const npm=process.env.npm_execpath??join(dirname(process.execPath),process.platform==='win32'?'node_modules/npm/bin/npm-cli.js':'../lib/node_modules/npm/bin/npm-cli.js');
+  if(!desktop&&!existsSync(cli)||!existsSync(npm))throw Error('本机试演需要 DSH 桌面版或 CLI 安装目录、Node 24 与 npm。');
   const base=mkdtempSync(join(tmpdir(),'dsh-story-preview-'));
   const args=['--expose-internals',cli];
   const opt={cwd:base,windowsHide:true,env:{SystemRoot:process.env.SystemRoot,PATH:process.env.PATH,
@@ -40,6 +42,11 @@ export async function preview(install=desktopInstall(),peers=[]){
       rmSync(base,{recursive:true,force:true,maxRetries:5});
   }
   try{
+    if(process.platform==='linux'){
+      // Keep the host's first-run workspace inside the disposable profile.
+      opt.env.XDG_CONFIG_HOME=base;
+      writeFileSync(join(base,'user-dirs.dirs'),'XDG_DOCUMENTS_DIR="$HOME/Documents"\n');
+    }
     for(const cwd of [...peers,dirname(fileURLToPath(import.meta.url))]){
       const name=execFileSync(process.execPath,[npm,'pack','--silent','--ignore-scripts','--pack-destination',base],
         {cwd,windowsHide:true,encoding:'utf8'}).trim();
@@ -55,7 +62,8 @@ export async function preview(install=desktopInstall(),peers=[]){
     try{data=JSON.parse(Buffer.concat(chunks).toString())}catch{res.writeHead(400).end();return}
     const raw=JSON.stringify(data);
     const directing=raw.includes('多人故事的导演'),acting=raw.includes('你只演资料指定');
-    const text=raw.includes('独自行动的角色')?JSON.stringify({place:'放映室',action:'我从旧片盒里找出了那张存根，把编号抄在手心。',seek:true}):
+    const text=raw.includes('正在私下通讯的角色')?JSON.stringify({text:'我在站外等你，到了告诉我。等交接铃响起，我会通知你。'}):
+      raw.includes('独自行动的角色')?JSON.stringify({place:'放映室',action:'我从旧片盒里找出了那张存根，把编号抄在手心。',seek:true}):
       directing&&raw.includes('秦禾')?JSON.stringify({version:1,scene:'门厅只亮着一盏黄灯。',cast:['秦禾'],newActors:[],elsewhere:'方理',changes:[]}):
       acting&&raw.includes('秦禾')?'对白｜第一排还空着，先进去坐吧。':
       directing?JSON.stringify({version:1,scene:'暮色落在老车站的玻璃窗上。',newActors:[
@@ -105,7 +113,7 @@ if(process.argv[1]&&fileURLToPath(import.meta.url)===resolve(process.argv[1])){
   const {url,close,stopped}=await preview(process.argv.slice(2).find(a=>!a.startsWith('--')));
   console.log('临时 DSH 试演，使用本机模拟回复。退出后清除试演数据。打开地址后点击输入框旁的书本，在此会话启用故事。');
   console.log(url);
-  if(process.argv.includes('--open'))spawn('rundll32.exe',['url.dll,FileProtocolHandler',url],{windowsHide:true,stdio:'ignore'}).unref();
+  if(process.argv.includes('--open')&&process.platform==='win32')spawn('rundll32.exe',['url.dll,FileProtocolHandler',url],{windowsHide:true,stdio:'ignore'}).unref();
   process.once('SIGINT',close);process.once('SIGTERM',close);
   await stopped;
 }

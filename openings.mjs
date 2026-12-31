@@ -31,7 +31,11 @@ export function readOpening(raw){
 // Only semantic seed fields can cross the boundary. No executable commands or historical messages.
 export function prepareOpening(input){
   check(input?.format===format,'请选择 dsh-story/opening-v1 格式的开局设定');
-  shape(input,['format','title','characters','relationships','addresses','world','books'],'顶层');
+  shape(input,['format','title','storyId','characters','relationships','addresses','world','books'],'顶层');
+  // An explicit story family survives revisions. Keep old openings byte-for-byte
+  // stable: their canonical representation never contains this optional field.
+  const {storyId}=input;
+  if(storyId!==undefined)check(typeof storyId==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(storyId),'故事标识无效，请使用新建故事生成标识');
   const title=str(input.title,'title',80);
   const ids=new Map(),initial=[],seen=new Set();
   const actor=(name,path)=>{
@@ -137,8 +141,8 @@ export function prepareOpening(input){
     }
     return {title,text,scope,keys,constant,enabled,...trigger?{trigger}:{},...temperament?{temperament}:{},...secondaryKeys.length?{secondaryKeys}:{},...performers.length?{performers}:{},...phase};
   });
-  check(characters.length||world.length,'开局至少需要一个角色或一条世界设定');
   const data={format,title,characters,relationships,addresses,world};
+  if(storyId)data.storyId=storyId;
   // An opening can carry a self-contained, immutable set of initially linked
   // books. Later shelf changes live in the playthrough, never in the opening.
   if(input.books!==undefined){
@@ -147,7 +151,10 @@ export function prepareOpening(input){
       const path='books['+i+']';
       shape(b,['format','title','world','actors'],path);
       check(b.format==='dsh-story/worldbook-v1'&&Array.isArray(b.world)&&b.world.length&&b.world.every(w=>w&&(w.scope??'director')==='director'),msg(path,'请提供非空独立世界书'));
-      const {data:{title,world}}=prepareOpening({format,title:b.title,characters:characters.map(c=>({name:c.name,card:'关联范围'})),world:b.world});
+      // A reusable volume may target an absent actor in a different story.
+      // Validate its own vocabulary, then restrict the actual links to this cast.
+      const names=new Set(b.world.flatMap(w=>Array.isArray(w.performers)?w.performers.filter(n=>n!=='*'):[]));
+      const {data:{title,world}}=prepareOpening({format,title:b.title,characters:Array.from(names,name=>({name,card:'关联范围'})),world:b.world});
       const volume={format:b.format,title,world};
       const id=createHash('sha256').update(JSON.stringify(volume)).digest('hex');
       distinct(used,id,msg(path,'同一本书重复挂载'));
@@ -162,11 +169,13 @@ export function prepareOpening(input){
       initial.push({key:'initial-books',kind:'plan',owner:'@director',slot:'@shelf',body:JSON.stringify(links)});
     }
   }
+  check(characters.length||world.length||data.books?.length,'开局至少需要一个角色或一条世界设定');
   const json=JSON.stringify(data);
   check(Buffer.byteLength(JSON.stringify(data,null,2))<=maxBytes-8,'规范化后的设定包超过 4 MiB，请拆分内容');
   const id=createHash('sha256').update(json).digest('hex');
   const summary={id,title,characters:characters.length,relationships:relationships.length,addresses:addresses.length,
     memories:characters.reduce((a,c)=>a+c.memories.length,0),world:world.length,publicWorld:world.filter(w=>w.scope==='public'&&w.enabled).length};
+  if(storyId)summary.storyId=storyId;
   return {data,initial,summary};
 }
 
@@ -212,18 +221,18 @@ export function exportSettings(pack,rows,{current=false,title}={}){
   }
   if(current)for(const {sourceBook,...w} of pack.supplements??[])world.push(w);
   const base=title||pack.opening?.title||pack.world?.name||(pack.mode==='rehearsal'?'下班以后':'我的故事');
-  return prepareOpening({format,title:current?base.slice(0,70)+' · 当前设定':base,characters,relationships,addresses,world}).data;
+  return prepareOpening({format,storyId:pack.opening?.storyId,title:current?base.slice(0,70)+' · 当前设定':base,characters,relationships,addresses,world}).data;
 }
 
 // Match names and cues in dialogue, never in serialized metadata or card descriptions.
-export function lore(entries,lines,{actor='',cast=[],signals=[],trace,limit=actor?5200:8500}={}){
+export function lore(entries,lines,{actor='',cast=[],signals=[],trace,limit=actor?5200:8500,supplement=false}={}){
   // Supplements have a separate allowance. Linking a book cannot evict
   // a rule already sent from the base opening.
-  if(entries?.some(w=>w.sourceBook)){
+  if(!supplement&&entries?.some(w=>w.sourceBook)){
     const ctx={actor,cast,signals,trace,limit};
     const result=lore(entries.filter(w=>!w.sourceBook),lines,ctx);
-    const supplements=entries.filter(w=>w.sourceBook).map(({sourceBook,...w})=>w);
-    const add=lore(supplements,lines,{...ctx,limit:Math.min(limit,actor?2200:3400)});
+    const supplements=entries.filter(w=>w.sourceBook);
+    const add=lore(supplements,lines,{...ctx,supplement:true,limit:Math.min(limit,actor?2200:3400)});
     return [...new Set([...result,...add])];
   }
   const text=lines.slice(-12).map(line=>{
@@ -251,13 +260,13 @@ export function lore(entries,lines,{actor='',cast=[],signals=[],trace,limit=acto
     }
     const priority=w.trigger?0:w.constant?1:secondary?.length?2:targets.length?3:4;
     const title=w.title||w.name;
-    candidates.push({priority,title,via:triggers[w.trigger]||(w.constant||!w.keys?.length?'常驻':secondary?.length?'双关键词':'关键词'),line:title+' · '+(w.text||w.content)});
+    candidates.push({priority,title,sourceBook:w.sourceBook,via:triggers[w.trigger]||(w.constant||!w.keys?.length?'常驻':secondary?.length?'双关键词':'关键词'),line:title+' · '+(w.text||w.content)});
   }
   const result=[];
-  for(const {line,title,via} of candidates.sort((a,b)=>a.priority-b.priority)){
+  for(const {line,title,via,sourceBook} of candidates.sort((a,b)=>a.priority-b.priority)){
     const sent=line.length<=limit;
     if(sent){result.push(line);limit-=line.length}
-    if(trace)trace.push({title,via,sent});
+    if(trace)trace.push({title,via,sent,...sourceBook?{sourceBook}:{}});
   }
   return result;
 }

@@ -1,6 +1,7 @@
 import React,{useState,useEffect,useRef,useLayoutEffect,useMemo} from 'react';
 import {Btn,Icon} from './icon.jsx';
 import {pathLayout} from './paths.mjs';
+import {canDiscard,markDraft} from './manage.jsx';
 
 const kinds={settings:'设定修订',world:'世界书更新',original:'主线',editMemory:'修改记忆',forget:'删除记忆',rewind:'回退',retry:'重新生成',fork:'新分支',edit:'修改发言',rewrite:'改写正文'};
 const title=v=>v.title||kinds[v.action]||'故事版本';
@@ -68,13 +69,13 @@ function Diagram({layout,locked,chosen,select,horizontal,detail,toggle,expand}){
             const v=n.version,start=n.key==='start',current=v&&n.active;
             const text=start?'故事起点':v?title(v):n.round.label;
             const sub=start?'从这里开始':v?n.round?.reply||n.round?.sample||n.round?.label||'等待第一句':n.round.sample;
-            const summary=start?'回到开局节点':(v?'采用 '+point(v):'查看第 '+n.turn+' 轮')+' · '+(sub||text);
+            const summary=start?'回到开局节点':(v?'预览 '+point(v):'查看第 '+n.turn+' 轮')+' · '+(sub||text);
             return <button type="button" key={n.key} data-version={v?.number} data-current={current||undefined}
               data-path={n.active} aria-pressed={selected===n} aria-label={summary} title={summary}
               disabled={locked} onClick={()=>select(n)} style={{left:n.x,top:n.y}} className="sl-tree-node">
               <span className="sl-node-meta">{v?<b>V{v.number}</b>:<Icon i={start?'book':n.children.length>1?'fork':'reply'} size={14}/>}
                 {start?'开局':'第 '+n.turn+' 轮'}<span className="sl-space"/>
-                {current?'当前':n.children.length>1?n.children.length+' 路':v?'采用':''}</span>
+                {current?'当前':n.children.length>1?n.children.length+' 路':v?'预览':''}</span>
               <strong>{text}</strong><span>{sub||'查看本轮'}</span>
             </button>
           })}
@@ -88,7 +89,19 @@ export function Paths({id,data,read,refresh,branch}){
   const [tree,load]=useState(),[busy,wait]=useState(false),[error,warn]=useState('');
   const [horizontal,orient]=useState(()=>localStorage.getItem('story-tree')==='horizontal'),[detail,expand]=useState(false);
   const [selection,pick]=useState(''),[form,edit]=useState(),[draft,write]=useState(''),[parts,setParts]=useState([]);
-  const destination=useRef();
+  const destination=useRef(),editor=useRef(),root=useRef(),preview=useRef();
+  const [candidate,peek]=useState(null),[small,narrow]=useState(false),[list,layoutChoice]=useState(null);
+  const compact=list??small;
+  useLayoutEffect(()=>{
+    const el=root.current;
+    if(!el)return;
+    const observer=new ResizeObserver(([e])=>narrow(e.contentRect.width<460));
+    observer.observe(el);
+    return ()=>observer.disconnect();
+  },[!!tree]);
+  useLayoutEffect(()=>{
+    if(candidate)preview.current?.scrollIntoView({block:'nearest'});
+  },[candidate]);
   useEffect(()=>{
     let active=true;
     read('tree').then(v=>{
@@ -97,12 +110,15 @@ export function Paths({id,data,read,refresh,branch}){
       const target=destination.current;
       pick(target?.branch===v.current&&target.rev===v.rev?target.focus:'');
       destination.current=null;
-      edit(null);warn('');
+      edit(null);peek(null);warn('');
     });
     return ()=>{active=false};
   },[id,data.rev]);
   const layout=useMemo(()=>tree&&pathLayout(tree,{horizontal,detail}),[tree,horizontal,detail]);
   if(!tree)return <small>正在读取分支…</small>;
+  const proposed=candidate&&tree.versions.find(v=>v.branch===candidate.branch);
+  const endpoint=proposed&&layout.rounds.get(candidate.target||proposed.end);
+  const end=proposed&&layout.rounds.get(proposed.end);
   const current=tree.versions.find(v=>v.branch===tree.current);
   if(!current)return <small>请先建立故事。</small>;
   const byTurn=tree.nodes.filter(n=>n.selected);
@@ -126,12 +142,15 @@ export function Paths({id,data,read,refresh,branch}){
     refresh(id);
   });
   function select(n){
+    if(!canDiscard(editor.current))return;
     const next=n.version?.branch||(!n.active&&n.round?.destination);
     const target=n.version?'':n.round?.answerId||'start';
-    if(next&&next!==tree.current)return apply('choosePath',{branch:next},target);
-    clear();pick(target);
+    clear();
+    if(next&&next!==tree.current){peek({branch:next,target});return}
+    peek(null);pick(target);
   }
   const open=mode=>act(async()=>{
+    if(form===mode||!canDiscard(editor.current))return;
     clear();
     if(mode==='edit'){
       const result=await read('editSource',{messageId:round.userId,rev});
@@ -145,6 +164,7 @@ export function Paths({id,data,read,refresh,branch}){
     edit(mode);
   });
   const changes=parts.filter(p=>p.remove||p.original!==p.text).map(({n,i,text,remove})=>({n,i,text,remove}));
+  const move=target=>{if(canDiscard(editor.current)){clear();pick(target)}};
   const resend=form==='edit'||form==='rewrite';
   const label={jump:'定位轮次',edit:'重演这一轮',rewrite:'保存改写',renamePath:'保存名称',deletePath:'确认删除',forkPath:'新建并采用'}[form];
   function submit(e){
@@ -161,30 +181,54 @@ export function Paths({id,data,read,refresh,branch}){
     });
     return apply(form,form==='forkPath'?{start,messageId:round?.answerId,title:draft}:{branch:current.branch,title:draft});
   }
-  return <section className="sl-group sl-paths">
-    <div className="sl-row"><Icon i="network"/><strong>故事树</strong><span className="sl-space"/><small>{tree.versions.length} 个分支 · 当前 {byTurn.length} 轮</small></div>
-    <Diagram {...{layout,locked,chosen,select,horizontal,detail}} expand={()=>expand(!detail)}
-      toggle={x=>{orient(x);localStorage.setItem('story-tree',x?'horizontal':'vertical')}}/>
-    <div className="sl-node-detail">
+  return <section className="sl-group sl-paths" ref={root}>
+    <div className="sl-row sl-path-head"><strong>故事分支</strong><span className="sl-space"/>
+      <Btn i={compact?'network':'list'} label={compact?'显示故事树':'显示分支列表'} onClick={()=>layoutChoice(!compact)}>{compact?'故事树':'列表'}</Btn>
+    </div>
+    <small>当前 V{current.number} · 第 {byTurn.length} 轮　共 {tree.versions.length} 个分支</small>
+    {compact?<div className="sl-path-list" role="group" aria-label="分支列表">
+      {[...tree.versions].reverse().map(v=>{
+        const node=layout.rounds.get(v.end),active=v===current;
+        return <button key={v.branch} type="button" data-version={v.number} data-current={active||undefined}
+          aria-pressed={proposed?proposed===v:active} disabled={locked} onClick={()=>select({version:v})}>
+          <span className="sl-space"><strong>{point(v)}</strong><small>第 {node?.turn||0} 轮 · {node?.round.sample||node?.round.reply||'故事起点'}</small></span>
+          {active&&<span className="sl-tag">当前</span>}<Icon i="right"/>
+        </button>;
+      })}
+    </div>:<Diagram {...{layout,locked,chosen,select,horizontal,detail}} expand={()=>expand(!detail)}
+      toggle={x=>{orient(x);localStorage.setItem('story-tree',x?'horizontal':'vertical')}}/>}
+    {proposed?<div className="sl-path-preview" ref={preview}>
+      <div className="sl-row"><strong className="sl-space">预览 · {point(proposed)}</strong>
+        <Btn label="关闭分支预览" i="close" onClick={()=>peek(null)}/></div>
+      <small>{kinds[proposed.action]||'故事版本'} · {end?.turn||0} 轮 · {
+        !end?'回到开局':end.shared===end.turn&&end.turn===byTurn.length?'对话轮次相同':
+        end.shared?('与当前分支共享前 '+end.shared+' 轮对话'):'从第 1 轮起不同'}</small>
+      {candidate.target&&endpoint&&endpoint!==end&&<small>选中的第 {endpoint.turn} 轮</small>}
+      <p>{[endpoint?.round.sample,endpoint?.round.reply].filter(Boolean).join('\n')||'暂无公开片段'}</p>
+      <small>采用后切换到 V{proposed.number} 的对话、记忆和读信状态。V{current.number} 保留。</small>
+      <Btn i="check" cls="sl-accent" label="采用此分支" disabled={locked}
+        onClick={()=>apply('choosePath',{branch:proposed.branch},candidate.target)}>采用此分支　V{proposed.number}</Btn>
+    </div>:<div className="sl-node-detail">
       <div className="sl-row">
         <strong className="sl-space">{point(current)}</strong>
         <Btn i="write" label="重命名分支" disabled={locked} onClick={()=>open('renamePath')}/>
         <Btn i="trash" label="删除当前分支" disabled={locked||tree.versions.length===1} onClick={()=>open('deletePath')}/>
       </div>
       <div className="sl-row sl-point-nav">
-        <Btn i="left" label="上一轮" disabled={locked||!number} onClick={()=>{clear();pick(byTurn[number-2]?.answerId||'start')}}/>
+        <Btn i="left" label="上一轮" disabled={locked||!number} onClick={()=>move(byTurn[number-2]?.answerId||'start')}/>
         <button type="button" disabled={locked||!byTurn.length} aria-label="跳转到指定轮次" title="跳转到指定轮次"
           onClick={()=>open('jump')}>{number?'第 '+number+' 轮':'故事起点'}</button>
-        <Btn i="right" label="下一轮" disabled={locked||number>=byTurn.length} onClick={()=>{clear();pick(byTurn[number]?.answerId)}}/>
+        <Btn i="right" label="下一轮" disabled={locked||number>=byTurn.length} onClick={()=>move(byTurn[number]?.answerId)}/>
         <span className="sl-space"/>
-        {!atEnd&&<Btn i="last" label="回到分支末尾" onClick={()=>{clear();pick('')}}/>}
+        {!atEnd&&<Btn i="last" label="回到分支末尾" onClick={()=>move('')}/>}
         <Btn i="fork" label={start?'从开局分出':'从这里分出'} disabled={locked} onClick={()=>open('forkPath')}>分出</Btn>
       </div>
       {round&&<>
         <div className="sl-excerpt"><span>{round.label}</span><Btn i="edit" label="编辑玩家发言" disabled={locked} onClick={()=>open('edit')}/></div>
-        <div className="sl-excerpt"><span>{[round.sample,round.reply].filter(Boolean).join('\n')||'本轮正文'}</span><Btn i="write" label="编辑本轮正文" disabled={locked} onClick={()=>open('rewrite')}/></div>
+        {round.sample&&<div className="sl-excerpt"><span>{[round.sample,round.reply].filter(Boolean).join('\n')}</span><Btn i="write" label="编辑本轮正文" disabled={locked} onClick={()=>open('rewrite')}/></div>}
       </>}
-      {form&&<form className="sl-tree-editor" onSubmit={submit}>
+      {form&&<form key={form} ref={editor} className="sl-tree-editor" onInputCapture={markDraft}
+        data-sl-dirty={!!changes.length||undefined} onSubmit={submit}>
         {form==='jump'?<input autoFocus aria-label="目标轮次" type="number" inputMode="numeric" min="0" max={byTurn.length}
           placeholder={'0 至 '+byTurn.length+' 轮，0 为开局'} value={draft} onChange={e=>write(e.target.value)}/>:
         form==='deletePath'?<p>删除「{point(current)}」并切换到其他分支？其余分支不变，可从「已删除」恢复。</p>:
@@ -200,13 +244,14 @@ export function Paths({id,data,read,refresh,branch}){
           <Btn i={form==='deletePath'?'trash':'check'} cls="sl-accent" type="submit" label={label}
             disabled={locked||form==='edit'&&!draft.trim()||form==='rewrite'&&(!changes.length||changes.some(p=>!p.remove&&!p.text.trim()))}>{label}</Btn></div>
       </form>}
-      {error&&<span role="alert">{error}</span>}
+
       {locked&&<small>{!data.config.active?'启用故事后可编辑':data.busy?'正在生成，请稍候…':'正在同步…'}</small>}
-    </div>
+    </div>}
+    {error&&<span role="alert">{error}</span>}
     {!!tree.removed.length&&<details><summary>已删除 · {tree.removed.length}</summary>
       {tree.removed.map(v=><div className="sl-row" key={v.branch}><span className="sl-space">{point(v)}</span>
-        <Btn i="rewind" label={'恢复并采用 V'+v.number} disabled={locked} onClick={()=>apply('restorePath',{branch:v.branch})}>恢复并采用</Btn>
+        <Btn i="rewind" label={'恢复并采用 V'+v.number} disabled={locked} onClick={()=>canDiscard(editor.current)&&apply('restorePath',{branch:v.branch})}>恢复并采用</Btn>
       </div>)}</details>}
-    <small>点分支卡片切换对话和记忆。选中历史轮次后，可以从那里分出新剧情。</small>
+    <small>点其他分支先看预览。选中当前分支的历史轮次，可以从那里分出新剧情。</small>
   </section>;
 }

@@ -33,8 +33,8 @@ export class Stage {
     }
     return db.openStory(root);
   }
-  view(c,before=Infinity,showThoughts=false){
-    const db=this.db,{mode,actors,fields}=db.snapshot(c.branch);
+  view(c,before=Infinity,showThoughts=false,snapshot=this.db.snapshot(c.branch)){
+    const db=this.db,{mode,actors,fields}=snapshot;
     const end=Math.min(c.tip,before-1);
     const lines=db.transcript(c,Math.max(0,end-24),end);
     const page=lines.slice(-24).map(row=>{
@@ -97,6 +97,8 @@ export class Stage {
       const rows=db.recall(c.branch,p.actor,p.query,21,{includeThoughts:showThoughts,offset:p.offset});
       return {more:rows.length>20,rows:rows.slice(0,20).map(({n,key,words,tags,body,kind,edit,slot})=>({
         n,key,words,tags,body,kind,edited:edit!=null,
+        origin:n===0?'开局记录':slot?.startsWith('manual.')?'手动补充':key.startsWith('away-')?'场外经历':
+          ({speech:'听见的对白',action:'现场行动',observation:'亲历记录',thought:'个人内心',hearsay:'他人转述',summary:'记忆摘要',belief:'个人认知'})[kind]||'这条记录没有更详细的来源',
         speaker:['speech','action','thought'].includes(kind)?db.memorySpeaker(c.branch,n,p.actor):'',
         limit:memoryLimit({body,n,kind,slot})
       }))};

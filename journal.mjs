@@ -7,6 +7,7 @@ export class Journal {
       CREATE TABLE IF NOT EXISTS story_defaults(identity TEXT PRIMARY KEY, sound TEXT, portrait TEXT);
       CREATE TABLE IF NOT EXISTS story_local_sound(sid TEXT,mode TEXT,settings TEXT,PRIMARY KEY(sid,mode));
       CREATE TABLE IF NOT EXISTS story_archive(kind TEXT,id TEXT,PRIMARY KEY(kind,id));
+      CREATE TABLE IF NOT EXISTS story_visits(sid TEXT PRIMARY KEY,played INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS story_bindings(sid TEXT PRIMARY KEY, options TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS story_projects(cwd TEXT PRIMARY KEY, created INTEGER, options TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS story_rounds(
@@ -54,6 +55,7 @@ export class Journal {
     else this.db.prepare('DELETE FROM story_projects WHERE cwd=?').run(cwd);
   }
   add(sid,{userId,startSeq,text,calls},answer,before,after,c){
+    this.db.prepare('INSERT OR REPLACE INTO story_visits VALUES(?,?)').run(sid,Date.now());
     this.db.prepare('INSERT INTO story_rounds VALUES(?,?,?,?,?,?,?,?)')
       .run(sid,userId,answer.data.message.id,startSeq,answer.seq,before,after,text);
     const key=answer.data.message.id;
@@ -145,6 +147,12 @@ export class Journal {
   archived(kind){
     return this.db.prepare('SELECT id FROM story_archive WHERE kind=?').all(kind).map(r=>r.id);
   }
+  sessions(ids){
+    return this.db.prepare(`SELECT b.sid AS id,substr(json_extract(b.options,'$.mode'),6) AS book,coalesce(v.played,0) AS played
+      FROM story_bindings b LEFT JOIN story_visits v USING(sid)
+      WHERE b.sid IN (SELECT value FROM json_each(?)) AND json_extract(b.options,'$.mode') LIKE 'book:%'
+      ORDER BY played DESC`).all(JSON.stringify(ids));
+  }
   archive(kind,id,remove){
     this.db.prepare(remove?'INSERT OR IGNORE INTO story_archive VALUES(?,?)':'DELETE FROM story_archive WHERE kind=? AND id=?').run(kind,id);
   }
@@ -156,12 +164,15 @@ export class Journal {
     return Object.fromEntries(this.db.prepare('SELECT actor,photo FROM story_faces WHERE sid=?').all(sid).map(x=>[x.actor,x.photo]));
   }
   descriptions(sid){
-    return this.db.prepare(`SELECT r.answerId,substr(r.prompt,1,64) AS label,substr(e.body,1,72) AS sample,
+    // The raw prompt may include private addresses, thoughts or directions.
+    // A branch preview can use only the public projection recorded for the turn.
+    return this.db.prepare(`SELECT r.answerId,coalesce(nullif(substr(u.body,1,64),''),'未公开发言') AS label,substr(e.body,1,72) AS sample,
       (SELECT substr(json_extract(piece.value,'$.text'),1,64)
        FROM cue c,json_each(c.options,'$.parts') piece
        WHERE c.save=p.origin AND c.n BETWEEN r.beforeN+1 AND r.afterN
        AND json_extract(piece.value,'$.type')='dialogue' ORDER BY c.n,piece.key LIMIT 1) AS reply
       FROM story_rounds r JOIN story_paths p USING(sid,answerId)
+      LEFT JOIN events u ON u.save=p.origin AND u.n=r.beforeN+1 AND u.pos=0 AND u.kind='input' AND u.owner='@director'
       LEFT JOIN events e ON e.save=p.origin AND e.n=r.beforeN+2 AND e.pos=0 AND e.kind='scene'
       WHERE r.sid=? ORDER BY r.endSeq`).all(sid);
   }
@@ -179,6 +190,16 @@ export class Journal {
   }
   owner(id){
     return this.db.prepare('SELECT * FROM story_rounds WHERE answerId=? ORDER BY rowid LIMIT 1').get(id);
+  }
+  // Positions repeat on sibling branches. Match the original answer, including
+  // inherited prefixes whose event owner belongs to a different story root.
+  sourceBranch(sid,c,answerId){
+    return this.db.prepare(`SELECT a.branch FROM story_rounds r JOIN story_paths p USING(sid,answerId)
+      JOIN ancestry a ON a.src=p.origin AND r.afterN BETWEEN a.lo AND a.hi
+      JOIN editions v ON v.branch=a.branch AND v.root=?
+      WHERE r.sid=? AND r.answerId=?
+      ORDER BY a.branch=? DESC, a.branch=p.origin DESC, v.rowid LIMIT 1`)
+      .get(c.root,sid,answerId,c.branch)?.branch;
   }
   inherit(parent,sid,cut,config,branch){
     this.put(sid,{...config,parent,active:true});
