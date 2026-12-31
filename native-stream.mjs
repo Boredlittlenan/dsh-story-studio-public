@@ -1,7 +1,8 @@
 import {actorFocus,sceneFocus,identity,directionFor,beatFor,stageCues,nextScene,agreedCut} from './continuity.mjs';
 import {repeatedBeat,duetFrame,followThrough,assess,currentBeat,deliveryHints,duetTurns,holdPace,recordingGuide,respectPace,sceneRhythm,tendenciesFor} from './scene.mjs';
-import {readTurn,selectCast,isFeedback,introductions} from './staging.mjs';
+import {readTurn,selectCast,isFeedback,introductions,roleLabels,onStage} from './staging.mjs';
 import {cutaway,sidePlan,ownThread} from './offstage.mjs';
+import {withPurge} from './actor-runtime.mjs';
 import {lore,accomplishments,phaseEntries} from './openings.mjs';
 import {randomUUID} from 'node:crypto';
 import {parsePlan} from './director.mjs';
@@ -12,6 +13,7 @@ const directorRules=[
   '你是多人故事的导演。只返回一个 JSON 对象，不要代码围栏。人物表按需选择，严禁代替玩家发言。请用现代口语。承接完整前文，按事件需要伸缩时间。略过已经决定的琐碎过程，交代可见结果，把篇幅留给人物的目的、分歧和选择。地点没变就别重报时间地点。',
   '输出以下五个必需字段 {"version":1,"scene":"场景或环境变化","newActors":[],"cast":[{"name":"姓名","move":"发起","beat":"起意"}],"changes":[]}。已有角色只填在 cast 里。只有全新人物才在 newActors 中补 {"name":"姓名","card":"开局身份与性格"}。不要输出 blocking。',
   '从已有角色和新角色中按接话顺序挑选 0 到 3 位相互看得见、听得到的人。若玩家输入私语，只安排指定听者。新建 0 到 2 名确实需要的人物，禁止给旧角色另起身份。玩家本人不进入 cast。',
+  '现场有人接待、招呼、说话或做出影响当下的动作，就用其角色卡上的姓名放入 cast，由本人演出。按身份和场景核对角色卡，别把已有人物当成无名路人，更不能让另一位演员代演。仅被提及、未到场、只在回忆中的人不出场。独处时别在 scene 偷加旁人。',
   'move 按人物意图选 发起、落实、跟进、转折、交锋、靠近、回应、收束、纠正。主动人物有独立目标，短答时也可主动抛出新机会、做决定或造成后果。遇到争端、赴约、求助或有人在场且牵涉其中时，让当事人直接互相交锋或推动事情，别永远只让同一个人对玩家讲话。独处不硬塞第三人。',
   'beat 按这个人眼前的事选。起意＝主动把来意变成行动，待答＝有关键选择未作，执行＝答应的事有待兑现，已成＝已经办到，演出后果或新意图，岔路＝意见或条件改变，留白＝此刻适合停留。按最近真正发生的变化选，不能按聊了多久选。先分清动机和借口。手续、路程、小道具没有新的选择就让它们过去，别拿一件新琐事接替旧琐事。',
   'earlier、lines 按序号衔接。witnesses 是[起始序号,结束序号,亲历者]，首尾都算。私语与不在场的经过不能借旁白泄露给其他人。pending 是可能的约定和悬念，先查清究竟谁提议、是否答应、是否已经完成。若已履行、取消或仅是误标，在 changes 中写 {"kind":"resolved","sourceN":原序号}。玩家切到约定时段就让约好的人在约定地点出现，别重新问来意。现场以玩家的明确更正为准，保持场所用途、人物身份、物品归属一致。看最近一次交接、出发与抵达，已过的时刻不倒转，已经办到的事不再当作待办。',
@@ -75,7 +77,7 @@ function changes(items,text,actors,proof,{publish,participants,direction}){
       }catch{/* Reject malformed address forms independently. */}
       continue;
     }
-    if(typeof d.text!=='string'||!d.text.trim()||d.text.length>1400)continue;
+    if(typeof d.text!=='string'||!d.text.trim()||d.text.length>(d.kind==='relationship'?240:1400))continue;
     const entry=d.kind==='relationship'?event(who,d.kind,d.target+'是我的'+d.text,'tie.'+target):
       event(who,d.kind,d.text,'manual.'+d.kind+'.'+d.slot);
     accepted.push({...entry,links});
@@ -152,7 +154,8 @@ async function* model(runtime,source,context,state,parser,actor,delivery){
   const call={name:actor||'导演',provider,model,context,reasoning:'',tokens:0,delivery,started:began};
   state.calls?.push(call);
   let output='',current,finish;
-  const stream=actor&&runtime.actorStream?runtime.actorStream(request,call):runtime.adapterStream(request);
+  const stream=actor&&runtime.actorStream?runtime.actorStream(request,call,state.purge):
+    runtime.adapterStream(withPurge(request,source,call,state.purge));
   for await(const c of stream){
     signal?.throwIfAborted();
     if(c.type==='finish'){finish=c.reason;continue}
@@ -204,13 +207,13 @@ function* prose(state,text){
 export async function* perform(runtime,source,{db,c,config,input,prepare,voiceDirection}){
   const text=input.text;
   check(text&&text.length<=16000,'故事模式请发送文字，每次不超过 16000 字');
-  const state={index:0,calls:input.calls,usage:{inputTokens:0,outputTokens:0}};
+  const state={index:0,calls:input.calls,purge:config.purge!==false,usage:{inputTokens:0,outputTokens:0}};
   const escape=s=>clean(s).replace(/[\\*_\[\]`<>]/g,'\\$&');
   if(input.authored){
     const [,scene,...lines]=input.authored;
     yield* prose(state,'*'+escape(scene.events[0].body)+'*');
     for(const {parts,name} of lines){
-      yield* prose(state,'\n\n**'+escape(name)+'**');
+      yield* prose(state,'\n\n_**'+escape(name)+'**_');
       const visible=parts.filter(p=>p.type!=='thought');
       for(const p of visible)yield* prose(state,'\n\n'+(p.type==='action'?'*'+escape(p.text)+'*':escape(p.text)));
       if(!visible.length)yield* prose(state,'\n\n*……*');
@@ -234,12 +237,15 @@ export async function* perform(runtime,source,{db,c,config,input,prepare,voiceDi
   const cards=new Map(actors.map(a=>[a.id,db.roleCard(c.branch,a.id)]));
   const playerRole=actors.find(a=>a.id===config.player);
   const playerInfo=playerRole&&{...playerRole,card:cards.get(playerRole.id)};
-  const previous=db.lastCast(c.branch);
-  const lastFocus=db.lastFocus(c.branch);
+  const previous=db.lastCast(c.branch).filter(id=>byId.has(id));
+  const priorFocus=db.lastFocus(c.branch);
+  const lastFocus=actors.some(a=>a.name===priorFocus)?priorFocus:'';
+  const labels=roleLabels(actors.map(a=>[a.name,cards.get(a.id)]));
   const interpret=extra=>readTurn(text,[...actors.filter(a=>a.id!==config.player).map(a=>a.name),...extra],
-    previous.map(k=>byId.get(k)),{solo:lastFocus&&lastFocus!=='-'?lastFocus:''},story.lines);
+    previous.map(k=>byId.get(k)),{solo:lastFocus&&lastFocus!=='-'?lastFocus:'',labels},story.lines);
   let turn=interpret([]);
-  const declared=introductions(turn.stage).filter(a=>a.name!==player&&!story.actors.includes(a.name));
+  const retired=new Set(db.roleNames(c.branch).map(a=>a.name).filter(n=>!story.actors.includes(n)));
+  const declared=introductions(turn.stage).filter(a=>a.name!==player&&!story.actors.includes(a.name)&&!retired.has(a.name));
   if(declared.length)turn=interpret(declared.map(a=>a.name));
   const {advance,openFloor,direct:direction}=turn;
   const done=db.milestones(c.branch);
@@ -304,7 +310,7 @@ export async function* perform(runtime,source,{db,c,config,input,prepare,voiceDi
     ...openFloor&&candidates.length>1?{exchange:'同场的两人有事要处理，就安排他们按发起、回应的顺序自己接着谈。先解决最近一件没办完的事。谈妥就推进到执行或核验的时刻。不靠无关意外岔开话题。没有新消息时也可让当事人按自己的打算做出选择。尊重私语范围，不代替玩家。'}:{},
     ...guides.length?{sceneGuide:guides}:{},
     input:direction?prompt:publicText,
-    direction,previousCast:db.lastCast(c.branch).map(id=>byId.get(id)),
+    direction,previousCast:previous.map(id=>byId.get(id)),
     current:fields.filter(x=>['relationship','profile','address'].includes(x.kind)).map(x=>[byId.get(x.owner),x.kind,
       x.kind==='address'?byId.get(JSON.parse(x.body).target)+' · '+describeAddress(JSON.parse(x.body)):x.body.slice(0,240)])};
   director.directorNotes=lore(entries,[...trail.lines,[direction?prompt:publicText]],{cast:candidates.map(id=>byId.get(id)),signals,trace});
@@ -339,14 +345,25 @@ export async function* perform(runtime,source,{db,c,config,input,prepare,voiceDi
 
   // Some models echo the input keys or repeat an existing person in newActors.
   // Project the declared fields and never let that replace a real card.
-  const additions=(plan.newActors??[]).filter(a=>a&&typeof a.name==='string'&&!story.actors.includes(a.name.trim()))
+  const additions=(plan.newActors??[]).filter(a=>a&&typeof a.name==='string'&&!story.actors.includes(a.name.trim())&&!retired.has(a.name.trim()))
     .map(a=>({name:a.name.trim(),card:a.card}));
   for(const person of declared)if(!additions.some(a=>a.name===person.name))additions.push(person);
   plan={version:1,scene:plan.scene,newActors:additions,
-    cast:[...new Set(plan.cast.map(a=>typeof a==='string'?a.trim():a?.name))]};
+    cast:[...new Set(plan.cast.map(a=>typeof a==='string'?a.trim():a?.name).filter(n=>!retired.has(n)))]};
+  // Use an existing, unambiguous card if the director used an occupation in
+  // place of its name. Explicit new characters take precedence over aliases.
+  const known=new Set([...story.actors,...additions.map(a=>a.name)]);
+  for(const name of known)labels.delete(name);
+  plan.cast=[...new Set(plan.cast.map(n=>known.has(n)?n:labels.get(n)||n))];
   if(additions.length&&additions.length<=2&&additions.every(a=>a.name&&a.name.length<=40)){
     const revised=interpret(additions.map(a=>a.name));
     turn={...turn,focus:revised.focus,except:revised.except,target:revised.target,arrivals:revised.arrivals,personal:revised.personal,exchange:revised.exchange};
+  }
+  // A scene can introduce a speaker whom the director forgot to cast.
+  // An explicit private conversation, departure or scheduled cut wins.
+  if(!cutActor&&!turn.focus&&!turn.exchange.length&&typeof plan.scene==='string'){
+    const present=onStage(plan.scene,[...known].filter(n=>n&&n!==player&&!turn.except.includes(n)),labels);
+    turn.arrivals=[...new Set([...turn.arrivals,...present])];
   }
   // The player's last words preceded the cut. A new arrival could not
   // have heard them. This restriction expires after this one transition.
@@ -521,7 +538,7 @@ export async function* perform(runtime,source,{db,c,config,input,prepare,voiceDi
       '写在现场能听到、看到的事。别解释怎么接话或设计下一幕。'+
       '接下来只写「'+name+'」本人。每行必须以 动作｜ 或 对白｜ 或 内心｜ 开头。'+
       '当且仅当这句能听出明确情绪，紧挨这句前加一行 情绪｜加一个情绪词。平常说话只写对白行。';
-    yield* prose(state,'\n\n**'+escape(name)+'**');
+    yield* prose(state,'\n\n_**'+escape(name)+'**_');
     const vocal=!!voiceDirection?.(id);
     if(vocal)actor.voiceCue='仅当现场有明确可听的说话方式时，可按人物性格和场合在该句对白及情绪行之前加一行 语气｜词语。从以下词中选一个，不描述私事。平常省略，不改台词。'+Object.keys(deliveries).join('、');
     if(config.spatial)actor.acoustics='仅当本句明确从特殊位置传来，在对白和其他标注前加一行 声场｜词语。可选'+spaces.join('、')+'。仅按实际听者和已确认的距离、左右方位、关闭的门判定。普通说话、位置不明、只提及门窗或回忆、比喻时省略，不添加动作。';

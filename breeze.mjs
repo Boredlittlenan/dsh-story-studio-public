@@ -100,15 +100,15 @@ export class Breeze {
     expect(!limit||count<=limit*10,'已达到本机 BreezeBlue 每日积分上限，可调整上限或明日再试');
     jsonFile(this.meter,{day:today(),units:count});
   }
-  async request(path,{key=this.settings?.key,body,signal,audio=false}={}){
+  async request(path,{key=this.settings?.key,body,signal,audio=false,method=body?'POST':'GET'}={}){
     expect(key,'请先连接 BreezeBlue');
     const stop=AbortSignal.timeout(body?60000:15000);
     let response;
     try{
       response=await this.transport('https://api.breeze.blue/v1/'+path,{
-        method:body?'POST':'GET',redirect:'error',signal:signal?AbortSignal.any([signal,stop]):stop,
-        headers:{'xi-api-key':key,...body?{'content-type':'application/json'}:{}},
-        ...body?{body:JSON.stringify(body)}:{}});
+        method,redirect:'error',signal:signal?AbortSignal.any([signal,stop]):stop,
+        headers:{'xi-api-key':key,...body&&!(body instanceof FormData)?{'content-type':'application/json'}:{}},
+        ...body?{body:body instanceof FormData?body:JSON.stringify(body)}:{}});
     }catch{
       signal?.throwIfAborted();
       throw Error(stop.aborted?'语音请求超时，请稍后再试':'无法连接 BreezeBlue，请检查主机网络');
@@ -121,6 +121,24 @@ export class Breeze {
       return buffer.toString('base64');
     }
     return response.json();
+  }
+  async manage(p,inUse){
+    expect(this.ready&&isVoiceId(p.id)&&validText(p.current,1,80),'请选择自己的音色');
+    const account=this.settings;
+    const path='voices/'+p.id;
+    const row=voiceRow(await this.request(path));
+    expect(account===this.settings&&row.id===p.id&&row.personal&&row.name===p.current,'音色信息已变动或不是个人音色，请刷新');
+    if(p.remove===true){
+      expect(p.confirm===row.name,'请填写要删除的完整音色名');
+      expect(!inUse(p.id)&&!account.pool.some(v=>v.id===p.id),'仍有角色、默认设置或自动分配在用这款音色。请先更换或解除关联。');
+      await this.request(path,{method:'DELETE'});
+      this.cache=new AudioCache();
+      return {removed:true};
+    }
+    expect(validText(p.name,1,80),'音色名称应为 1 至 80 个字符');
+    const body=new FormData();body.set('name',p.name.trim());
+    await this.request(path,{method:'PATCH',body});
+    return {name:p.name.trim()};
   }
   async credit(key){
     const value=await this.request('balance',{key});

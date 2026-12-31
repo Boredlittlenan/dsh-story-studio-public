@@ -37,6 +37,57 @@ export function isFeedback(text){
   return meta.test(line)||!narrator.test(line)&&!/^["“「『]/.test(line)&&technical.test(line);
 }
 const escape=n=>n.replace(/[.*+?^$(){}|[\]\\]/g,'\\$&');
+
+// An explicit move to another venue ends an inherited private conversation.
+// A proposed visit, a topic or a recollection does not change the audience.
+const venue=/^(?:我(?:们)?|大家|两人|一行人)?(?:已经|终于|随后|这时|一起)?(?:回到|抵达|到达|来到|到了|走进|进入|赶到)了?.{0,30}(?:家[里中]?|门口|室|厅|院|站|店|馆|场|楼|街|所|校|屋|舍|房|园|间|宅|墅|公司|餐桌|前台|学校|医院)了?$/u;
+const notHere=/没(?:有|来|到|进|在|出现|见|看|听)|未曾|尚未|并未|还未|不在|不会|不曾|不能|不想|不再|假如|如果|要是|或许|可能|希望|准备让|想让|等着|等到|以为|回忆|想起|听说|提到|听人说|据说|昨天|上次|明天|照片|画像|视频里|梦里|要不要|会不会|是否|[？?]/u;
+const present=/^(?:正好|已经|早已|一直|此刻|刚才|刚刚|正在|正|也|则|仍然|仍|又|便|就|还|已|从旁|在一旁|忙|笑着|低声|轻声|忽然|突然|弯腰|上前|转身|抬头|朝我|向我|对我|跟我|冲我|开口|[，,\s])*(?:招呼|招手|迎(?:上|接|了)|等候|候着|站在|站着|坐在|坐着|守在|端着|捧着|拿着|递(?:来|给|出|上|过|了)|接过|推开|打开门|开门|问我|喊我|叫住|拉住|答道|回答|回话|接话|应声|说(?:话|道|着|[：:，,“「])|开口(?:了|道)|点头|走近|走到|走进|走出|进来|进门|出现|推门|敲门|过来|来到|赶来|上前|接待|拦住|端来|领着|带路)/u;
+function performs(tail){
+  const [part,next='']=tail.split(/[。；，,！？?]/u,2);
+  return present.test(part||next)||/^(?:正|已经|早已)?在.{1,10}(?:等候|候着|站着|招呼|忙碌)/.test(part)||
+    /^(?:已经|早已|刚刚|正)?(?:备好|准备好|取来|拿来|端来|摆好|放好|收好|收拾好)/.test(part)&&present.test(next);
+}
+
+// Match a visible role against the card heading only. Never mine memories,
+// relationships or other characters' descriptions for a possible identity.
+export function roleLabels(people){
+  const labels=new Map();
+  for(const [name,card] of people){
+    const body=String(card??'');
+    const header=(body.startsWith(name+'\n')?body.slice(name.length+1):body).split('\n')[0];
+    const title=header.match(/【[^】\n]+?[·｜|]\s*([^】]+)】|^(?:身份|职业|职务)\s*[：:]\s*(.+)$/u);
+    if(!title)continue;
+    for(const part of (title[1]||title[2]).split(/[，,、；]/u)){
+      const role=part.trim().split('的').at(-1);
+      if(role.length>=2&&role.length<=18)labels.set(role,labels.has(role)&&labels.get(role)!==name?'':name);
+    }
+  }
+  return labels;
+}
+export function onStage(text,names,labels=new Map()){
+  const found=new Set();
+  for(const sentence of text.split(/[。；！\n]/u)){
+    const local=sentence.replace(/“[^”]*”|「[^」]*」|"[^"]*"/g,'');
+    if(notHere.test(local)||/^(?:别|请|不要|让|叫|想|打算|计划)/.test(local.trim()))continue;
+    for(const n of names){
+      const i=local.indexOf(n);
+      if(i<0||/(?:让|等|叫|找|说起|提起|问起|希望|盼着|吩咐|请|要|别|不要|不许|看到照片里的)$/.test(local.slice(0,i)))continue;
+      const tail=local.slice(i+n.length);
+      if(performs(tail)||/^(?:[：:])/.test(tail))found.add(n);
+    }
+    for(const [role,n] of labels){
+      if(!n||!names.includes(n))continue;
+      const i=local.indexOf(role);
+      if(i<0)continue;
+      const before=local.slice(0,i),tail=local.slice(i+role.length);
+      if(!/(?:^|[一那这][位个名]|[，,])\s*$/.test(before))continue;
+      if(/(?:其他|另|陌生|新来|请来|等|想找|让|叫|希望)(?:一[个名位])?$/.test(before))continue;
+      if(performs(tail))found.add(n);
+    }
+  }
+  return [...found];
+}
 // Split stage directions at a change of subject or visibility. Keep the rest
 // of a thought together so its continuation cannot become public dialogue.
 function clauses(text,names){
@@ -109,15 +160,20 @@ export function readTurn(raw,names,previous=[],last={},lines=[]){
   });
   const named=names.filter(n=>namedText.includes(n)&&!except.includes(n)).sort((a,b)=>namedText.indexOf(a)-namedText.indexOf(b));
   const timeCut=stage.split(/[，,；。]/u).some(part=>/^(?:到了?|转眼|当日|当天|这天|当晚|下?周[一二三四五六日天末]|星期[一二三四五六日天])?(?:早上|上午|中午|午后|下午|傍晚|晚上|夜里|半夜|深夜|凌晨|清晨)(?:[零一二两三四五六七八九十百\d]+(?:[点时](?:半|整|\d+分)?|[:：]\d\d))?[。…！!]*$/u.test(part.trim()));
-  const opening=release.test(directions)||timeCut;
+  const opening=release.test(directions)||timeCut||stage.split(/[，,；。！]/u).some(s=>!notHere.test(s)&&venue.test(s.trim()));
   const prior=opening?'':last.solo;
   const talkTo=names.find(n=>!except.includes(n)&&new RegExp('^(?:喂[，, ]*)?'+escape(n)+'[！!，,：:？?、 ]|(?:对着?|问|喊|叫住)'+escape(n)+'(?:说|道|问|[，,：:。 ]|$)').test(heard+' '+stage));
   const requested=named.find(n=>new RegExp('(?:只(?:想|要)?(?:跟|和|对|让|留下?|有)|单独(?:跟|和|找|对)|私下(?:跟|和|对)|悄悄对|低声对|跟着|跟上|我随)'+escape(n)+'(?!和|、|还有|跟)').test(directions));
-  const restricted=(!opening&&alone.test(directions)||moving.test(directions))&&(!together.test(directions)||requested);
-  const arrivals=named.filter(n=>directions.split(n).slice(1).some(tail=>{
-    const action=tail.split(/[。；，,！!?？]/,1)[0];
-    return !/没有|没来|不会|并未|还没|不再|不想|别|不要|如果|是否/.test(action)&&arrival.test(action);
-  })||new RegExp('(?:叫来|遇见|遇到|叫进来)'+escape(n)).test(directions));
+  const restricted=(!release.test(directions)&&alone.test(directions)||moving.test(directions))&&(!together.test(directions)||requested);
+  const entrances=directions.split(/[。；，,！!]/u).filter(s=>!notHere.test(s)&&!/还没|别|不要|打算|等到|准备叫/.test(s));
+  const arrivals=named.filter(n=>entrances.some(s=>{
+    const i=s.indexOf(n);
+    if(i<0||/(?:等|想让|请|希望|说起|提起|要|不许)$/.test(s.slice(0,i)))return false;
+    return arrival.test(s.slice(i+n.length))||/(?:叫来|遇见|遇到|叫进来)$/.test(s.slice(0,i));
+  }));
+  for(const n of onStage(stage,names,last.labels)){
+    if(!except.includes(n)&&!arrivals.includes(n))arrivals.push(n);
+  }
   const single=restricted?(requested||(named.length===1?named[0]:!named.length&&previous.length===1&&!except.includes(previous[0])?previous[0]:'')):'';
   const keep=prior&&!except.includes(prior)&&!arrivals.some(n=>n!==prior)&&(!talkTo||talkTo===prior)&&!together.test(directions)&&!moving.test(directions);
   const focus=single||(keep?prior:'');

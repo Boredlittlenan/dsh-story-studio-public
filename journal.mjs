@@ -4,6 +4,9 @@ export class Journal {
   constructor(db){
     this.db=db;
     db.exec(`
+      CREATE TABLE IF NOT EXISTS story_defaults(identity TEXT PRIMARY KEY, sound TEXT, portrait TEXT);
+      CREATE TABLE IF NOT EXISTS story_local_sound(sid TEXT,mode TEXT,settings TEXT,PRIMARY KEY(sid,mode));
+      CREATE TABLE IF NOT EXISTS story_archive(kind TEXT,id TEXT,PRIMARY KEY(kind,id));
       CREATE TABLE IF NOT EXISTS story_bindings(sid TEXT PRIMARY KEY, options TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS story_projects(cwd TEXT PRIMARY KEY, created INTEGER, options TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS story_rounds(
@@ -112,6 +115,38 @@ export class Journal {
   calls(sid,id){
     const row=this.db.prepare('SELECT payload FROM story_inspections WHERE sid=? AND answerId=?').get(sid,id);
     return row?JSON.parse(inflateRawSync(row.payload).toString()):[];
+  }
+  voiceInUse(id){
+    const selected=cast=>cast?.voice===id;
+    for(const {sound} of this.db.prepare('SELECT sound FROM story_defaults WHERE sound IS NOT NULL').iterate())
+      if(selected(JSON.parse(sound).cast))return true;
+    for(const {settings} of this.db.prepare('SELECT options AS settings FROM story_bindings UNION ALL SELECT settings FROM story_local_sound').iterate())
+      if(Object.values(JSON.parse(settings).casting||{}).some(selected))return true;
+    return false;
+  }
+  defaults(identity){
+    const row=this.db.prepare('SELECT sound,portrait FROM story_defaults WHERE identity=?').get(identity);
+    return {sound:row?.sound?JSON.parse(row.sound):null,portrait:row?.portrait};
+  }
+  setDefault(identity,field,value){
+    if(!identity||!['sound','portrait'].includes(field))throw Error('请先选择开局或角色卡');
+    this.db.prepare('INSERT INTO story_defaults(identity,'+field+') VALUES(?,?) ON CONFLICT(identity) DO UPDATE SET '+field+'=excluded.'+field)
+      .run(identity,value?(field==='sound'?JSON.stringify(value):value):null);
+    this.db.prepare('DELETE FROM story_defaults WHERE identity=? AND sound IS NULL AND portrait IS NULL').run(identity);
+  }
+  switchSound(sid,config,mode){
+    const {voices={},casting={}}=config;
+    this.db.prepare('INSERT OR REPLACE INTO story_local_sound VALUES(?,?,?)').run(sid,config.mode,JSON.stringify({voices,casting}));
+    // Move unscoped legacy portraits to their original opening before leaving it.
+    this.db.prepare("UPDATE OR IGNORE story_faces SET actor=?||actor WHERE sid=? AND actor NOT LIKE '%/%'").run(config.mode+'/',sid);
+    const row=this.db.prepare('SELECT settings FROM story_local_sound WHERE sid=? AND mode=?').get(sid,mode);
+    return row?JSON.parse(row.settings):{voices:{},casting:{}};
+  }
+  archived(kind){
+    return this.db.prepare('SELECT id FROM story_archive WHERE kind=?').all(kind).map(r=>r.id);
+  }
+  archive(kind,id,remove){
+    this.db.prepare(remove?'INSERT OR IGNORE INTO story_archive VALUES(?,?)':'DELETE FROM story_archive WHERE kind=? AND id=?').run(kind,id);
   }
   portrait(sid,actor,photo){
     if(photo)this.db.prepare('INSERT OR REPLACE INTO story_faces VALUES(?,?,?)').run(sid,actor,photo);

@@ -126,3 +126,30 @@ test('演绎仅使用允许的单句提示，不采纳模型自填的任意说�
   assert.deepEqual(cast,trial);
   assert.equal(casting({casting:{a:cast}},'a',defaults([{id:'a'}])).voice,trial.voice);
 });
+
+test('个人音色管理核对云端类型、名称、引用与确认，公共音色不可改删',async t=>{
+  const {instance,api}=fixture(t);
+  await api('breeze',{key:'demo'});
+  await api('configure',{active:true,mode:'blank',thoughts:false,player:''});
+  const sent=[];
+  let current={...voice,voice_id:'voc_private',voice_type:'personal'};
+  instance.breeze.transport=async(url,init)=>{
+    assert.equal(url,'https://api.breeze.blue/v1/voices/voc_private');
+    if(init.method==='GET')return Response.json(current);
+    sent.push(init);return Response.json({status:'ok'});
+  };
+  const action={id:current.voice_id,current:current.name};
+  await api('breezeManage',{...action,name:'新声线'});
+  assert.equal(sent[0].method,'PATCH');
+  assert.equal(sent[0].body.get('name'),'新声线');
+  const remove={...action,remove:true,confirm:current.name};
+  await assert.rejects(api('breezeManage',{...remove,confirm:'其他'}),/完整/);
+  instance.j.setDefault('example','sound',{cast:{provider:'breeze',voice:action.id}});
+  await assert.rejects(api('breezeManage',remove),/仍有角色/);
+  instance.j.setDefault('example','sound',null);
+  await api('breezeManage',remove);
+  assert.equal(sent[1].method,'DELETE');
+  current.voice_type='default';
+  await assert.rejects(api('breezeManage',remove),/个人/);
+  assert.equal(sent.length,2);
+});

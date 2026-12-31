@@ -54,7 +54,7 @@ export class NativeStories {
     if(bound)return bound;
     const project=this.j.project(session.header.cwd);
     if(project&&session.header.createdAt>=project.created&&!session.header.isSeeded){
-      const config={...project.config,active:true};
+      const config={...project.config,voices:{},casting:{},active:true};
       this.j.put(session.id,config);
       return config;
     }
@@ -201,13 +201,65 @@ export class NativeStories {
     input.calls=[];
     const lens=this.lenses.get(session.id);
     if(!c.parent&&lens?.rev===c.rev&&lens.root===c.root&&lens.branch===c.branch)input.lens=lens.actor;
-    const engine=config.nativeActors!==false&&this.actors?this.actors.bind(session,runtime,selected.root):runtime;
-    const voiceDirection=id=>this.breeze?.ready&&config.casting?.[id]?.level!=='off'&&
-      casting(config,id,{},this.breeze.settings).provider==='breeze';
+    const names=Object.create(null),original=new Map();
+    for(const r of this.db.roleNames(c.branch)){
+      if(!original.has(r.id))original.set(r.id,r.name);
+      names[r.name]=original.get(r.id);
+    }
+    const engine=config.nativeActors!==false&&this.actors?this.actors.bind(session,runtime,selected.root,names):runtime;
+    const sound=this.breeze?.ready?this.preferences(session.id,c,config):null;
+    const voiceDirection=id=>sound&&sound.casting[id]?.level!=='off'&&
+      casting(sound,id,{},this.breeze.settings).provider==='breeze';
     yield* perform(engine,options,{db:this.db,c,config,input,voiceDirection,prepare:round=>{
       expect(this.live.get(session.id)===input&&this.db.cursor(selected.root).rev===selected.rev,'本轮已经失效');
       Object.assign(input,{round,c});
     }});
+  }
+  preferences(id,c,config,{photos=false}={}){
+    const actors=this.db.snapshot(c.branch).actors,identities=this.db.cardKeys(c.branch);
+    if(config.player&&identities[config.player])identities['@player']=identities[config.player];
+    const voices={},casting={},sources={},faces={},pictures={},local=photos?this.j.faces(id):{};
+    for(const actor of ['@director','@narrator','@player',...actors.map(a=>a.id)]){
+      const key=identities[actor],base=key?this.j.defaults(key):{};
+      const selected=actor==='@player'&&config.player?config.player:actor;
+      const custom=k=>config.voices?.[k]||config.casting?.[k];
+      const pick=custom(actor)?actor:custom(selected)?selected:null;
+      const pref=pick?{azure:config.voices?.[pick],cast:config.casting?.[pick]}:base.sound;
+      if(pref?.azure)voices[actor]=pref.azure;
+      if(pref?.cast)casting[actor]=pref.cast;
+      sources[actor]={local:!!pick,inherited:!!base.sound,canSave:!!key};
+      if(photos&&!actor.startsWith('@')){
+        const picture=local[config.mode+'/'+actor]??local[actor];
+        if(picture||base.portrait)faces[actor]=picture||base.portrait;
+        pictures[actor]={local:!!picture,inherited:!!base.portrait};
+      }
+    }
+    return {voices,casting,sources,faces,pictures};
+  }
+  // Explicit maintenance operation for transferring an existing cast. The Web
+  // endpoint never accepts a foreign session as the source of preferences.
+  saveDefaults(id,chosen){
+    const config=this.j.get(id);
+    expect(config,'当前会话尚未绑定故事');
+    const c=this.cursor(id,config),keys=this.db.cardKeys(c.branch);
+    if(config.player)keys['@player']=keys[config.player];
+    const changed=[],values=[];
+    for(const actor of chosen){
+      const cast=cleanCast(config.casting)[actor],azure=config.voices?.[actor];
+      if(!keys[actor]||!cast&&!azure)continue;
+      expect(!azure||voices.includes(azure),'无效声线');
+      values.push([keys[actor],{cast,azure}]);
+      changed.push(actor);
+    }
+    this.j.db.exec('SAVEPOINT cast_defaults');
+    try{
+      for(const [key,value] of values)this.j.setDefault(key,'sound',value);
+      this.j.db.exec('RELEASE cast_defaults');
+    }catch(error){
+      this.j.db.exec('ROLLBACK TO cast_defaults; RELEASE cast_defaults');
+      throw error;
+    }
+    return changed;
   }
   get canRead(){return !!(this.stage.speech||this.breeze?.ready)}
   async renderVoice(text,cast,part,signal,check){
@@ -260,6 +312,10 @@ export class NativeStories {
       const cast=p.provider==='breeze'?cleanCast({preview:p}).preview:{provider:'azure',azure:p.voice};
       const part={type:'dialogue',text:sampleLine,mood:p.mood};
       return {audio:await this.renderVoice(sampleLine,cast,part,signal)};
+    }
+    if(op==='breezeManage'){
+      expect(this.breeze?.ready&&config.active&&!busy,'请连接语音服务，等待本轮结束');
+      return this.breeze.manage(p,voice=>this.j.voiceInUse(voice));
     }
     if(['breezeList','breezeCredit','breezeDesign','breezeSave'].includes(op)){
       const b=this.breeze;
@@ -328,7 +384,10 @@ export class NativeStories {
     if(manage||['rewrite','edit','editSource','retry','rollback','choosePath','tree','inspect','portrait','faces'].includes(op)){
       const c=this.cursor(id,config);
       if(op==='tree')return this.tree(id,c);
-      if(op==='faces')return {faces:this.j.faces(id)};
+      if(op==='faces'){
+        const {faces}=this.preferences(id,c,config,{photos:true});
+        return {faces,names:this.db.snapshot(c.branch).actors.map(a=>[a.name,a.id])};
+      }
       if(op==='inspect'){
         const r=p.messageId?this.j.round(id,p.messageId):this.j.lastVisible(id,c.branch,c.tip);
         if(!r)return {calls:[]};
@@ -367,7 +426,12 @@ export class NativeStories {
         expect(this.db.snapshot(c.branch).actors.some(x=>x.id===p.actor),'未知角色');
         const photo=p.photo;
         expect(typeof photo==='string'&&(!photo||photo.length<41000&&/^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/]+=*$/.test(photo)),'请使用缩小后的头像');
-        this.j.portrait(id,p.actor,photo);
+        if(p.saveDefault){
+          expect(!this.j.last(id),'开演后只能设置本局头像');
+          this.j.setDefault(this.db.cardKeys(c.branch)[p.actor],'portrait',photo);
+        }
+        this.j.portrait(id,p.actor,'');
+        this.j.portrait(id,config.mode+'/'+p.actor,p.saveDefault?'':photo);
         return {ok:true};
       }
       if(op==='choosePath'){
@@ -410,7 +474,7 @@ export class NativeStories {
           if(seq||!item.user)return {active:false};
           const c=cursor??=this.cursor(id,config);
           const draft=this.j.draft(id,item.messageId,c);
-          return draft?{active:true,draft:true,hidden:draft.hidden,rev:c.rev}:{active:false};
+          return draft?{active:true,draft:true,hidden:draft.hidden,rev:c.rev,branch:c.branch}:{active:false};
         }
         const c=cursor??=this.cursor(id,config);
         const route=this.routes(id,c).get(r.answerId);
@@ -429,7 +493,20 @@ export class NativeStories {
     }
     const read=['panel','search','exportOpening','exportText','exportState','addressLog','speak','checkOpening','adopt'];
     if(!read.includes(op))expect(!busy,'请先停止本轮生成');
-    if(op==='configure'){
+    if(op==='editSetting'||op==='discardDraft'){
+      const c=this.cursor(id,config);
+      expect(p.rev===c.rev&&p.branch===c.branch&&config.active,'当前分支已变化或未启用故事');
+      if(op==='discardDraft'){
+        const draft=this.j.draft(id,p.messageId,c);
+        expect(draft&&!draft.hidden,'未完成的消息已变化');
+        this.j.supersede(id,p.messageId);
+      }else this.db.editSetting(c,p,config.player);
+      this.pending.delete(id);this.lenses.delete(id);
+    }else if(op==='archive'){
+      expect(['book','opening'].includes(p.kind)&&typeof p.remove==='boolean','请选择资料');
+      if(p.kind==='opening')this.db.readOpening(p.book);else this.db.readWorldbook(p.book);
+      this.j.archive(p.kind,p.book,p.remove);
+    }else if(op==='configure'){
       const {mode,player,active,thoughts,project}=p;
       expect(mode==='blank'||typeof mode==='string'&&/^book:[a-f0-9]{64}$/.test(mode),'请选择有效的开局');
       expect(typeof active==='boolean'&&typeof thoughts==='boolean'&&typeof player==='string','设置不完整');
@@ -438,17 +515,42 @@ export class NativeStories {
       expect(!player||this.db.snapshot(c.branch).actors.some(a=>a.id===player),'请选择玩家身份');
       const assigned={};
       for(const [key,value] of Object.entries(p.voices??{}))if(voices.includes(value))assigned[key]=value;
-      config={...config,active,mode,player,thoughts,voices:assigned};
-      if(p.casting)config.casting=cleanCast(p.casting);
+      const switchBook=config.mode!==mode;
+      const sound=switchBook?this.j.switchSound(id,config,mode):{voices:assigned,casting:cleanCast(p.casting??config.casting)};
+      if(!switchBook&&player!==config.player){
+        delete sound.casting['@player'];delete sound.voices['@player'];
+      }
+      config={...config,active,mode,player,thoughts,...sound};
       if(typeof p.spatial==='boolean')config.spatial=p.spatial;
       if(typeof p.offstage==='boolean')config.offstage=p.offstage;
       if(config.offstage===false||!active||config.player===this.lenses.get(id)?.actor)this.lenses.delete(id);
       if(typeof p.nativeActors==='boolean')config.nativeActors=p.nativeActors;
+      if(typeof p.purge==='boolean')config.purge=p.purge;
       this.j.put(id,config);
       if(session.header.cwd&&typeof project==='boolean'){
         const basePlayer=player&&mode!=='blank'&&/^role-\d+$/.test(player)?player:'';
-        this.j.setProject(session.header.cwd,project?{...config,player:basePlayer,active:true,parent:undefined}:null);
+        this.j.setProject(session.header.cwd,project?{...config,voices:{},casting:{},player:basePlayer,active:true,parent:undefined}:null);
       }
+    }else if(op==='voiceSetting'){
+      const c=this.cursor(id,config),actor=p.actor;
+      expect(c.rev===p.rev&&p.mode===config.mode,'版本已变化，请刷新');
+      expect(['@narrator','@director','@player'].includes(actor)||this.db.snapshot(c.branch).actors.some(a=>a.id===actor),'请选择角色');
+      const key=actor==='@player'&&config.player?config.player:actor;
+      const next={...config,voices:{...config.voices},casting:{...config.casting}};
+      if(key===config.player){delete next.voices['@player'];delete next.casting['@player']}
+      const cast=cleanCast({[key]:p.cast})[key];
+      if(!p.reset)expect(cast&&(cast.provider==='breeze'?cast.voice:voices.includes(p.azure)),'请选择有效的声线');
+      const value=p.reset?null:{cast,azure:voices.includes(p.azure)?p.azure:undefined};
+      if(p.saveDefault){
+        expect(!this.j.last(id),'开演后只能设置本局声线');
+        this.j.setDefault(this.db.cardKeys(c.branch)[key],'sound',value);
+      }
+      delete next.voices[key];delete next.casting[key];
+      if(value&&!p.saveDefault){
+        next.casting[key]=value.cast;
+        if(value.azure)next.voices[key]=value.azure;
+      }
+      this.j.put(id,next);config=next;
     }else if(op==='breeze'){
       expect(this.breeze,'当前环境不支持存储语音设置');
       await this.breeze.configure(p,!!this.stage.speech);
@@ -468,12 +570,14 @@ export class NativeStories {
       this.azureCache=new AudioCache();
     }else if(op==='importOpening'){
       const {id:book}=this.db.installOpening(p.data);
+      this.j.archive('opening',book,false);
       return {library:this.db.library(),book};
     }else if(op==='readWorldbook'){
       return this.db.readWorldbook(p.book);
     }else if(op==='saveWorldbook'){
       const saved=this.db.saveWorldbook(p.data);
-      return {saved,shelf:this.db.worldbooks()};
+      this.j.archive('book',saved.id,false);
+      return {saved,shelf:this.db.worldbooks().filter(b=>!this.j.archived('book').includes(b.id))};
     }else if(op==='setMilestone'){
       const c=this.cursor(id,config);
       expect(p.rev===c.rev&&config.active&&!busy,'版本有变动或正在生成，请稍后再试');
@@ -497,7 +601,7 @@ export class NativeStories {
       const render=op==='speak'?(text,who,part,c,check)=>{
         expect(config.active,'请在故事模式下朗读');
         // Authoritative casting and mood come from this exact branch, never from client text.
-        const cast=casting(config,who,defaults(this.db.snapshot(c.branch).actors),this.breeze?.settings);
+        const cast=casting(this.preferences(id,c,config),who,defaults(this.db.snapshot(c.branch).actors),this.breeze?.settings);
         return this.renderVoice(text,cast,part,signal,check);
       }:null;
       const result=await this.stage.handle(nativeId(id),{...p,mode:config.mode,showThoughts:config.thoughts,spatial:config.spatial},render);
@@ -507,15 +611,21 @@ export class NativeStories {
     const view=this.stage.view(c,Infinity,config.thoughts);
     const info=db.snapshot(c.branch);
     const currentBook=config.mode.startsWith('book:')?db.worldId(c.branch)??config.mode.slice(5):null;
-    const world=openingWorld(db.activeWorld(c.branch),info.fields);
+    const rawWorld=db.activeWorld(c.branch),world=openingWorld(rawWorld,info.fields);
     const cards=info.actors.map(person=>{
       const body=db.roleCard(c.branch,person.id);
       const {desire,conflict}=tendenciesFor({person,fields:info.fields,card:body,entries:world});
       return {id:person.id,body,desire,conflict};
     });
-    return {...view,currentBook,shelf:db.worldbooks(),links:db.worldLinks(c.branch),progress:db.progress(c.branch),faces:this.j.faces(id),fields:info.fields,config,started:!!this.j.last(id),busy,region:this.region||'',speechWarning:this.speechWarning,
+    const {faces,pictures,...sound}=this.preferences(id,c,config,{photos:true});
+    const links=db.worldLinks(c.branch),hidden=new Set(this.j.archived('opening')),removed=new Set(this.j.archived('book'));
+    const aliases=db.roleNames(c.branch);
+    const shelf=db.worldbooks().map(b=>!b.eligible?b:{...b,eligible:[...new Set(b.eligible.map(n=>info.actors.find(a=>a.id===aliases.find(r=>r.name===n)?.id)?.name??n))]});
+    const archive={opening:view.library.filter(b=>hidden.has(b.id)),book:shelf.filter(b=>removed.has(b.id))};
+    const library=view.library.filter(b=>!hidden.has(b.id)||config.mode==='book:'+b.id||b.id===currentBook);
+    return {...view,sound,pictures,archive,library,currentBook,shelf:shelf.filter(b=>!removed.has(b.id)||links.some(l=>l.id===b.id)),links,progress:db.progress(c.branch),faces,fields:info.fields,config,started:!!this.j.last(id),busy,region:this.region||'',speechWarning:this.speechWarning,
       speech:this.canRead,azure:!!this.stage.speech,breeze:this.breeze?.info()??{ready:false},
       cwd:session.header.cwd,project:!!this.j.project(session.header.cwd),canSpawn:!!this.actors?.available(),
-      error:this.errors.get(id),cards,world};
+      error:this.errors.get(id),cards,world,ruleIndices:world.map(w=>rawWorld.indexOf(w))};
   }
 }

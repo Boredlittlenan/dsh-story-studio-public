@@ -102,7 +102,7 @@ export function createReader({api,makeAudio=()=>new Audio(),notify=()=>{}}){
       const lines=selectLines(part?[part]:detail.parts,kind);
       const load=item=>{
         const who=voiceKey(item);
-        return request('speak',{n:item.n,part:item.i,voice:panel.config.voices[who]||panel.defaults[who],rev})
+        return request('speak',{n:item.n,part:item.i,voice:(panel.sound||panel.config).voices[who]||panel.defaults[who],rev})
           .catch(error=>({error}));
       };
       let next;

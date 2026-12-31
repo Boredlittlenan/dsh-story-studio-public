@@ -147,7 +147,7 @@ export class Stage {
           }
         }else if(op==='role'){
           const name=text(p.name,40);
-          expect(!name.includes('\n')&&!actors.some(a=>a.name===name),'请用不重复的单行角色名');
+          expect(!name.includes('\n')&&!db.roleNames(c.branch).some(a=>a.name===name),'请用不重复的单行角色名');
           c=db.say(c,{kind:'direction',text:'导演加入角色 · '+name,events:[role(randomUUID(),name,text(p.text))]});
         }else if(op==='scene'){
           const body=text(p.text);
@@ -160,21 +160,30 @@ export class Stage {
           const partner=kind==='relationship'&&p.relation==='spouse';
           if(partner)expect(target&&actor!==p.target,'请指定关系的另一方');
           const term=partner?relationTerm({married:true,gender:p.gender}):'';
-          const body=partner?target.name+'是我的'+term:text(p.text,1800);
+          const body=partner?target.name+'是我的'+term:text(p.text,kind==='relationship'?240:1800);
+          if(kind==='relationship')expect(target,'请选择关系对象');
           expect(['world','profile','relationship','observation','address'].includes(kind),'不支持的设定类型');
           expect(kind==='world'||cast.includes(actor),'请选择角色');
           const slot=kind==='relationship'&&target?'关系':text(p.slot,46);
           let event;
           if(kind==='address'){
             expect(cast.includes(p.target)&&p.target!==actor,'请选择另一位角色');
-            const forms=body.split(/[、,，]/u).map((x,i)=>({name:x.trim(),when:i?'备选':'通常'}));
+            const old=db.addresses(c.branch,actor,{target:p.target,scene:slot,use:p.use??'direct'})[0]?.forms||[];
+            const forms=[...old];
+            for(const name of body.split(/[、,，]/u).map(x=>x.trim()).filter(Boolean)){
+              if(!forms.some(f=>f.name===name))forms.push({name,when:forms.length?'备选':'通常'});
+            }
+            expect(forms.length>old.length&&forms.length<=24&&forms.every(f=>f.name.length<=32),'请添加新的称呼，每项至多 32 字，每组最多 24 项');
             event=addressChange({key:randomUUID(),speaker:actor,target:p.target,scene:slot,use:p.use,forms,basis:'player',reason:'玩家指定'});
           }else if(kind==='relationship'&&target){
             expect(actor!==p.target,'请指定另一位角色');
             event=field(actor,kind,'tie.'+p.target,partner?body:target.name+'是我的'+body);
           }
           else event=field(kind==='world'?'@world':actor,kind,'manual.'+kind+'.'+slot,body);
-          c=db.say(c,{kind:'direction',text:'导演补充 · '+slot+' · '+body,events:[event]});
+          const prior=db.snapshot(c.branch).fields.find(r=>r.owner===event.owner&&r.slot===event.slot);
+          if(kind==='profile'&&['亲密倾向','冲突倾向'].includes(slot)&&body==='跟随设定'){
+            if(prior)c=db.editSetting(c,{key:prior.key,reset:true});
+          }else c=db.say(c,{kind:'direction',text:'导演补充 · '+slot+' · '+body,events:[event],versioned:!!prior});
         }else{
           expect(['reply','retry'].includes(op),'未知操作');
           const reroll=op==='retry';

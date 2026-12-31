@@ -185,7 +185,7 @@ export function exportSettings(pack,rows,{current=false,title}={}){
     const name=names.get(x.owner);
     const own=rows.filter(r=>r.owner===x.owner);
     const description=x.body.startsWith(name+'\n')?x.body.slice(name.length+1):x.body;
-    const card=[description,...own.filter(r=>r.kind==='profile').map(r=>r.body)].join('\n');
+    const card=[description,...own.filter(r=>r.kind==='profile'&&!(r.body==='跟随设定'&&['manual.profile.亲密倾向','manual.profile.冲突倾向'].includes(r.slot))).map(r=>r.body)].join('\n');
     const memories=own.filter(r=>r.kind==='observation'&&(r.n===0||r.slot?.startsWith('manual.observation.'))).map(r=>r.body);
     return {name,card,memories};
   });

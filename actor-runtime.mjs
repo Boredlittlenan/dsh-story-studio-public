@@ -4,6 +4,35 @@ import {name as preset} from './identity.mjs';
 const belongs=(header,parent)=>header?.origin==='subagent'&&header.parentSession===parent.id&&header.agentPreset===preset;
 const authority=agent=>({kind:'ancestor',agent});
 
+// Read only DSH-attributed system blocks in this invocation. No disk access,
+// inherited prompt, tools, other plugin messages or unlabelled history.
+const promptNames=new Set(['dsh-purge','dsh-purge-tail','dsh-purge:post','dsh-purge-boost']);
+export function withPurge(request,source,call,enabled=true){
+  if(!enabled){call.purge={disabled:true};return request}
+  const active=new Map();
+  for(const msg of source.messages??[]){
+    if(msg?.role!=='system'||msg.source?.kind!=='system-prompt')continue;
+    const meta=msg.source;
+    if(meta.reset||!Array.isArray(meta.sections))active.clear();
+    if(!Array.isArray(meta.sections))continue;
+    for(const section of meta.sections){
+      if(!promptNames.has(section?.name))continue;
+      const {name,state,order,contentIndex}=section;
+      active.delete(name);
+      if(state!=='active'||!Number.isInteger(contentIndex)||!Array.isArray(msg.content))continue;
+      const block=msg.content[contentIndex];
+      if(block?.type==='text'&&typeof block.text==='string'&&block.text.trim())
+        active.set(name,{order:Number.isFinite(order)?order:0,text:block.text});
+    }
+  }
+  const parts=[...active.values()].sort((a,b)=>a.order-b.order);
+  const text=parts.map(s=>s.text).join('\n\n');
+  // The journal / UI needs a delivery receipt, never a copy of private prompts.
+  call.purge={sections:parts.length,chars:text.length};
+  if(!text)return request;
+  return {...request,messages:[{role:'system',content:[{type:'text',text}]},...request.messages]};
+}
+
 // DSH owns each durable child. Activations and per-call requests are short lived.
 // The catalog is scoped to the direct parent (not inherited by a DSH fork).
 export class ActorRuntime {
@@ -43,13 +72,13 @@ export class ActorRuntime {
       this.ctx.get('sessionProjections')?.getProjections&&this.ctx.get('sessionPersistence')?.stat&&
       this.ctx.get('sessionQuery')&&spawn?.continuable&&spawn.inheritsParentContext===false);
   }
-  bind(session,model,root){
+  bind(session,model,root,labels={}){
     if(!this.available())return model;
     const parent=this.ctx.get('agents')?.get(session.id);
     if(!parent||parent.session!==session||!parent.inbox?.remove)return model;
     return {
       adapterStream:req=>model.adapterStream(req),
-      actorStream:(req,call)=>this.#start(parent,req,call,root)
+      actorStream:(req,call,purge)=>this.#start(parent,req,call,root,purge,labels[call.name]||call.name)
     };
   }
   intercept(model,options){
@@ -69,7 +98,8 @@ export class ActorRuntime {
     signal.throwIfAborted();
     // Never concatenate the child's DSH transcript. The request is reconstructed
     // from the selected branch, effective memories and this actor's witnesses.
-    for await(const part of model.adapterStream({...job.request,signal})){
+    const request=withPurge({...job.request,signal},options,job.call,job.purge);
+    for await(const part of model.adapterStream(request)){
       signal.throwIfAborted();
       if(part.type.startsWith('tool-')||part.type==='block-start'&&part.block?.type==='tool-call')
         throw Error('角色子会话不执行工具');
@@ -117,23 +147,23 @@ export class ActorRuntime {
       await job.continuation.promise;
     }};
   }
-  async *#start(parent,request,call,root){
+  async *#start(parent,request,call,root,purge,original){
     const service=this.ctx.get('subagents');
     const controller=new AbortController();
     const signal=AbortSignal.any([request.signal,controller.signal].filter(Boolean));
     signal.throwIfAborted();
-    const slot=JSON.stringify([parent.id,root,call.name]);
+    const slot=JSON.stringify([parent.id,root,original]);
     if(this.#reservations.has(slot))throw Error('该角色正在接话，请稍后重试');
     this.#reservations.add(slot);
     const frames=[];
     let wake=Promise.withResolvers(),closed=false,failure,receipt,childId;
     const emit=part=>{frames.push(part);wake.resolve()};
-    const job={parent,request,signal,emit,claimed:false};
+    const job={parent,request,signal,emit,claimed:false,call,purge};
     const abort=()=>wake.resolve();
     signal.addEventListener('abort',abort,{once:true});
     try{
       const prefix='cast-'+root.slice(0,12)+'-';
-      const entry=await this.#lookup(parent,prefix,call.name,signal);
+      const entry=await this.#lookup(parent,prefix,original,signal);
       signal.throwIfAborted();
       childId=entry?.id??randomUUID();
       this.#jobs.set(childId,job);
@@ -143,7 +173,7 @@ export class ActorRuntime {
       const prompt=[{type:'text',text:'本次扮演「'+call.name+'」。本轮的可见资料和角色要求由故事模式单独提供。'}];
       receipt=entry?await this.#resume(service,entry,job,prompt):await service.startActivation({
         parent,childId,provider:'spawn',delivery:'caller',signal,
-        name:prefix+childId.slice(0,8),label:call.name,
+        name:prefix+childId.slice(0,8),label:original,
         agentPreset:preset,maxDepth:service.resolveMaxDepth(),
         agentOptions:{provider,model,reasoningEffort,maxTokens,temperature},prompt
       });

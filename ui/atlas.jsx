@@ -1,5 +1,6 @@
 import React,{useState,useRef,useEffect} from 'react';
 import {Icon,Btn} from './icon.jsx';
+import {Manage} from './manage.jsx';
 import {Seal} from './illustration.jsx';
 
 export const category=label=>/父|母|爸|妈|爹|兄|姊|哥|姐|弟|妹|女儿|儿子|侄|姨|叔|舅|婶|孙|爷|奶|妻|夫|亲属|长辈|表亲/.test(label)?'kin':
@@ -7,7 +8,7 @@ export const category=label=>/父|母|爸|妈|爹|兄|姊|哥|姐|弟|妹|女儿
 export const kinds={kin:'家人',work:'工作与学业',other:'其他往来'};
 const unique=a=>[...new Set(a)];
 
-function Address({item:e,byId,read,rev}){
+function Address({item:e,byId,read,rev,data,write,busy}){
   const [history,set]=useState(null);
   const token=useRef(0);
   useEffect(()=>{token.current++;set(null)},[rev]);
@@ -23,12 +24,13 @@ function Address({item:e,byId,read,rev}){
     </div>
     <small>{e.scene} · {e.use==='direct'?'当面':'转述'}</small>
     {e.forms.map(f=><div key={f.name} className="sl-facet"><b>{f.name}</b><small>{f.when}</small></div>)}
+    <Manage row={e} {...{data,write,busy}}/>
     {!history&&e.reason&&<p className="sl-basis">{e.reason}</p>}
     {history&&<div className="sl-log">{history.map(r=><article key={r.key}><small>{r.n?'第 '+r.n+' 条记录':'开局'}</small><strong>{r.forms.map(f=>f.name).join(' / ')}</strong>{r.reason&&<p>{r.reason}</p>}</article>)}</div>}
   </div>
 }
 
-export function Network({actor,data,read,pick,addAddress,initialPeer}){
+export function Network({actor,data,read,write,busy,pick,addAddress,initialPeer}){
   const [selected,select]=useState(initialPeer||''),[page,go]=useState(null),[list,setList]=useState(false);
   const byId=id=>data.actors.find(a=>a.id===id)?.name||'未知';
   const links=data.fields.filter(e=>e.kind==='relationship'||e.kind==='address').map(e=>{
@@ -81,7 +83,8 @@ export function Network({actor,data,read,pick,addAddress,initialPeer}){
         <div className="sl-arcs">{!current.forward&&!current.reverse?<small>关系待定</small>:[current.forward,current.reverse].map((label,i)=><div key={i} title={label||'还没有关系设定'}>{label||'未设定'}<i/></div>)}</div>
         <button title={'查看'+byId(current.id)+'的关系'} onClick={()=>pick(current.id)}><Seal name={byId(current.id)}/><strong>{byId(current.id)}</strong></button>
       </div>
-      {current.rules.map(e=><Address key={e.key} {...{item:e,byId,read,rev:data.rev}}/>)}
+      {links.filter(e=>e.kind==='relationship'&&(e.owner===current.id||e.target===current.id)).map(row=><Manage key={row.key} {...{row,data,write,busy}}/>)}
+      {current.rules.map(e=><Address key={e.key} {...{item:e,byId,read,rev:data.rev,data,write,busy}}/>)}
       {!current.rules.length&&<small className="sl-no-terms">还没有记录这两人的称呼。</small>}
     </section>
   </div>
@@ -133,13 +136,13 @@ export function Memory({data,read,write,actor,initial=''}){
         <div className="sl-row sl-moment"><strong>{n?'# '+n:'开局'}</strong><span>{unique(group.map(r=>r.speaker).filter(Boolean)).join('、')||'记忆记录'}</span><span className="sl-space"/><small>{group.length} 条</small></div>
         {[...group].reverse().map(r=><div key={r.key} className="sl-fragment">
           <div className="sl-row"><Icon i={marks[r.kind]||'text'} size={15}/><small>{r.tags.join(' · ')}{r.edited?' · 已编辑':''}</small><span className="sl-space"/>
-            <Btn i="edit" label="编辑记忆" onClick={()=>change(r.key)}/><Btn i="trash" label="删除记忆" onClick={()=>write('deleteMemory',{actor,key:r.key})}/>
+            <Btn i="edit" label="编辑记忆" onClick={()=>change(r.key)}/><Btn i="trash" label="删除记忆" onClick={()=>{if(!['world','relationship','profile'].includes(r.kind)||window.confirm('仅让当前角色忘记，不会删除原设定。要继续吗？'))write('deleteMemory',{actor,key:r.key})}}/>
           </div>
           {edit===r.key?<form onSubmit={e=>save(e,r)}>
             <textarea name="body" required aria-label="记忆内容" maxLength={r.limit} defaultValue={r.body}/>
             <label>关键词<input name="words" defaultValue={r.words.join('、')}/></label>
             <label>标签<input name="tags" defaultValue={r.tags.join('、')}/></label>
-            <div className="sl-row"><small>用顿号分隔，修改正文时重建索引</small><span className="sl-space"/><Btn label="取消" i="close" onClick={()=>change(null)}/><Btn i="check" type="submit" label="保存记忆"/></div>
+            <div className="sl-row"><small>只修改该角色的记忆。用顿号分隔，修改正文时重建索引</small><span className="sl-space"/><Btn label="取消" i="close" onClick={()=>change(null)}/><Btn i="check" type="submit" label="保存记忆"/></div>
           </form>:<><p><Highlight body={r.body} query={hits.query}/></p>{!dense&&<div className="sl-chips">{r.words.slice(0,6).map(w=><button key={w} aria-pressed={query===w} onClick={()=>{filter(query===w?'':w);scroll()}}>{w}</button>)}</div>}</>}
         </div>)}
       </article>)}</div>

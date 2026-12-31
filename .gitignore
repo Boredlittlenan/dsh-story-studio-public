@@ -59,9 +59,12 @@ breeze-speech.json
 breeze-usage.json
 *-speech.json.*
 breeze-usage.json.*
+!assets/books.png
 !assets/branches.png
+!assets/card-voice.png
 !assets/design.png
 !assets/dialogue.png
+!assets/edit.png
 !assets/emotion.png
 !assets/perspectives.png
 !assets/relations.png

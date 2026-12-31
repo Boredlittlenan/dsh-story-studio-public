@@ -2,7 +2,7 @@ import React,{useState,useEffect,useRef,useLayoutEffect,useMemo} from 'react';
 import {Btn,Icon} from './icon.jsx';
 import {pathLayout} from './paths.mjs';
 
-const kinds={world:'世界书更新',original:'主线',editMemory:'修改记忆',forget:'删除记忆',rewind:'回退',retry:'重新生成',fork:'新分支',edit:'修改发言',rewrite:'改写正文'};
+const kinds={settings:'设定修订',world:'世界书更新',original:'主线',editMemory:'修改记忆',forget:'删除记忆',rewind:'回退',retry:'重新生成',fork:'新分支',edit:'修改发言',rewrite:'改写正文'};
 const title=v=>v.title||kinds[v.action]||'故事版本';
 const point=v=>'V'+v.number+' · '+title(v);
 const caption={scene:'场景',dialogue:'对白',action:'动作'};
@@ -144,7 +144,7 @@ export function Paths({id,data,read,refresh,branch}){
     }else if(mode==='renamePath')write(current.title);
     edit(mode);
   });
-  const changes=parts.filter(p=>p.original!==p.text).map(({n,i,text})=>({n,i,text}));
+  const changes=parts.filter(p=>p.remove||p.original!==p.text).map(({n,i,text,remove})=>({n,i,text,remove}));
   const resend=form==='edit'||form==='rewrite';
   const label={jump:'定位轮次',edit:'重演这一轮',rewrite:'保存改写',renamePath:'保存名称',deletePath:'确认删除',forkPath:'新建并采用'}[form];
   function submit(e){
@@ -189,13 +189,16 @@ export function Paths({id,data,read,refresh,branch}){
           placeholder={'0 至 '+byTurn.length+' 轮，0 为开局'} value={draft} onChange={e=>write(e.target.value)}/>:
         form==='deletePath'?<p>删除「{point(current)}」并切换到其他分支？其余分支不变，可从「已删除」恢复。</p>:
         form==='edit'?<label>玩家发言<textarea autoFocus value={draft} maxLength={16000} onChange={e=>write(e.target.value)}/></label>:
-        form==='rewrite'?parts.map((p,i)=><label key={p.n+':'+p.i}>{p.name} {caption[p.type]}
-          <textarea maxLength={2000} value={p.text} onChange={e=>setParts(parts.map((v,j)=>j===i?{...v,text:e.target.value}:v))}/>
-        </label>):<input autoFocus aria-label="分支名称" placeholder="分支名（可选）" maxLength={60} value={draft} onChange={e=>write(e.target.value)}/>}
+        form==='rewrite'?parts.map((p,i)=><div key={p.n+':'+p.i}>
+          <div className="sl-row"><span className="sl-space">{p.name} {caption[p.type]}{p.remove?' · 将删除':''}</span>
+            {p.type!=='scene'&&<Btn i={p.remove?'rewind':'trash'} label={(p.remove?'恢复':'删除')+'这段'+caption[p.type]} onClick={()=>setParts(parts.map((v,j)=>j===i?{...v,remove:!p.remove}:v))}/>}
+          </div>
+          {!p.remove&&<textarea aria-label={(p.name||'')+caption[p.type]} maxLength={2000} value={p.text} onChange={e=>setParts(parts.map((v,j)=>j===i?{...v,text:e.target.value}:v))}/>}
+        </div>):<input autoFocus aria-label="分支名称" placeholder="分支名（可选）" maxLength={60} value={draft} onChange={e=>write(e.target.value)}/>}
         {resend&&<small>{form==='edit'?'用新发言重新生成本轮。':'直接改写公开段落，保留本轮角色与设定变化，不调用模型。'}自动切到新分支，原文和后续保留在原分支。</small>}
         <div className="sl-row"><span className="sl-space"/><Btn i="close" label="取消编辑" onClick={clear}>取消</Btn>
           <Btn i={form==='deletePath'?'trash':'check'} cls="sl-accent" type="submit" label={label}
-            disabled={locked||form==='edit'&&!draft.trim()||form==='rewrite'&&(!changes.length||changes.some(p=>!p.text.trim()))}>{label}</Btn></div>
+            disabled={locked||form==='edit'&&!draft.trim()||form==='rewrite'&&(!changes.length||changes.some(p=>!p.remove&&!p.text.trim()))}>{label}</Btn></div>
       </form>}
       {error&&<span role="alert">{error}</span>}
       {locked&&<small>{!data.config.active?'启用故事后可编辑':data.busy?'正在生成，请稍候…':'正在同步…'}</small>}

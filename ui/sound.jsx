@@ -68,6 +68,18 @@ function Library({cloud,data,cast,apply,audio,request,Pick,busy}){
   const [filter,change]=useState({source:'all',gender:'',search:'',allLanguages:false});
   const [page,setPage]=useState({items:[]}),[loading,pending]=useState(false),[error,warn]=useState('');
   const order=useRef(0);
+  const [operation,editVoice]=useState(null),[saving,saveVoice]=useState(false);
+  async function submit(e){
+    e.preventDefault();
+    const {v,remove}=operation;
+    const value=new FormData(e.currentTarget).get('value').trim();
+    warn('');saveVoice(true);audio.stop();
+    try{
+      await request('breezeManage',{id:v.id,current:v.name,remove,...remove?{confirm:value}:{name:value}});
+      editVoice(null);await load(false);
+    }catch(e){warn(e.message)}
+    finally{saveVoice(false)}
+  }
   const load=async more=>{
     const seq=++order.current;
     pending(true);warn('');
@@ -96,6 +108,14 @@ function Library({cloud,data,cast,apply,audio,request,Pick,busy}){
         <Pick label="声线筛选" value={filter.gender} items={[[ '', '声线' ],...Object.entries(genders)]} onChange={gender=>update({gender})}/>
         <button type="button" aria-pressed={!filter.allLanguages} onClick={()=>update({allLanguages:!filter.allLanguages})}>中文</button></>}
     </div>
+    {cloud&&operation&&<form key={operation.v.id+operation.remove} className="sl-setting" onSubmit={submit}>
+      <strong>{operation.remove?'删除云端个人音色':'修改云端名称'} · {operation.v.name}</strong>
+      <small>{operation.remove?'删除会影响此账号的所有设备与项目，插件无法恢复。只想换声线可在当前角色上另选。':'修改会同步到 BreezeBlue 音色库，已保存的角色分配沿用原名称。'}</small>
+      <label>{operation.remove?'输入完整名称确认删除':'新名称'}<input name="value" autoComplete="off" maxLength={80} defaultValue={operation.remove?'':operation.v.name} required/></label>
+      <div className="sl-row"><Btn i="close" label="取消音色操作" disabled={saving} onClick={()=>{warn('');editVoice(null)}}>取消</Btn>
+        <Btn type="submit" i={operation.remove?'trash':'save'} label={operation.remove?'确认删除云端音色':'保存云端名称'} disabled={saving||busy}>{operation.remove?'删除云端音色':'保存名称'}</Btn></div>
+      {error&&<small role="alert">{error}</small>}
+    </form>}
     <div className="sl-v-catalog" aria-label="音色库" aria-busy={loading}>
       {items.map(v=>{
         const sample=cloud?{provider:'breeze',voice:v.id,...art(cast)}:{voice:v.id};
@@ -107,6 +127,10 @@ function Library({cloud,data,cast,apply,audio,request,Pick,busy}){
             <span><b>{v.name}</b>{cloud&&<small>{[v.personal&&'我的',genders[v.gender],ageNames[v.age],...(v.tags||[]).map(t=>toneNames[t]),v.language!=='zh'&&v.language].filter(Boolean).join(' · ')||'普通话'}</small>}</span>
             {selected&&<Icon i="check"/>}
           </button>
+          {cloud&&v.personal&&<>
+            <Btn i="edit" disabled={saving||busy} label={'修改云端名称 '+v.name} onClick={()=>{warn('');editVoice({v,remove:false})}}/>
+            <Btn i="trash" disabled={saving||busy} label={'删除云端音色 '+v.name} onClick={()=>{warn('');editVoice({v,remove:true})}}/>
+          </>}
         </div>;
       })}
       {error?<div role="alert">{error}<Btn label="重新读取音色" i="reload" onClick={()=>load(false)}/></div>:
@@ -202,13 +226,13 @@ function Space({audio,sample,data,configure,Choice,busy}){
     </div>
   </div>;
 }
-function Desk({who,cast,caption,photo,apply,settings,data,audio,request,Pick,busy,configure,Choice}){
+function Desk({scope,who,cast,caption,photo,apply,settings,data,audio,request,Pick,busy,configure,Choice}){
   const [service,source]=useState(cast.provider),[tab,select]=useState('library');
   const cloud=service==='breeze',ready=cloud?data.breeze.ready:data.azure;
   const audition=cast.provider==='breeze'?{...art(cast),provider:'breeze',voice:cast.voice}:{voice:cast.azure};
   const available=cast.provider==='breeze'?data.breeze.ready&&cast.voice:data.azure;
   const common={cast,audio,request,apply,busy};
-  const card=data.cards.find(c=>c.id===who)?.body.split('\n').slice(1).join('\n')||'';
+  const card=data.cards.find(c=>c.id===(who==='@player'?data.config.player:who))?.body.split('\n').slice(1).join('\n')||'';
   const modes=[['library','list','音色库'],...cloud?[['design','star','设计'],['style','motion','演绎']]:[],['space','speaker','空间']];
   return <section className="sl-v-desk sl-group">
     <div className="sl-v-current" data-playing={!!audio.preview}>
@@ -218,6 +242,7 @@ function Desk({who,cast,caption,photo,apply,settings,data,audio,request,Pick,bus
         <path key={i} style={{animationDelay:(i%7)*-.14+'s'}} d={'M'+(i*5+3)+' '+(21-v/2)+'v'+v}/>)}</svg>
       <Listen audio={audio} id={'current-'+who} sample={audition} title={'当前声线 '+caption} disabled={!available}/>
     </div>
+    {scope}
     <Switches label="浏览声源" items={Object.entries(services)} value={service} onChange={v=>{audio.stop();source(v);select('library')}}/>
     {!ready?<div className="sl-v-connect">
       <Icon i="voices" size={28}/><strong>{cloud?'为角色设计声音':'使用 Azure 声线'}</strong>
@@ -239,9 +264,27 @@ function Desk({who,cast,caption,photo,apply,settings,data,audio,request,Pick,bus
 
 export function Voice({data,roster,configure,write,audio,busy,Pick,Choice,request}){
   const [chosen,pick]=useState('@director'),[account,open]=useState(data.speech?'':'breeze'),anchor=useRef();
-  const roles=[['@director','导演'],['@narrator','旁白'],['@player','玩家'],...roster];
+  const player=roster.find(([id])=>id===data.config.player);
+  const roles=[['@director','导演'],['@narrator','旁白'],['@player',player?'玩家 · '+player[1]:'玩家'],...roster.filter(([id])=>id!==data.config.player)];
   const [who,caption]=roles.find(([id])=>id===chosen)||roles[0];
-  const cfg=data.config,get=id=>casting(cfg,id,data.defaults,data.breeze),cast=get(who);
+  const cfg=data.config,get=id=>casting(data.sound||cfg,id,data.defaults,data.breeze),cast=get(who);
+  const meta=data.sound?.sources?.[who]||{};
+  const [onlyHere,local]=useState(false);
+  const canSave=!data.started&&meta.canSave;
+  const saveDefault=canSave&&!onlyHere;
+  const title=who[0]==='@'&&!(who==='@player'&&cfg.player)?'开局默认':'角色卡默认';
+  const save=(params,shared=saveDefault)=>{
+    audio.stop();
+    return write('voiceSetting',{mode:cfg.mode,actor:who,saveDefault:shared,...params});
+  };
+  const scope=<div className="sl-identity">
+    <div className="sl-row"><b>{meta.local?'本局自定义':meta.inherited?title:'自动分配'}</b><span className="sl-space"/>
+      {meta.local&&<Btn label="恢复默认音色" i="rewind" disabled={busy} onClick={()=>save({reset:true},false)}>恢复默认</Btn>}
+      {saveDefault&&meta.inherited&&<Btn label="取消默认音色" i="trash" disabled={busy} onClick={()=>{if(window.confirm('取消'+title+'？跟随默认的会话也会更新。'))save({reset:true})}}/>}
+    </div>
+    {canSave?<Choice label={'修改'+title} value={saveDefault} onChange={on=>local(!on)}/>:null}
+    <small>{saveDefault?'选中的音色和演绎将作为默认。关闭上方开关可只设置本局。':'更改只对本局有效，不影响其他会话。'}</small>
+  </div>;
   const change=id=>{audio.stop();pick(id)};
   const settings=id=>{
     open(id);
@@ -250,8 +293,7 @@ export function Voice({data,roster,configure,write,audio,busy,Pick,Choice,reques
   const apply=patch=>{
     const next={...cast,...patch};
     const {provider,voice,label,level,direction}=next;
-    return configure({casting:{...cfg.casting,[who]:{provider,voice,label,level,direction}},
-      ...patch.azure?{voices:{...cfg.voices,[who]:patch.azure}}:{}});
+    return save({cast:{provider,voice,label,level,direction},azure:next.azure});
   };
   return <div className="sl-sound">
     <div className="sl-v-tools" ref={anchor}>
@@ -277,14 +319,14 @@ export function Voice({data,roster,configure,write,audio,busy,Pick,Choice,reques
           <div>{roles.map(([id,name])=>{
             const v=get(id);
             return <button key={id} type="button" aria-pressed={id===who} onClick={()=>change(id)}>
-              <Face name={name} photo={data.faces?.[id]}/>
+              <Face name={name} photo={data.faces?.[id==='@player'?cfg.player:id]}/>
               <span><b>{name}</b><small>{services[v.provider]} · {labelOf(v)}</small></span>
               {who===id&&<Icon i="voices"/>}
             </button>;
           })}</div>
         </div>
       </div>
-      <Desk key={who+':'+data.breeze.ready} photo={data.faces?.[who]} {...{who,cast,caption,apply,settings,data,audio,request,Pick,busy,configure,Choice}}/>
+      <Desk scope={scope} key={who+':'+data.breeze.ready+':'+cast.provider} photo={data.faces?.[who==='@player'?cfg.player:who]} {...{who,cast,caption,apply,settings,data,audio,request,Pick,busy,configure,Choice}}/>
     </div>
   </div>;
 }

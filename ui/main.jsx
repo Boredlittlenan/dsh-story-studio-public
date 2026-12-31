@@ -1,10 +1,10 @@
-import React,{useState,useEffect} from 'react';
+import React,{useState,useEffect,useRef} from 'react';
 import {Btn,Icon} from './icon.jsx';
 import {Panel} from './panel.jsx';
 import css from './story.css';
 import layout from './workspace.css';
 import sound from './sound.css';
-import {Cast,Pager,Projection} from './chat.jsx';
+import {Cast,Pager,Projection,shade} from './chat.jsx';
 import {createReader,watchTurns} from './reading.mjs';
 import {name,route,dataFolder} from '../identity.mjs';
 export {name};
@@ -43,7 +43,7 @@ export function apply(ctx){
     }),'story cast activity');
   });
   const refresh=id=>{
-    if(!id.endsWith('-turn'))reader.stop(id);
+    if(!id.endsWith('-turn')){reader.stop(id);pictures.delete(id)}
     revisions.dispatchEvent(new Event(id));
   };
   function useRefresh(id){
@@ -150,7 +150,7 @@ export function apply(ctx){
     const child=await ctx.uiWorkspace.connectWorkspace(workspace.workspaceId);
     open(child);
     for(let i=0;i<60;i++){
-      try{await selectMode(child,true);await api(child,'configure',{...config,player:config.mode.startsWith('book:')?config.player:'',project:true,active:true});refresh(child);return}
+      try{await selectMode(child,true);await api(child,'configure',{...config,voices:{},casting:{},player:config.mode.startsWith('book:')?config.player:'',project:true,active:true});refresh(child);return}
       catch(e){if(!/请先打开|等待会话连接/.test(e.message))throw e}
       await wait();
     }
@@ -171,8 +171,9 @@ export function apply(ctx){
     available:s=>!!s.sessionId,ui:{kind:'action',run:s=>side(s.sessionId)}}),'story command');
   const introduced=new Set();
   function Launch({storySid:id}){
-    const [info,set]=useState(null);
+    const [info,set]=useState(null),anchor=useRef();
     const tick=useRefresh(id),turn=useRefresh(id+'-turn'),audio=useAudio(id);
+    useSpeakers(id,info?.active,anchor,tick);
     useEffect(()=>{
       if(!info?.active)return;
       let off=false,timer;
@@ -210,7 +211,7 @@ export function apply(ctx){
       return ()=>{alive=false};
     },[id,tick]);
     const on=audio.mode!=='off';
-    return <span className="sl-inline">
+    return <span className="sl-inline" ref={anchor}>
       <Btn i="studio" label="打开故事侧栏" cls={info?.active?'sl-live':''} onClick={()=>side(id)}/>
       {info?.active&&info.speech&&<Btn i={audio.playing?'stop':on?'speaker':'muted'} aria-pressed={on}
         label={audio.playing?'停止本次朗读':on?'关闭自动朗读':'开启自动朗读'} cls={on?'sl-live':''}
@@ -239,22 +240,66 @@ export function apply(ctx){
     }
   }
   const pictures=new Map();
-  function portraits(id,tick){
+  function portraits(id){
     const cache=pictures.get(id);
-    if(cache?.tick===tick)return cache.loading;
-    const loading=api(id,'faces').then(v=>v.faces);
+    if(cache)return cache;
+    const loading=api(id,'faces');
+    loading.catch(()=>{if(pictures.get(id)===loading)pictures.delete(id)});
     if(pictures.size>=10)pictures.delete(pictures.keys().next().value);
-    pictures.set(id,{tick,loading});return loading;
+    pictures.set(id,loading);return loading;
   }
   async function lineAudio(id,part,rev){
     if(!part)return reader.stop(id);
     audioErrors.delete(id);
     return reader.play(id,{part,rev});
   }
-  const statuses=new Map();
-  function status(id){
-    if(!statuses.has(id))statuses.set(id,api(id,'status').finally(()=>statuses.delete(id)));
-    return statuses.get(id);
+  // Only our dedicated italic + bold heading in a story assistant step
+  // gets a streaming portrait. Leave regular bold text and process output alone.
+  function useSpeakers(id,active,anchor,tick){
+    useEffect(()=>{
+      if(!active)return;
+      const root=anchor.current?.closest('[data-conversation-scroll]')||anchor.current?.closest('[data-conversation-content]');
+      if(!root)return;
+      const selector='p > em:only-child > strong:only-child, p > strong:only-child > em:only-child';
+      let alive=true,photos=new Map();
+      const reset=p=>{
+        delete p.dataset.slSpeaker;delete p.dataset.slShade;
+        p.style.removeProperty('--sl-image');delete p.dataset.slPhoto;
+      };
+      function mark(p){
+        const label=p.querySelector(selector),name=label?.textContent?.trim();
+        if(!name||name.length>40||name!==p.textContent.trim()||!p.closest('[data-chat-flow-kind="assistant-step"]')||
+          p.closest('[data-chat-group-part="process"],[data-chat-group-part="reasoning"]')){
+          if(p.dataset.slSpeaker)reset(p);
+          return;
+        }
+        const img=photos.get(name);
+        p.dataset.slSpeaker=Array.from(name)[0];p.dataset.slShade=shade(name);
+        if(img&&/^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(img)){
+          p.dataset.slPhoto='';p.style.setProperty('--sl-image','url("'+img+'")');
+        }
+      }
+      function scan(el){
+        el.querySelectorAll(selector).forEach(v=>mark(v.parentElement.parentElement));
+      }
+      const watch=new MutationObserver(rows=>{
+        const changed=new Set();
+        for(const row of rows){
+          const node=row.target.nodeType===1?row.target:row.target.parentElement;
+          const p=node?.closest('p');
+          if(p)changed.add(p);
+          else for(const el of row.addedNodes)if(el.nodeType===1)scan(el);
+        }
+        changed.forEach(mark);
+      });
+      watch.observe(root,{childList:true,subtree:true,characterData:true});
+      scan(root);
+      portraits(id).then(({names,faces})=>{
+        if(!alive)return;
+        photos=new Map(names.map(([n,key])=>[n,faces[key]]));scan(root);
+      }).catch(()=>{});
+      return ()=>{alive=false;watch.disconnect();root.querySelectorAll('[data-sl-speaker]').forEach(reset)};
+    },[id,active,tick]);
   }
   const pending=new Map();
   // Group visible rows of a session and request private monologues only on demand.
@@ -265,6 +310,7 @@ export function apply(ctx){
         pending.set(id,requests=[]);
         setTimeout(async()=>{
           pending.delete(id);
+          requests.sort((a,b)=>(b.item.seq||0)-(a.item.seq||0));
           while(requests.length){
             const batch=requests.splice(0,64);
             try{
@@ -282,11 +328,10 @@ export function apply(ctx){
     const tick=useRefresh(id),turn=useRefresh(id+'-turn');
     useEffect(()=>{
       let current=true;
-      status(id).then(async v=>{
-        const x=v.active?await lookup(id,{seq,script:true}):null;
+      lookup(id,{seq,script:true}).then(x=>{
         if(!current)return;
         set(x);
-        if(x?.active&&!x.hidden)portraits(id,tick).then(p=>{if(current)show(p)}).catch(()=>{});
+        if(x?.active&&!x.hidden)portraits(id).then(p=>{if(current)show(p.faces)}).catch(()=>{});
       }).catch(()=>{if(current)set(null)});
       return ()=>{current=false};
     },[id,seq,tick,turn]);
@@ -304,7 +349,7 @@ export function apply(ctx){
     },[id,messageId]);
     useEffect(()=>{
       let live=true;
-      status(id).then(v=>v.active&&lookup(id,{messageId,user})).then(v=>{if(live)set(v?.active?v:null)}).catch(()=>{});
+      lookup(id,{messageId,user}).then(v=>{if(live)set(v?.active?v:null)}).catch(()=>{});
       return ()=>{live=false};
     },[id,messageId,tick,turn]);
     if(!info)return null;
@@ -351,6 +396,9 @@ export function apply(ctx){
       })}/>}
       {!user&&<Btn i="inspect" label="本轮调用" onClick={()=>side(id,{tab:'inspect',messageId})}/>}
       {info.speech&&<Btn i={busy?'stop':'speaker'} label={busy?'停止':'朗读'} onClick={()=>busy?reader.stop(id):run(read)}/>}
+      {user&&info.draft&&<Btn i="trash" label="丢弃未完成的消息" disabled={busy} onClick={()=>run(async()=>{
+        if(window.confirm('从当前故事移除这条中断的发言？')){await api(id,'discardDraft',{messageId,branch:info.branch,rev:info.rev});refresh(id)}
+      })}/>}
       {!info.draft&&<Btn i="rewind" disabled={busy} label={user?'回到发言前':'撤回本轮'} onClick={()=>run(()=>branch(id,messageId,info.rev,false))}/>}
       {!user&&<Btn i="again" disabled={busy} label="重新生成本轮" onClick={()=>run(()=>branch(id,messageId,info.rev,true))}/>}
       {error&&<span role="alert">{error}</span>}

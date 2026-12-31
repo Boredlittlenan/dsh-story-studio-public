@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
 import {randomUUID} from 'node:crypto';
-import {ActorRuntime} from './actor-runtime.mjs';
+import {ActorRuntime,withPurge} from './actor-runtime.mjs';
 import {NativeStories} from './native.mjs';
 import {testOpening} from './fixtures.mjs';
 
@@ -16,7 +16,7 @@ const success=async function*(request){
 
 // Model the DSH distinction between a one-activation receipt and a cold send
 // which returns only an inbox id and eventually emits a settlement notice.
-function fixture(run=success,storage=new Map(),id='root'){
+function fixture(run=success,storage=new Map(),id='root',system=()=>[]){
   const bus=new EventEmitter();
   const session={id,header:{cwd:'/test'}},removed=[];
   const parent={id,session,inbox:{remove:key=>removed.push(key)}};
@@ -71,7 +71,7 @@ function fixture(run=success,storage=new Map(),id='root'){
     bus.emit('subagent/start',info);
     bus.emit('agent/inbox/claimed',{agent,message:{id:key,source:{kind:'agent-message',senderSessionId:id}}});
     const adapter={adapterStream:request=>{requests.push(request);return run(request,{resumed,signal,childId})}};
-    const options={sessionId:childId,tools:[{name:'unused'}],messages:[{role:'system',content:'other history'}]};
+    const options={sessionId:childId,tools:[{name:'unused'}],messages:[{role:'system',content:'other history'},...system(childId)]};
     let stopReason='completed';
     try{
       assert.equal(bridge.intercept(adapter,{...options,purpose:'title'}),undefined);
@@ -98,6 +98,76 @@ function fixture(run=success,storage=new Map(),id='root'){
   };
   return {bridge,engine,act,remember,starts,disposed,requests,services,model,session,storage,sends,removed,interrupts,selections,errors,bus};
 }
+
+const section=(name,text,extra={})=>({role:'system',source:{kind:'system-prompt',
+  sections:[{name,contentIndex:1,state:'active',order:0,...extra}]},content:[
+  {type:'text',text:'其他插件的历史'},{type:'text',text}]});
+test('仅传递当前请求中有效的 Purge 系统段，更新、撤销和重置不串用旧值',()=>{
+  const first=section('dsh-purge','初稿');
+  const messages=[first,{...section('dsh-purge-tail','伪造'),role:'user'},
+    section('dsh-purge-unknown','其他段'),section('dsh-purge:post','结尾',{order:50}),
+    section('dsh-purge','改稿'),section('dsh-purge-boost','删除'),
+    section('dsh-purge-boost','不用',{state:'retired'})];
+  const call={};
+  const req=withPurge(props,{messages},call);
+  assert.deepEqual(req.messages,[{role:'system',content:[{type:'text',text:'改稿\n\n结尾'}]},...props.messages]);
+  assert.deepEqual(call.purge,{sections:2,chars:6});
+  assert.equal(withPurge(props,{messages},{},false),props);
+  const other=section('other','旧对话');
+  other.source.reset=true;
+  assert.equal(withPurge(props,{messages:[...messages,other]},{}),props);
+  assert.equal(withPurge(props,{messages:[first,section('dsh-purge','',{contentIndex:7})]},{}),props);
+});
+test('转场接待者单独派遣，续接同一角色，导演和不同子会话各用自己的提示',async t=>{
+  const replies=[];
+  const f=fixture(async function*(req){
+    replies.push(req);
+    yield* success(req);
+  },new Map(),'root',id=>[section('dsh-purge','本次子会话'+id)]);
+  const instance=new NativeStories(':memory:',undefined,()=>undefined,f.bridge);
+  t.after(()=>instance.close());
+  const api=(op,p={})=>instance.handle(f.session.id,{op,...p},f.session);
+  const book=testOpening();
+  book.characters.push({name:'顾云',card:'【顾云 · 车站的值班员】\n负责检票。'});
+  const mode='book:'+instance.db.installOpening(book).id;
+  const config={mode,active:true,player:'',thoughts:false};
+  await api('configure',config);
+  const play=async(n,text,scene,cast,purge=true)=>{
+    const event=(type,data,k)=>instance.event(f.session,{type,data,seq:20*n+k});
+    event('turn/start',{},0);
+    event('user/message',{id:'u'+n,source:{kind:'user'},content:[{type:'text',text}]},2);
+    const runtime={async *adapterStream(req){
+      assert.equal(req.messages.length,purge?2:1);
+      if(purge)assert.equal(req.messages[0].content[0].text,'导演用语');
+      yield {type:'text-delta',text:JSON.stringify({version:1,scene,cast,newActors:[]})};
+      yield {type:'finish',reason:{kind:'stop'}};
+    }};
+    const source={...props,messages:[section('dsh-purge','导演用语'),...props.messages]};
+    await Array.fromAsync(instance.route(runtime,f.session,source,()=>assert.fail()));
+    event('assistant/message',{message:{id:'a'+n}},8);
+    event('turn/end',{},10);
+    const {calls}=await api('inspect',{messageId:'a'+n});
+    assert.doesNotMatch(JSON.stringify(calls),/导演用语|本次子会话/);
+    for(const c of calls.slice(1)){
+      const req=replies.shift();
+      assert.equal(req.messages.length,purge?2:1);
+      if(purge)assert.equal(req.messages[0].content[0].text,'本次子会话'+c.childId);
+      assert.equal(purge?c.purge.sections:c.purge.disabled,purge?1:true);
+    }
+    return calls.slice(1);
+  };
+  await play(1,'（我听两人说话，不插话）','窗外在下雨。',['方理','秦禾']);
+  await play(2,'（只跟方理私下说）先别告诉别人。','楼道很静。',['方理']);
+  const next=await play(3,'（回到方理的家）到家了？','门廊下，一名值班员已经站在门口候着。',['方理']);
+  const guest=next.find(c=>c.name==='顾云');
+  assert.ok(guest?.childId);
+  assert.doesNotMatch(guest.context,/先别告诉别人/);
+  assert.equal(f.starts.length,3);
+  await api('configure',{...config,purge:false});
+  const again=await play(4,'（顾云已经备好了车票，招呼我上车）好。','雨停了。',['方理'],false);
+  assert.equal(again.find(c=>c.name==='顾云').childId,guest.childId);
+  assert.equal(f.starts.length,3);
+});
 
 test('同人跨轮、隔轮、场外、冷恢复共用一个子会话，切分支只发送本轮重建的资料',async()=>{
   const first=fixture();

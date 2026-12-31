@@ -8,13 +8,17 @@ Create branching stories in DeepSeek Harness with a director, a cast of AI chara
 
 ![在 DSH 对话里听两位角色接话，在右栏查看角色档案](assets/dialogue.png)
 
-**0.7.0 新增双声源配音。** 旁白可以沿用 Azure，角色可以用 BreezeBlue 设计新声音。戴上耳机，用同一句台词试试近耳和隔门的区别。[看配音界面](#角色配音) · [连接语音服务](docs/install.md#连接语音服务)
+**0.8.0** 支持为角色卡设置默认声线和头像，开演后可单独调整本局。角色、关系、称呼与世界设定可在分支上修订。[了解设置范围](docs/usage.md#角色卡默认值与本局设置)
+
+**双声源配音。** 旁白可以沿用 Azure，角色可以用 BreezeBlue 设计新声音。戴上耳机，用同一句台词试试近耳和隔门的区别。[看配音界面](#角色配音) · [连接语音服务](docs/install.md#连接语音服务)
 
 ## 开始一局
 
+**从 0.6.x 或 0.7.x 升级**，先[备份资料和会话](docs/data.md#备份和恢复)，沿用原来的安装目录和数据。更新并重启后，已有会话的专属配音仍然优先。
+
 **从 0.5.x 或更早版本换用本版**，请先[备份、导出资料并卸载旧插件](docs/install.md#从旧标识换到-story-studio)。新版使用独立目录，从新会话开始。
 
-1. 从[发行页](https://github.com/Boredlittlenan/dsh-story-studio-public/releases)下载 `dsh-story-studio-0.7.0.tgz`。按[桌面或 Web 安装说明](docs/install.md)或 [Docker 部署指南](docs/docker.md)安装。当前适配 **DSH 0.3.0-rc.5、0.4.0-rc.1** 和 Node.js 24。
+1. 从[发行页](https://github.com/Boredlittlenan/dsh-story-studio-public/releases)下载 `dsh-story-studio-0.8.0.tgz`。按[桌面或 Web 安装说明](docs/install.md)或 [Docker 部署指南](docs/docker.md)安装。当前适配 **DSH 0.3.0-rc.5、0.4.0-rc.1、0.4.0-rc.2** 和 Node.js 24。
 2. 首页点「标准模式 → 故事模式」，选择工作区后即可开局。已有会话点输入框旁的书本，或输入 `/story`。选空白故事，或上传自己的资料。
 3. 选玩家身份。填写项目名并点击加号，DSH 会打开新项目。已有项目也能直接开启「在此会话启用故事」。
 4. 在「对话」里选择 DSH 已配置的模型，直接说第一句。给导演的单独提示用「导演，」开头。
@@ -55,6 +59,18 @@ Create branching stories in DeepSeek Harness with a director, a cast of AI chara
 
 以下画面来自独立的 DSH 演示项目。人物、剧情和模型回复均为虚构示例。语音服务采用模拟数据，音色名称和候选时长仅用于展示操作。点图可查看原图。
 
+### 角色卡默认值与本局设置
+
+想让同一张角色卡在新故事里沿用原来的声音和头像？在**首轮演出前**打开「语音 → 修改角色卡默认」，或在角色资料中选「默认头像」。开演后再改，只影响本局。点「恢复默认」就能重新跟随角色卡。[查看哪些会话会受影响](docs/usage.md#角色卡默认值与本局设置)
+
+<table>
+<tr><th width="50%">编辑角色与头像</th><th width="50%">为角色卡选声音</th></tr>
+<tr>
+<td valign="top"><img src="assets/edit.png" alt="手机上的角色资料编辑页，可选择默认头像或仅本局" width="100%"></td>
+<td valign="top"><img src="assets/card-voice.png" alt="首轮演出前开启修改角色卡默认，试听并选择声线" width="100%"></td>
+</tr>
+</table>
+
 ### 角色配音
 
 在左栏选人，右边点播放键试音，点音色名称才会采用。图中值班员用 BreezeBlue，司机和旁白用 Azure。选择「仅对白」后，自动朗读会跳过旁白和内心独白。
@@ -85,6 +101,17 @@ Create branching stories in DeepSeek Harness with a director, a cast of AI chara
 在全局图上点一个人，查看和谁有往来。选中另一人后，右栏会列出双方的关系和不同场合下的称呼。
 
 ![深色模式下的八人关系图和一对角色的双向称呼](assets/relations.png)
+
+### 世界书与角色关联
+
+在独立书库里选择一本书，指定哪些角色能收到里面的条目。要试一版新设定，可勾选「另存后替换本分支关联」，让其他分支保留原版。
+
+<details>
+<summary>查看世界书编辑与接收者设置</summary>
+
+![编辑世界书条目并指定一位角色接收](assets/books.png)
+
+</details>
 
 ### 故事分支
 

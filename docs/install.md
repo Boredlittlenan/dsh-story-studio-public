@@ -6,9 +6,15 @@
 
 故事模式运行在 DSH 主机上。电脑本地桌面使用 `desktop`，浏览器访问的 DSH 服务使用 `web`。两套配置单独安装。手机打开同一台服务器的 DSH 页面即可。请沿用 DSH 的身份验证和受保护连接。
 
-本版针对 **DeepSeek Harness 0.3.0-rc.5 和 0.4.0-rc.1**。使用内置的模型路由和 Node SQLite。安装成品只要一个 `.tgz`。编译源码及资料管理命令使用 Node.js 24 或更高版本。
+本版针对 **DeepSeek Harness 0.3.0-rc.5、0.4.0-rc.1 和 0.4.0-rc.2**。使用内置的模型路由和 Node SQLite。安装成品只要一个 `.tgz`。编译源码及资料管理命令使用 Node.js 24 或更高版本。
 
 先在目标 DSH 中配好可以正常聊天的供应商和模型。在原生对话输入框选模型和思考强度，故事导演与各角色都会用这次选择。无需额外填写大模型地址、密钥或环境变量。
+
+## 从 0.6.x 或 0.7.x 升级
+
+沿用原来的安装 ID、用户、配置和数据目录。停止生成，先[备份资料与会话](data.md#备份和恢复)，再按下方对应环境的安装步骤更新并重启。无须卸载插件或重导开局。
+
+旧会话已有的配音仍优先使用。升级不会自动把某局设置推广到其他会话。要让新会话共用一套声线，请在新会话里选好开局，在首轮前设置[角色卡默认值](usage.md#角色卡默认值与本局设置)。
 
 ## 从旧标识换到 Story Studio
 
@@ -20,7 +26,7 @@
 
 ## 安装成品
 
-从[发行页](https://github.com/Boredlittlenan/dsh-story-studio-public/releases)取得 `dsh-story-studio-0.7.0.tgz`，在目标主机的下载目录执行对应命令。也可自行[从源码打包](development.md)。从旧 ID 换装时请先看上节。
+从[发行页](https://github.com/Boredlittlenan/dsh-story-studio-public/releases)取得 `dsh-story-studio-0.8.0.tgz`，在目标主机的下载目录执行对应命令。也可自行[从源码打包](development.md)。从旧 ID 换装时请先看上节。
 
 下载同一发行页的 `SHA256SUMS`。Linux 可运行 `sha256sum -c SHA256SUMS`，Windows 可用 `Get-FileHash .\dsh-story-studio-*.tgz -Algorithm SHA256` 对照文件里的摘要。出现不一致时请停止安装。源码 ZIP 不能直接替代 tgz。
 
@@ -31,7 +37,7 @@
 使用运行 DSH 的同一系统用户，保持原来的数据目录。在服务所在主机上运行。路径也可以写成绝对路径。
 
 ```sh
-dsh plugin --profile web add --offline --ignore-scripts ./dsh-story-studio-0.7.0.tgz
+dsh plugin --profile web add --offline --ignore-scripts ./dsh-story-studio-0.8.0.tgz
 ```
 
 重启该 Web 服务并刷新网页。在普通会话中确认输入框有书本图标，「对话」「轨迹」旁有「故事」。如果页面窄，查看顶部的更多菜单。也能输入 `/story`。请勿将试演地址当作部署地址。
@@ -41,14 +47,14 @@ dsh plugin --profile web add --offline --ignore-scripts ./dsh-story-studio-0.7.0
 首次使用先让桌面应用完成初始化。完全退出后，在安装包所在目录运行，再重新打开应用。
 
 ```powershell
-$package = (Resolve-Path -LiteralPath '.\dsh-story-studio-0.7.0.tgz').Path
+$package = (Resolve-Path -LiteralPath '.\dsh-story-studio-0.8.0.tgz').Path
 dsh plugin --profile desktop add --offline --ignore-scripts $package
 ```
 
 如果电脑上的 `dsh` 快捷命令指向旧安装，可直接使用当前 DSH 的启动器。下面只在调用期间让 Electron 执行应用自带的命令行工具。修改安装目录和目标配置即可。
 
 ```powershell
-$package = (Resolve-Path -LiteralPath '.\dsh-story-studio-0.7.0.tgz').Path
+$package = (Resolve-Path -LiteralPath '.\dsh-story-studio-0.8.0.tgz').Path
 $profileName = 'desktop'
 $install = Join-Path $env:ProgramFiles 'DeepSeek Harness'
 $exe = Join-Path $install 'DeepSeek Harness.exe'

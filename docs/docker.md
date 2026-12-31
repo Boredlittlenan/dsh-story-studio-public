@@ -23,7 +23,7 @@ docker exec "$ct" sh -c 'printf "%s\n" "$DSH_HOME"; node -v; dsh --version'
 ```sh
 set -eu
 runas=node
-pkg=dsh-story-studio-0.7.0.tgz
+pkg=dsh-story-studio-0.8.0.tgz
 docker exec -u "$runas" "$ct" sh -ec '
   cd "${DSH_HOME:?请先确认数据目录}"
   test -f profiles/web/package.json

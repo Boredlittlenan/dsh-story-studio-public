@@ -40,14 +40,17 @@ if(publicMode){
   assert.ok(!manifest.scripts['release:public']);
 }
 const pictures=new Map([
-  ['assets/branches.png','7555e3a183b9bac98b79b3295e61d4be5e438d59b09df497d0cf6991f197e0e6'],
-  ['assets/design.png','4139f8ac5e2af5633ef1fdd66c6af31aa885e27eac25b265b3a86ae4f22f901d'],
-  ['assets/dialogue.png','275abeef153ef15d6cb0158f7ce3a8719afca98933361f6a6166435bc24eb9fe'],
-  ['assets/emotion.png','71e95e16d29c66754b842c3f0e41807514a957548ad9bdd619e459a69e525cd7'],
-  ['assets/perspectives.png','1a228f9efc56511eb72dee055c942dc169a8ce59b4e8b1357c58c1d9e4cfeb95'],
-  ['assets/relations.png','98ad803fb9cffbd0f92795a445d787aca493d60a2e5c1392a81076ec21504709'],
-  ['assets/space.png','6a2ed0db81ea1168e88cf33dfdb056a0b02ada60e71c384121b46a2e77f5e07f'],
-  ['assets/voices.png','4898e11c959d79bb9239826eb7a06d6ca688df8a299279bc58afb329b0f88a95']
+  ['assets/books.png','bb37275160e44bb07fc8347b236081a899a67be147c471fc0ac5584019adf7a0'],
+  ['assets/branches.png','9f2dc29d2bc0d1c94dca5d074ed204c9f0b1d2d2ab79ce5b6430d2dbd76f3936'],
+  ['assets/card-voice.png','69d7b50bf5c3bdb935b5bf03d3823f7ab49ccad176af1d37adcd20033e140080'],
+  ['assets/design.png','01fefc206ed5308508481edbf9406faf67642a1b0e53d422027679941e210399'],
+  ['assets/dialogue.png','8fc26464b325cf32acdc6516c2c2e5eb8cbbaa08194ced00c3c282d9eea39eb6'],
+  ['assets/edit.png','a78493abb44aecc0568730927e017789cf2dcf87ce1b0bf7f942c495651f82f8'],
+  ['assets/emotion.png','e47cffc19a2388ec67c4de1c927a194a93ac316f03cc1376c08fc186cb78dc07'],
+  ['assets/perspectives.png','fc3bda6f70dff6747713da609b182b13959985f39ab45ff269781a867b504077'],
+  ['assets/relations.png','beda5d552030a5fa8013b708283d80d7b3802632a7f16d66635d2160d9a72efe'],
+  ['assets/space.png','3608fe019629ab1e998695848ee7c1af67f87ad017c4ec75d28170bc33bbdd16'],
+  ['assets/voices.png','a0d8c472c213aca5d89d11530763841945e9defd298a10408f7268389f71fc83']
 ]);
 const images=new Set(files.filter(file=>file.endsWith('.png')));
 assert.deepEqual(images,new Set(pictures.keys()),'Only reviewed screenshots belong in the public tree');

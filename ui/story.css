@@ -56,7 +56,9 @@
 .sl-tabs .sl-btn[aria-pressed=true]{color:var(--ink);font-weight:600}
 .sl-tabs .sl-btn[aria-pressed=true]:after{content:'';position:absolute;bottom:-1px;height:3px;width:25px;border-radius:4px 4px 0 0;background:var(--ink)}
 .sl-content{display:flex;flex-direction:column;gap:14px;padding:16px;max-width:1120px;margin:0 auto}
-.sl-page[data-docked=false] .sl-content{padding-bottom:180px}
+.sl-page[data-docked=false] .sl-content{padding-bottom:36px}
+/* Keep DSH's editor mounted so the draft and attachments survive a view change. */
+[data-conversation-scroll]:has(.sl-page[data-docked=false]) > [data-composer-seat]:not(:has([data-slot*="approval"],[role=alertdialog],button[aria-label^="停止"])){display:none!important}
 .sl-page[data-docked=true] .sl-content{padding-bottom:36px}
 .sl-start,.sl-network,.sl-profile,.sl-voice,.sl-memories{display:grid;align-items:start;gap:14px;grid-template-columns:minmax(0,1fr)}
 .sl-group,.sl-lead,.sl-graph,.sl-pair,.sl-index,.sl-timeline article,.sl-library,.sl-avatars{display:grid;position:relative;gap:13px;padding:16px;border:1px solid var(--line);background:var(--surface);border-radius:16px;box-shadow:var(--shadow)}

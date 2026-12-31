@@ -139,9 +139,9 @@ export class StoryStore {
   }
   #isRole(id,owner) {
     return valid(owner) && !owner.startsWith("@") &&
-      !!this.#sql("SELECT 1 FROM heads WHERE save=? AND owner=? AND slot='@role'").get(id,owner);
+      !!this.#sql("SELECT 1 FROM heads h JOIN events e ON e.save=h.origin AND e.key=h.key WHERE h.save=? AND h.owner=? AND h.slot='@role' AND e.kind='role'").get(id,owner);
   }
-  #write(id,{expected,request,source,events}) {
+  #write(id,{expected,request,source,events},manual=false) {
     must(origins.has(source)&&valid(request)&&Array.isArray(events),"bad turn");
     const hash=digest(JSON.stringify([source,events]));
     const found=this.#sql("SELECT n,checksum FROM turn_log WHERE save=? AND request=?").get(id,request);
@@ -153,14 +153,16 @@ export class StoryStore {
     this.#sql("INSERT INTO turns VALUES (?,?,?,?,?)").run(id,n,request,hash,source);
     for (const [i,e] of events.entries()) {
       const {key,owner,kind,slot=null,body,links=[]}=e;
-      must(valid(key)&&valid(owner)&&kinds.has(kind)&&Array.isArray(links),"bad event");
+      must(valid(key)&&valid(owner)&&(kinds.has(kind)||manual&&kind==="clear")&&Array.isArray(links),"bad event");
       must(typeof body==="string"&&body.trim()&&body.length<=1000000,"empty or oversized body");
       must(slot===null||valid(slot),"invalid slot");
       must(!this.#sql("SELECT 1 FROM history WHERE save=? AND key=?").get(id,key),"duplicate event");
       if(kind==="input"||kind==="reply")must(owner==="@director"&&i===0&&slot===null&&source===(kind==="input"?"player":"dialogue"),"invalid message boundary");
       if(kind==="direction"||kind==="scene")must(owner==="@director"&&i===0&&slot===null&&source==="director","invalid direction");
-      if(kind==="role"){
-        must(!owner.startsWith("@")&&slot==="@role"&&!this.#isRole(id,owner),"duplicate or invalid role");
+      if(kind==='clear'&&manual){
+        must(slot&&this.#sql('SELECT 1 FROM heads WHERE save=? AND owner=? AND slot=?').get(id,owner,slot),'设置已变化');
+      } else if(kind==="role"){
+        must(!owner.startsWith("@")&&slot==="@role"&&(manual||!this.#isRole(id,owner)),"duplicate or invalid role");
       } else {
         must(slot!=="@role"&&(special.has(owner)||this.#isRole(id,owner)),"unknown role");
       }
@@ -170,8 +172,8 @@ export class StoryStore {
         const rule=validateAddress(e);
         must(this.#isRole(id,rule.target),"unknown addressee");
         if(rule.basis==="prior")must(source==="seed"||source==="import","invalid prior");
-        if(rule.basis==="player")must(source==="player"||events[0]?.kind==="direction","player confirmation required");
-      }else must(!slot?.startsWith("@address:"),"reserved address slot");
+        if(rule.basis==="player")must(manual||source==="player"||events[0]?.kind==="direction","player confirmation required");
+      }else must(kind==="clear"||!slot?.startsWith("@address:"),"reserved address slot");
       if(kind==="world")must(special.has(owner),"invalid world audience");
       for(const ref of links){
         must(valid(ref),"invalid reference");
@@ -189,6 +191,7 @@ export class StoryStore {
   addresses(id,actor,scope,{history=false}={}) {
     must(this.#isRole(id,actor),"unknown role");
     const slot=addressSlot(scope);
+    if(!history&&this.#sql("SELECT e.kind FROM heads h JOIN events e ON e.save=h.origin AND e.key=h.key WHERE h.save=? AND h.owner=? AND h.slot=?").get(id,actor,slot)?.kind==='clear')return [];
     const sql="SELECT n,key,body,links FROM history WHERE save=? AND owner=? AND kind='address' AND slot=? ORDER BY n DESC,pos DESC";
     return this.#sql(sql+(history?"":" LIMIT 1")).all(id,actor,slot)
       .map(({n,key,body,links})=>({n,key,...JSON.parse(body),links:JSON.parse(links)}));
@@ -199,7 +202,7 @@ export class StoryStore {
     must(Number.isInteger(limit)&&limit>=1&&limit<=60&&Number.isInteger(maxChars)&&maxChars>=1&&maxChars<=80000&&typeof query==="string","invalid limits");
     const pinned=this.#sql(`${effective} SELECT e.key,e.n,e.kind,e.body,e.owner,e.slot FROM effective e JOIN heads c
       ON e.save=c.save AND e.origin=c.origin AND e.key=c.key AND e.owner=c.owner AND e.slot=c.slot
-      WHERE e.kind<>'address' ORDER BY CASE WHEN e.kind='role' THEN 0 WHEN e.kind='promise' THEN 1 ELSE 2 END,e.n DESC,e.pos DESC`).all(actor,id,actor);
+      WHERE e.kind NOT IN ('address','clear') ORDER BY CASE WHEN e.kind='role' THEN 0 WHEN e.kind='promise' THEN 1 ELSE 2 END,e.n DESC,e.pos DESC`).all(actor,id,actor);
     for(let i=pinned.length-1;i>=0;i--){
       const r=pinned[i];
       if(updates.some(e=>e.owner===r.owner&&e.slot===r.slot))pinned.splice(i,1);
@@ -436,15 +439,18 @@ export class StoryStore {
   setWorldLinks(c,selection){
     return this.#transition(c,()=>{
       must(Array.isArray(selection)&&selection.length<=24,'同时启用的独立世界书最多 24 本');
-      const used=new Set(),links=[];
+      const used=new Set(),links=[],aliases=this.roleNames(c.branch),titles=new Set(),existing=new Set(this.worldLinks(c.branch).map(x=>x.id));
       let bytes=0;
       const names=new Map(this.snapshot(c.branch).actors.map(a=>[a.id,a.name]));
       for(const row of selection){
         must(row&&!used.has(row.id)&&Array.isArray(row.actors)&&row.actors.every(x=>names.has(x)),'关联角色已变化或有重复的书');
         const source=this.readWorldbook(row.id);
+        const prior=titles.has(source.title);
+        must(!prior||existing.has(row.id)&&links.filter(l=>this.readWorldbook(l.id).title===source.title).every(l=>existing.has(l.id)),'已有同名世界书，请先取消旧版或替换关联');
+        titles.add(source.title);
         bytes+=Buffer.byteLength(JSON.stringify(source));
         must(bytes<=4*1024*1024,'独立世界书合计超过 4 MiB');
-        must(row.actors.every(id=>source.world.some(w=>w.performers?.includes('*')||w.performers?.includes(names.get(id)))),'条目范围不含所选角色');
+        must(row.actors.every(id=>source.world.some(w=>w.performers?.includes('*')||w.performers?.includes(names.get(id))||aliases.some(a=>a.id===id&&w.performers?.includes(a.name)))),'条目范围不含所选角色');
         used.add(row.id);
         links.push({id:row.id,actors:[...new Set(row.actors)].sort()});
       }
@@ -458,7 +464,7 @@ export class StoryStore {
       return this.#select(c.root,dest);
     });
   }
-  #overlay(id,cut,base,cast){
+  #overlay(id,cut,base,cast,mapNames=w=>w){
     const links=this.worldLinks(id,cut);
     if(!links.length)return [];
     const actors=cast??(Number.isFinite(cut)?this.#snapshotAt(id,cut):this.snapshot(id)).actors;
@@ -469,7 +475,7 @@ export class StoryStore {
       const book=this.readWorldbook(link.id);
       const selected=link.actors.map(a=>names.get(a)).filter(Boolean);
       for(const source of book.world){
-        const {performers,temperament,...entry}=source;
+        const {performers,temperament,...entry}=mapNames({...source});
         const to=selected.filter(n=>performers?.includes('*')||performers?.includes(n));
         // A missing performers field is director-only (see lore in openings).
         // Explicit names narrow the book audience, never widen it.
@@ -520,7 +526,34 @@ export class StoryStore {
     const ref=current&&pack.opening&&this.worldId(id,cut);
     if(ref)pack.opening.world=[...pack.opening.world.filter(w=>w.scope==='public'),
       ...this.readOpening(ref).world.filter(w=>w.scope==='director')];
-    if(current)pack.supplements=this.#overlay(id,cut,pack.opening?.world??[],cast);
+    if(current){
+      const at=Number.isFinite(cut)?cut:Number.MAX_SAFE_INTEGER;
+      const changed=this.#sql("SELECT n,owner,slot,body,kind FROM history WHERE save=? AND (slot='@role' OR slot GLOB '@entry.*' OR (owner='@world' AND slot GLOB 'manual.world.*')) AND n<=? ORDER BY n,pos").all(id,at);
+      const aliases=new Map(),roles=new Map(),hidden=new Set(),rules=new Map();
+      for(const e of changed){
+        if(e.slot==='@role'){
+          const name=e.body.split('\n')[0];aliases.set(name,e.owner);roles.set(e.owner,e.kind==='clear'?'':name);
+        }else if(e.owner==='@world'){
+          if(e.kind==='clear')hidden.add(e.slot);else hidden.delete(e.slot);
+        }else rules.set(e.slot,JSON.parse(e.body));
+      }
+      const rename=name=>aliases.has(name)?roles.get(aliases.get(name)):name;
+      const mapNames=w=>{
+        if(w.subject)w.subject=rename(w.subject)||w.subject;
+        if(w.performers){
+          w.performers=w.performers.map(rename).filter(Boolean);
+          if(!w.performers.length){delete w.temperament;delete w.performers}
+        }
+        return w;
+      };
+      if(pack.opening){
+        const prefix='@entry.'+(this.worldId(id,cut)||'seed')+'.';
+        let i=0;
+        pack.opening.world=pack.opening.world.filter(w=>w.scope!=='public'||!hidden.has('manual.world.'+w.title))
+          .map(w=>mapNames(w.scope==='director'?{...w,...rules.get(prefix+i++)}:w));
+      }
+      pack.supplements=this.#overlay(id,cut,pack.opening?.world??[],cast,mapNames);
+    }
     return pack;
   }
   backupTo(file){return backup(this.#db,file)}
@@ -540,7 +573,7 @@ export class StoryStore {
     return this.#sql(`SELECT e.n,e.kind,CASE WHEN ${sceneOnly('e.save')} THEN '@director' ELSE e.owner END AS owner,e.slot,e.key,coalesce(d.body,e.body) AS body
       FROM heads c JOIN events e ON e.save=c.origin AND e.key=c.key
       LEFT JOIN memory_latest d ON d.branch=c.save AND d.actor=c.owner AND d.key=c.key AND e.kind='observation'
-      WHERE c.save=? AND (d.id IS NULL OR d.body IS NOT NULL) ORDER BY e.n,e.pos`).all(id);
+      WHERE c.save=? AND (d.id IS NULL OR d.body IS NOT NULL) AND e.kind<>'clear' ORDER BY e.n,e.pos`).all(id);
   }
   snapshot(id){
     const {pack}=this.info(id);
@@ -589,6 +622,83 @@ export class StoryStore {
   }
   switchTo(c,id){
     return this.#transition(c,()=>this.#select(c.root,id));
+  }
+  // Record inverses as new heads, never mutate evidence or rebuild the other branches.
+  editSetting(c,p,player){
+    return this.#transition(c,()=>{
+      const {actors,fields}=this.snapshot(c.branch),events=[];
+      const actor=actors.find(a=>a.id===p.actor);
+      const put=(owner,kind,slot,body)=>events.push({key:randomUUID(),owner,kind,slot,body});
+      const retire=r=>put(r.owner,'clear',r.slot,'-');
+      const text=(x,n)=>{must(typeof x==='string'&&x.trim()&&x.trim().length<=n,'内容不能为空，最多 '+n+' 字');return x.trim()};
+      const unique=(r,slot)=>must(!fields.some(f=>f.owner===r.owner&&f.slot===slot&&f.key!==r.key),'已有同名条目，请直接编辑原条目');
+      const incoming=(r,id)=>r.kind==='relationship'&&r.slot==='tie.'+id||r.kind==='address'&&JSON.parse(r.body).target===id;
+      if(p.type==='role'){
+        must(actor,'未找到角色');
+        const id=actor.id,base=this.#sql("SELECT body FROM history WHERE save=? AND owner=? AND kind='role' ORDER BY n LIMIT 1").get(c.branch,id);
+        if(p.remove){
+          must(id!==player,'请先更换玩家身份');
+          for(const r of fields)if(r.owner===id||incoming(r,id))retire(r);
+          const links=this.worldLinks(c.branch);
+          if(links.some(l=>l.actors.includes(id)))put('@director','plan','@shelf',JSON.stringify(links.map(l=>({...l,actors:l.actors.filter(a=>a!==id)}))));
+          put(id,'clear','@role',this.roleCard(c.branch,id));
+        }else{
+          const name=p.reset?base.body.split('\n')[0]:text(p.name,40);
+          must(!/[\r\n]/.test(name)&&!this.roleNames(c.branch).some(r=>r.id!==id&&r.name===name),'姓名已被其他角色使用');
+          const body=p.reset?base.body:name+'\n'+text(p.text,32000);
+          if(name!==actor.name)for(const r of fields){
+            if(r.kind==='relationship'&&incoming(r,id)&&r.body.startsWith(actor.name+'是我的'))
+              put(r.owner,r.kind,r.slot,name+r.body.slice(actor.name.length));
+          }
+          put(id,'role','@role',body);
+        }
+      }else if(p.type==='rule'){
+        const rules=this.#pack(c.branch).opening?.world??[],r=rules[p.index];
+        must(r?.scope==='director'&&r.title===p.title,'请重新选择导演条目');
+        const slot='@entry.'+(this.worldId(c.branch)||'seed')+'.'+rules.slice(0,p.index).filter(w=>w.scope==='director').length;
+        put('@director','plan',slot,p.reset?'null':JSON.stringify(p.remove?{enabled:false}:{text:text(p.text,50000),enabled:p.enabled!==false}));
+      }else{
+        const r=fields.find(f=>f.key===p.key);
+        must(r&&['address','profile','world','relationship','observation'].includes(r.kind),'条目已变化');
+        must(r.kind!=='observation'||r.slot.startsWith('manual.observation.'),'请在记忆页修改');
+        if(p.reset){
+          const seed=this.#sql('SELECT kind,body FROM history WHERE save=? AND n=0 AND owner=? AND slot=?').get(c.branch,r.owner,r.slot);
+          if(seed){
+            const event={...seed,key:randomUUID(),owner:r.owner,slot:r.slot};
+            if(r.kind==='relationship'){
+              const target=actors.find(a=>a.id===r.slot.slice(4));
+              if(target)event.body=target.name+'是我的'+seed.body.split('是我的').slice(1).join('是我的');
+            }
+            events.push(event);
+          }else retire(r);
+        }else if(p.remove)retire(r);
+        else if(r.kind==='address'){
+          const old=JSON.parse(r.body),scene=text(p.scene,48);
+          const slot=addressSlot({target:old.target,scene,use:p.use});
+          unique(r,slot);
+          if(slot!==r.slot)retire(r);
+          must(Array.isArray(p.forms)&&p.forms.length,'请保留至少一个称呼，或移除整组');
+          const forms=p.forms.map(x=>({name:text(x.name,32),when:text(x.when,80),...x.if?{if:x.if}:{}}));
+          put(r.owner,'address',slot,JSON.stringify({target:old.target,scene,use:p.use,forms,basis:'player',reason:'手动修改'}));
+        }else if(r.kind==='relationship'){
+          const target=actors.find(a=>a.id===r.slot.slice(4));
+          must(target,'关系对象已离场');
+          put(r.owner,r.kind,r.slot,target.name+'是我的'+text(p.text,240));
+        }else{
+          const manual='manual.'+r.kind+'.';
+          const slot=r.slot.startsWith(manual)?manual+text(p.title, r.kind==='world'?160:46):r.slot;
+          unique(r,slot);
+          if(slot!==r.slot)retire(r);
+          put(r.owner,r.kind,slot,text(p.text,r.kind==='world'?50000:r.kind==='observation'?4000:1800));
+        }
+      }
+      const dest=this.#edition(c,c.tip,'settings');
+      this.#write(dest,{expected:c.tip,request:randomUUID(),source:'import',events},true);
+      return this.#select(c.root,dest);
+    });
+  }
+  roleNames(id,cut=Number.MAX_SAFE_INTEGER){
+    return this.#sql("SELECT owner AS id,body FROM history WHERE save=? AND kind='role' AND n<=? ORDER BY n").all(id,cut).map(r=>({id:r.id,name:r.body.split('\n')[0]}));
   }
   changePath(c,op,{branch,title='',cut}){
     return this.#transition(c,()=>{
@@ -658,8 +768,8 @@ export class StoryStore {
     must(Array.isArray(edits)&&edits.length>0&&edits.length<=256,'请选择要修改的段落');
     const pending=new Map();
     for(const e of edits){
-      must(Number.isSafeInteger(e?.n)&&Number.isSafeInteger(e.i)&&typeof e.text==='string'&&e.text.trim()&&e.text.length<=2000,'每段请输入 1 至 2000 字');
-      pending.set(e.n+':'+e.i,e.text.trim());
+      must(Number.isSafeInteger(e?.n)&&Number.isSafeInteger(e.i)&&(e.remove===true||typeof e.text==='string'&&e.text.trim()&&e.text.length<=2000),'每段请输入 1 至 2000 字');
+      pending.set(e.n+':'+e.i,e.remove===true?null:e.text.trim());
     }
     const lines=this.transcript(c,r.beforeN+1,r.afterN);
     must(lines.length===r.afterN-r.beforeN&&['input','direction'].includes(lines[0]?.kind)&&
@@ -670,30 +780,38 @@ export class StoryStore {
       const take=i=>{const key=n+':'+i,text=pending.get(key);pending.delete(key);return text};
       if(kind==='scene'){
         const text=take(0);
+        must(text!==null,'本轮场景不可删除，请编辑场景内容');
         if(text)for(const e of events)if(e.kind==='scene'||e.slot==='@scene')e.body=text;
       }
       if(kind!=='reply')return {events,source:kind==='input'?'player':'director'};
       must(parts&&actor,'本轮缺少角色记录');
-      const audience=new Set();
+      const audience=new Set(),kept=[],remaining=[events[0]];
       let pos=1;
       for(const [i,p] of parts.entries()){
         const text=p.type==='thought'?undefined:take(i);
         if(text&&text!==p.text){p.text=text;delete p.mood;delete p.delivery;delete p.space}
         must(events[pos]?.owner===actor&&events[pos].kind===eventType[p.type],'角色记录不完整');
-        events[pos++].body=p.text;
+        if(text!==null){
+          kept.push(p);remaining.push({...events[pos],body:p.text});
+        }
+        pos++;
         while(events[pos]?.key.startsWith('heard-')){
-          audience.add(events[pos].owner);
-          events[pos++].body=p.text;
+          if(text!==null){
+            audience.add(events[pos].owner);
+            remaining.push({...events[pos],body:p.text});
+          }
+          pos++;
         }
       }
       must(pos===events.length,'听众记录不完整');
-      events[0].body=parts.map(p=>p.text).join('\n');
-      return {source:'dialogue',events,parts:validateParts(parts),audience:[...audience],name:this.roleCard(c.branch,actor).split('\n')[0]};
-    });
+      if(!kept.length)return null;
+      remaining[0].body=kept.map(p=>p.text).join('\n');
+      return {source:'dialogue',events:remaining,parts:validateParts(kept),audience:[...audience],name:this.roleCard(c.branch,actor).split('\n')[0]};
+    }).filter(Boolean);
     must(pending.size===0,'只能修改当前轮的公开正文');
     return round;
   }
-  say(c,{text,hearers=[],events=[],request=randomUUID(),kind="input"}){
+  say(c,{text,hearers=[],events=[],request=randomUUID(),kind="input",versioned=false}){
     must(["input","direction","scene"].includes(kind),"invalid speaker");
     // An empty audience means a director-only input.
     return this.#transition(c,()=>{
@@ -701,9 +819,10 @@ export class StoryStore {
         must(this.#isRole(c.branch,owner),"invalid witness");
         return {owner,kind:"speech",body:text,key:"heard-"+request+"-"+i};
       });
-      this.#write(c.branch,{expected:c.tip,request,source:kind==="input"?"player":"director",events:[
+      const dest=versioned?this.#edition(c,c.tip,'settings'):c.branch;
+      this.#write(dest,{expected:c.tip,request,source:kind==="input"?"player":"director",events:[
         {owner:"@director",kind,body:text,key:kind+"-"+request},...heard,...events]});
-      return this.#select(c.root,c.branch);
+      return this.#select(c.root,dest);
     });
   }
   async direct(c,{replace,generate}){
@@ -839,6 +958,20 @@ export class StoryStore {
     if(!this.#isRole(id,actor))return;
     return this.#sql(`${effective} SELECT key FROM effective WHERE n=? AND owner=?
       AND kind IN ('speech','action') AND instr(body,?)>0`).get(actor,id,actor,n,actor,quote)?.key;
+  }
+  // A card uses its original identity, even if edited in this playthrough.
+  // This key is local metadata only and is never put in an export or model request.
+  cardKeys(branch){
+    const cards=Object.create(null);
+    for(const r of this.#sql("SELECT owner,body FROM history WHERE save=? AND slot='@role' AND kind='role' ORDER BY n,pos").all(branch))
+      cards[r.owner]??='card:'+digest(r.body);
+    const {pack}=this.info(branch);
+    const opening=JSON.parse(this.#sql("SELECT data FROM packs WHERE id=?").get(pack).data).opening;
+    if(opening){
+      const family=digest(JSON.stringify([opening.title,opening.characters.map(v=>v.name).sort()]));
+      for(const key of ['@director','@narrator','@player'])cards[key]=key+':'+family;
+    }
+    return cards;
   }
   roleCard(id,actor){
     return this.#sql(`SELECT e.body FROM heads h JOIN events e ON e.save=h.origin AND e.key=h.key

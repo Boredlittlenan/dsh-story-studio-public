@@ -20,9 +20,10 @@ export function Projection({hidden,script}){
   },[hidden,script]);
   return <span hidden ref={ref}/>;
 }
+export const shade=name=>Array.from(name).reduce((v,x)=>(v*7+x.codePointAt(0))%8,2)%8;
 function Face({part,photos,play,onOpen}){
   const [playing,set]=useState(false),[error,warn]=useState('');
-  const f=part.name||'旁白',color=Array.from(f).reduce((v,x)=>(v*7+x.codePointAt(0))%8,2)%8;
+  const f=part.name||'旁白',color=shade(f);
   return <div className="sl-speech" data-shade={color}>
     <div className="sl-speaker">
       <button className="sl-character" title={'查看'+f+'的资料'} aria-label={'查看'+f+'的资料'} onClick={()=>onOpen(part.actor)}>

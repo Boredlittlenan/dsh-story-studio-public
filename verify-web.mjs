@@ -35,9 +35,22 @@ try{
   await txt(project).waitFor();
   await loc('.sl-live').first().waitFor();
   const prompt=loc('[contenteditable=true]').first();
+  await p.evaluate(()=>{
+    const observer=new MutationObserver(()=>{
+      if(document.querySelector('.sl-script'))observer.disconnect();
+      else if(document.querySelector('p[data-sl-speaker]'))window.earlyPortrait=true;
+    });
+    observer.observe(document.body,{childList:true,attributes:true,subtree:true,attributeFilter:['data-sl-speaker']});
+  });
   const question='我听站务员和司机商量发车时间，没插话。';
   await prompt.click();await p.keyboard.insertText(question);await p.keyboard.press('Enter');
   await btn('重新生成本轮').waitFor();
+  await loc('.sl-script').first().waitFor();
+  if(!await p.evaluate(()=>window.earlyPortrait))console.log(await p.evaluate(()=>({
+    raw:[...document.querySelectorAll('[data-chat-flow-kind=assistant-step] p')].map(n=>n.outerHTML.slice(0,170)).slice(-8),
+    host:document.querySelector('.sl-inline .sl-live')?.closest('[data-conversation-scroll]')?.getAttributeNames()
+  })));
+  assert.equal(await p.evaluate(()=>window.earlyPortrait),true);
   assert.equal(await loc('.sl-thoughts').count(),0);
   await p.getByRole('button',{name:/缓存命中 75%/}).waitFor();
   await click(btn('会话面板'));
@@ -153,7 +166,7 @@ try{
   await loc('.sl-tree-node[data-current=true]').filter({hasText:'改乘夜班车'}).waitFor();
   await click(btn('编辑本轮正文'));
   const revised='末班车已经走了，夜班车还有两班。';
-  await loc('.sl-tree-editor label').filter({hasText:'宁珂 对白'}).locator('textarea').fill(revised);
+  await loc('.sl-tree-editor').getByLabel('宁珂对白',{exact:true}).first().fill(revised);
   await click(btn('保存改写'));
   await current(5);
   await loc('.sl-script:visible').filter({hasText:revised}).waitFor();
@@ -195,8 +208,10 @@ try{
   await loc('.sl-script:visible').first().waitFor();
   await p.setViewportSize({width:2050,height:1080});
   await wait(350);
+  await prompt.click();await p.keyboard.insertText('草稿保留');
   await click(txt('故事'));
   await wait(350);
+  assert.equal(await prompt.isVisible(),false);
   const full=loc('.sl-page[data-docked=false]:visible');
   await click(full.getByRole('button',{name:'语音',exact:true}));
   await full.locator('.sl-v-account input[name=key]').waitFor();
@@ -210,6 +225,9 @@ try{
   await full.screenshot({path:'output/playwright/qa-studio.png'});
   await click(txt('对话'));
   await p.setViewportSize({width:1340,height:920});
+  assert.equal(await prompt.isVisible(),true);
+  assert.ok((await prompt.innerText()).includes('草稿保留'));
+  await prompt.fill('');
   console.log('Story tree, both editors, delete/restore, mobile selection OK');
   await p.reload();await loc('.sl-pager:visible').first().waitFor();
   assert.equal(await loc('.sl-script:visible').count(),1);
@@ -237,7 +255,16 @@ try{
   sample.world.push({title:'管理室',text:'柜台的时钟慢了五分钟。',after:'找回遗失的车票',constant:true});
   await loc('.sl-page input[type=file]').first().setInputFiles({name:'test.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(sample))});
   await txt('测试开局').waitFor();
-  await click(btn('关系'));
+  await click(loc('.sl-archive summary').filter({hasText:'管理开局'}).first());
+  await click(btn('编辑开局 测试开局'));
+  assert.equal(await p.getByLabel('角色卡正文').first().inputValue(),'测试甲');
+  await click(btn('放弃开局编辑'));
+  await click(btn('角色'));
+  await click(btn('编辑角色'));
+  await p.getByLabel('角色卡正文').first().fill('测试甲补充资料');
+  await click(btn('保存角色'));
+  await txt('测试甲补充资料').waitFor();
+  await click(btn('关系'));await click(btn('导演全局'));
   await loc('.sl-vertex').nth(1).waitFor();
   await click(loc('.sl-vertex').first());await click(btn('展开这组关系'));
   await loc('.sl-facet').filter({hasText:'秦姐'}).first().waitFor();
@@ -247,6 +274,10 @@ try{
   if(!await loc('.sl-facet').filter({hasText:'秦姐'}).first().isVisible())await click(btn('关系'));
   if(await loc('.sl-vertex').count())await click(btn('人物视角'));
   await loc('.sl-facet').filter({hasText:'秦姐'}).first().waitFor();
+  await click(btn('编辑称呼'));
+  await click(btn('移除第2项称呼'));
+  await click(btn('保存称呼'));
+  assert.equal(await loc('.sl-facet').filter({hasText:'秦老师'}).count(),0);
   await screen('qa-phone');
   assert.ok(await loc('.sl-page').first().evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   assert.deepEqual(errors,[]);
@@ -296,6 +327,12 @@ try{
   await panel.locator('.sl-library').getByText('失物招领',{exact:true}).waitFor();
   assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   await screen('qa-books-phone');
+  await click(tab(panel,'查看或另存 老车站'));
+  await edition.getByLabel('内容').fill('有人来领取眼镜了。');
+  await click(tab(edition,'另存新版本'));
+  await panel.locator('.sl-shelf').getByText('已启用 1 / 2',{exact:true}).waitFor();
+  assert.equal(await panel.locator('.sl-volume[data-on=true]').count(),1);
+  assert.ok((await panel.locator('.sl-volume[data-on=true]').innerText()).includes('方理'));
   await panel.locator('.sl-step summary').click();
   await click(tab(panel,'确认已发生'));
   await panel.locator('.sl-step').getByText('已完成',{exact:true}).waitFor();

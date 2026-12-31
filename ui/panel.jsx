@@ -6,6 +6,7 @@ import {Voice} from './sound.jsx';
 
 import {GlobalMap} from './global.jsx';
 import {Paths,Inspect,Portrait} from './versions.jsx';
+import {Manage,Openings} from './manage.jsx';
 import {Shelf} from './worldbooks.jsx';
 import {Viewpoints} from './offstage.jsx';
 import {Network,Memory} from './atlas.jsx';
@@ -20,9 +21,7 @@ function Pick({value,items,onChange,label,disabled=false,audition}){
   const close=()=>{set(false);search('')};
   function expand(){
     const rect=root.current.getBoundingClientRect(),bounds=root.current.closest('.sl-page').getBoundingClientRect();
-    const page=root.current.closest('.sl-page');
-    const inset=page.dataset.docked==='false'?155:0;
-    const top=rect.top-Math.max(0,bounds.top)-54,bottom=Math.min(window.innerHeight,bounds.bottom)-rect.bottom-inset;
+    const top=rect.top-Math.max(0,bounds.top)-54,bottom=Math.min(window.innerHeight,bounds.bottom)-rect.bottom;
     const up=bottom<Math.min(310,items.length*44+28)&&top>bottom;
     flip(up);
     const step=people?41:38,padding=items.length>7?62:14;
@@ -74,7 +73,8 @@ function Profile({actor,roster,pick,data,fields,navigate,update,write,busy}){
   return <div className="sl-profile">
     <div className="sl-avatars">{roster.map(([k,n])=><button key={k} aria-pressed={actor===k} onClick={()=>pick(k)}><Seal name={n}/><span>{n}</span></button>)}</div>
     <section className="sl-group sl-bio">
-      <div className="sl-row"><Portrait name={person} id={actor} photo={data.faces?.[actor]} update={update}/><div className="sl-space"><strong>{person}</strong><small>{data.config.player===actor?'玩家身份':'角色档案'}</small></div><Btn label="关系与称呼" i="network" onClick={()=>navigate('network')}/><Btn label="记忆脉络" i="motion" onClick={()=>navigate('memory')}/></div>
+      <div className="sl-row"><Portrait name={person} id={actor} photo={data.faces?.[actor]} update={update} scope={data.pictures?.[actor]} started={data.started}/><div className="sl-space"><strong>{person}</strong><small>{data.config.player===actor?'玩家身份':'角色档案'}</small></div><Btn label="关系与称呼" i="network" onClick={()=>navigate('network')}/><Btn label="记忆脉络" i="motion" onClick={()=>navigate('memory')}/></div>
+      {meta&&<Manage key={actor} row={{kind:'role',owner:actor,name:person,body:meta.body}} {...{data,write,busy}}/>}
       <details key={actor} className="sl-traits">
         <summary><Icon i="direct" size={16}/><strong>表演倾向</strong><span className="sl-space"/><small>{meta?.desire} · {meta?.conflict}</small><Icon i="down" size={15}/></summary>
         <div className="sl-temper">
@@ -89,7 +89,8 @@ function Profile({actor,roster,pick,data,fields,navigate,update,write,busy}){
         <small>跟随设定会参考个人资料和世界书。手动选择只影响本局，下一次接话时生效。</small>
       </details>
       {sections.map((block,i)=>{const m=block.match(/^【([^】]+)】/u);return <div key={i}>{m&&<strong className="sl-kicker">{m[1]}</strong>}<p>{block.slice(m?.[0].length||0).trim()}</p></div>})}
-      {fields.filter(f=>f.owner===actor&&f.kind==='profile'&&!Object.keys(tendencies).some(k=>f.slot==='manual.profile.'+k&&tendencies[k].includes(f.body))).map(r=><div key={r.key}><strong className="sl-kicker">{r.slot.replace(/^manual\.profile\./,'')}</strong><p>{r.body}</p></div>)}
+      {fields.filter(f=>f.owner===actor&&f.kind==='profile'&&!Object.keys(tendencies).some(k=>f.slot==='manual.profile.'+k&&tendencies[k].includes(f.body))).map(r=><div key={r.key}><strong className="sl-kicker">{r.slot.replace(/^manual\.profile\./,'')}</strong><p>{r.body}</p><Manage row={r} {...{data,write,busy}}/></div>)}
+      {fields.filter(f=>f.owner===actor&&f.kind==='observation'&&f.slot?.startsWith('manual.observation.')).map(r=><div key={r.key}><strong>手填记忆</strong><p>{r.body}</p><Manage row={r} {...{data,write,busy}}/></div>)}
     </section>
   </div>
 }
@@ -98,7 +99,7 @@ function World({fields,data,q,write,busy}){
   const book=data.library[pos];
   const next=book&&data.library.slice(0,pos).find(x=>x.title===book.title&&x.characters===book.characters);
   const [scope,set]=useState('');
-  const all=[...fields.filter(x=>x.kind==='world'&&x.n>0).map(x=>({title:x.slot.replace(/^manual\.world\./,''),text:x.body,scope:x.owner==='@world'?'public':'private'})),...data.world];
+  const all=[...fields.filter(x=>x.kind==='world'&&x.n>0).map(x=>({row:x,title:x.slot.replace(/^manual\.world\./,''),text:x.body,scope:x.owner==='@world'?'public':'private'})),...data.world.map((w,i)=>({...w,row:w.sourceBook?null:w.scope==='director'?{kind:'rule',index:data.ruleIndices[i],...w}:fields.find(f=>f.kind==='world'&&f.owner==='@world'&&f.slot==='manual.world.'+w.title)}))];
   const category=w=>w.scope==='public'?'公共':w.scope==='private'?'导演 · 本局':w.constant?'导演 · 常驻':'导演 · 触发';
   const rows=all.filter(w=>(!scope||category(w)===scope)&&[w.title,w.text,...w.keys||[],...w.secondaryKeys||[],...w.performers||[],triggers[w.trigger]].join(' ').toLowerCase().includes(q.trim().toLowerCase()));
   return <>
@@ -111,6 +112,8 @@ function World({fields,data,q,write,busy}){
     {!!all.length&&<div className="sl-chips">{['',...new Set(all.map(category))].map(k=><button key={k} aria-pressed={scope===k} onClick={()=>set(k)}>{k||'全部'}<span>{k?all.filter(w=>category(w)===k).length:all.length}</span></button>)}</div>}
     {!rows.length?<div className="sl-empty"><Icon i="book" size={27}/>{all.length?'没有匹配的条目':'暂无世界条目，可以在对话中补充。'}</div>:<section className="sl-library">{rows.map((w,i)=><details key={w.title+i}>
       <summary><Icon i={category(w)==='公共'?'book':w.constant?'moon':'direct'} size={17}/><strong className="sl-space">{w.title}</strong><small>{category(w)}</small><Icon i="down" size={16}/></summary>
+      {w.row&&<Manage row={w.row} {...{data,write,busy}}/>}
+      {w.enabled===false&&<small>已停用</small>}
       {w.sourceBook&&<small>独立书库 · {data.shelf?.find(b=>b.id===w.sourceBook)?.title}</small>}
       {(w.until||w.after)&&<small>{w.until||w.after} · {w.until?'完成前':'完成后'}启用</small>}
       {w.trigger&&<div className="sl-condition"><Icon i="motion" size={15}/>{triggers[w.trigger]}{w.temperament&&<span> · {{high:'欲望强烈',restrained:'长期压抑',reserved:'慢热'}[w.temperament]}</span>}</div>}
@@ -168,9 +171,9 @@ export function Panel({id,api,side,open,newProject,tick,refresh,docked,focus,aud
       return v;
     }finally{setBusy(false)}
   }
-  if(!data)return <div className="sl-page">{error||'正在读取故事…'}{error&&<Btn label="重新载入" i="reload" onClick={()=>refresh(id)}/>}</div>;
+  if(!data)return <div className="sl-page" data-docked={!!docked}>{error||'正在读取故事…'}{error&&<Btn label="重新载入" i="reload" onClick={()=>refresh(id)}/>}</div>;
   const {actors,fields,config:cfg}=data;
-  const openings=[[ 'blank','空白故事' ],...data.library.map(b=>['book:'+b.id,b.title+' · '+b.characters+' 人'+(data.library.some(x=>x.id!==b.id&&x.title===b.title)?' · '+b.id.slice(0,6):'')])];
+  const openings=[[ 'blank','空白故事' ],...data.library.filter(b=>!data.archive?.opening.some(a=>a.id===b.id)||cfg.mode==='book:'+b.id).map(b=>['book:'+b.id,b.title+' · '+b.characters+' 人'+(data.library.some(x=>x.id!==b.id&&x.title===b.title)?' · '+b.id.slice(0,6):'')])];
   const nextMode=data.started&&newMode||cfg.mode;
   const fromSeed=nextMode===cfg.mode&&nextMode!=='blank'&&/^role-\d+$/.test(cfg.player);
   const roster=actors.map(a=>[a.id,a.name]);
@@ -199,8 +202,8 @@ export function Panel({id,api,side,open,newProject,tick,refresh,docked,focus,aud
   }
   const global=tab==='network'&&mode==='global';
   const editor=!global&&['actors','network','memory','world'].includes(tab);
-  async function portrait(actor,photo){
-    if(await read('portrait',{actor,photo}))refresh(id);
+  async function portrait(actor,photo,saveDefault=false){
+    if(await read('portrait',{actor,photo,saveDefault}))refresh(id);
   }
   function drill(a,b=''){setMode('person');pick(a);pair(b)}
   function navigate(k){findMemory('');if(k==='network'&&tab==='actors')drill(actor);if(k==='inspect'){inspect('');pin(null)}setTab(k);show(false);search('');toggle(false)}
@@ -240,6 +243,7 @@ export function Panel({id,api,side,open,newProject,tick,refresh,docked,focus,aud
             {scene&&<p className="sl-excerpt">{scene}</p>}
             <Pick label="选择开局" items={openings} value={cfg.mode}
               disabled={data.started} onChange={mode=>configure({mode,player:''})}/>
+            <Openings {...{data,read,write}} disabled={busy||data.busy} select={book=>{if(!data.started)return configure({mode:'book:'+book,player:''});setNewMode('book:'+book);refresh(id)}}/>
             <div className="sl-stats">{[['角色',actors.length,'actors','people'],['关系',fields.filter(f=>f.kind==='relationship').length,'network','network'],['世界书',data.world.length+fields.filter(x=>x.kind==='world'&&x.n>0).length,'world','book']].map(([n,count,to,icon])=><button key={to} onClick={()=>navigate(to)}><Icon i={icon} size={18}/><b>{count}</b>{n}</button>)}</div>
           </div>
           <section className="sl-group sl-session">
@@ -249,6 +253,8 @@ export function Panel({id,api,side,open,newProject,tick,refresh,docked,focus,aud
           {data.cwd&&<Choice label="此项目的新会话默认启用" value={data.project} onChange={project=>configure({project})}/>}
           {data.canSpawn&&<Choice label="角色使用原生子智能体" value={cfg.nativeActors!==false} onChange={nativeActors=>configure({nativeActors})}/>}
           <small>{data.canSpawn&&cfg.nativeActors!==false?'同一角色复用一个 DSH 子会话，现场和场外共用。每轮只读取当前分支中角色知情的内容。':(data.canSpawn?'轻量模式。':'当前宿主未提供原生派遣。')+'角色独立接话，进度在故事编队中查看。'}</small>
+          <Choice label="跟随 Purge 提示设置" value={cfg.purge!==false} onChange={purge=>configure({purge})}/>
+          <small>仅使用 DSH 为当前会话或该角色启用的提示段。长提示会增加每次调用的输入量。可在「调用」查看实际段数。</small>
           <label>玩家身份<Pick label="玩家身份" items={[[ '','自定义玩家' ],...roster]} value={cfg.player} onChange={player=>configure({player})}/></label>
           <small>{cfg.active?'回到「对话」发送消息。用「导演，」开头可给导演单独补充设定。':'开启本会话的故事模式，或在下方新建独立项目。'}</small>
           </section>
@@ -257,7 +263,7 @@ export function Panel({id,api,side,open,newProject,tick,refresh,docked,focus,aud
             {data.started&&<Pick label="新项目开局" items={openings} value={nextMode} onChange={setNewMode}/>}
             <small>{data.started?'新项目从选定开局开始，不带入本局进度。':'沿用上方开局和玩家身份。'}</small>
             <div className="sl-row"><input className="sl-space" aria-label="项目名称" value={project} placeholder="项目名称" onChange={e=>projectName(e.target.value)}/>
-              <Btn cls="sl-accent" i="plus" label="新建项目" disabled={busy||!project.trim()} onClick={async()=>{setBusy(true);try{await newProject(id,project,{...cfg,mode:nextMode,player:fromSeed?cfg.player:'',voices:nextMode===cfg.mode?cfg.voices:{}})}catch(e){report(e.message)}finally{setBusy(false)}}}/></div>
+              <Btn cls="sl-accent" i="plus" label="新建项目" disabled={busy||!project.trim()} onClick={async()=>{setBusy(true);try{await newProject(id,project,{...cfg,mode:nextMode,player:fromSeed?cfg.player:'',voices:{},casting:{}})}catch(e){report(e.message)}finally{setBusy(false)}}}/></div>
           </div>
           <div className="sl-group sl-save"><strong><Icon i="data"/>保存与版本</strong>
             <div className="sl-actions">{[['exportOpening','开局'],['exportState','当前设定'],['exportText','对话']].map(([op,label])=><Btn i="download" label={'导出'+label} key={op} disabled={!data.tip&&op==='exportText'||op==='exportOpening'&&cfg.mode==='blank'} onClick={()=>download(op)}>{label}</Btn>)}</div>
@@ -280,12 +286,12 @@ export function Panel({id,api,side,open,newProject,tick,refresh,docked,focus,aud
           {['address','relationship'].includes(kind)&&<Pick label="关系对象" items={others} value={peer} onChange={choose}/>}
           {kind==='address'&&<Pick label="用法" items={[[ 'direct','当面' ],['mention','提及']]} value={use} onChange={usage}/>}
           {kind!=='relationship'&&<input required name={kind==='role'?'name':'slot'} placeholder={kind==='role'?'人物姓名':kind==='address'?'场合，如公司':'条目名，同名更新'}/>}
-          <textarea name="text" required placeholder={kind==='relationship'?'对方是我的…':kind==='address'?'多个称呼用顿号隔开':'内容'}/>
+          <textarea name="text" required maxLength={kind==='relationship'?240:kind==='role'?8192:1800} placeholder={kind==='relationship'?'对方是我的…':kind==='address'?'多个称呼用顿号隔开':'内容'}/>
           <Btn cls="sl-accent" type="submit" i="check" label="保存设定" disabled={busy}/>
         </form>}
         {tab==='actors'&&actor&&<Profile update={portrait} {...{actor,roster,pick,data,fields,navigate,write,busy}}/>}
         {tab==='memory'&&actor&&<Memory key={actor} initial={memoryQuery} {...{actor,data,read,write}}/>}
-        {tab==='network'&&!global&&actor&&<Network key={actor} {...{actor,data,read,pick,addAddress,initialPeer}}/>}
+        {tab==='network'&&!global&&actor&&<Network key={actor} {...{actor,data,read,write,busy,pick,addAddress,initialPeer}}/>}
         {tab==='world'&&<Shelf key={data.branch+':'+data.rev} {...{data,read,write,busy}} refresh={()=>refresh(id)}/>}
         {tab==='world'&&<World {...{fields,data,q,write,busy}}/>}
         {tab==='voice'&&<Voice {...{data,roster,configure,write,audio,busy,Pick,Choice}} request={(op,params)=>api(id,op,params)}/>}

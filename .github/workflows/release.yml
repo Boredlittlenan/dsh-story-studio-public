@@ -31,6 +31,16 @@ jobs:
           test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
           mkdir out
           npm pack --ignore-scripts --pack-destination out
+          page="https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME"
+          {
+            echo "下载下方的 .tgz 安装包和 SHA256SUMS。支持的 DSH 版本为 $(node -p "require('./package.json').engines.dsh.split(' || ').join('、')")。"
+            echo
+            awk -v version="${GITHUB_REF_NAME#v}" '/^## / { if (current) exit; current=($2==version); next } current && /^- / { print }' CHANGELOG.md
+            echo
+            echo "从 0.5.x 换装时，请先备份、导出资料并移除 dsh-story-lab。新 ID dsh-story-studio 使用独立目录，不自动迁移旧会话。请单独保留自定义词表。"
+            echo
+            echo "[安装及回滚]($page/docs/install.md) · [使用指南]($page/docs/usage.md) · [更新记录]($page/CHANGELOG.md)"
+          } > out/release-notes.md
           cd out
           sha256sum *.tgz > SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -58,5 +68,5 @@ jobs:
           sha256sum --check SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "DSH Story Studio $GITHUB_REF_NAME" \
-            --notes "下载下方的 .tgz 安装包和 SHA256SUMS。支持 DSH 0.3.0-rc.5、0.4.0-rc.1。从 0.5.x 换装时，请先备份、导出资料并移除 dsh-story-lab。新 ID dsh-story-studio 使用独立目录，不自动迁移旧会话。请单独保留自定义词表。[安装及回滚](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/docs/install.md) · [更新记录](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/CHANGELOG.md)" \
+            --notes-file release-notes.md \
             *.tgz SHA256SUMS

@@ -29,7 +29,7 @@ export async function preview(install=desktopInstall(),peers=[]){
   const bin=join(install,'DeepSeek Harness.exe');
   const cli=join(install,'resources',existsSync(join(install,'resources/app/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js'))?'app':'app.asar','dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js');
   const npm=process.env.npm_execpath??join(dirname(process.execPath),'node_modules/npm/bin/npm-cli.js');
-  if(!existsSync(bin)||!existsSync(npm))throw Error('本机试演需要 Windows DSH 0.3.0-rc.5 或 0.4.0-rc.1 与 Node 24。可传入 DSH 安装目录。');
+  if(!existsSync(bin)||!existsSync(npm))throw Error('本机试演需要 Windows DSH 0.3.0-rc.5、0.4.0-rc.1 或 0.4.0-rc.2 与 Node 24。可传入 DSH 安装目录。');
   const base=mkdtempSync(join(tmpdir(),'dsh-story-preview-'));
   const args=['--expose-internals',cli];
   const opt={cwd:base,windowsHide:true,env:{SystemRoot:process.env.SystemRoot,PATH:process.env.PATH,

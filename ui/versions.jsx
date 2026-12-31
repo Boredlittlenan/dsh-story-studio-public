@@ -85,6 +85,7 @@ export function Inspect({data,read,messageId,Pick,request}){
       <section className="sl-group"><div className="sl-row"><strong>{call.name}</strong><small>{call.model}</small><span className="sl-space"/><small>{call.ms==null?'生成中':(call.ms/1000).toFixed(1)+' 秒'}{call.tokens?' · '+call.tokens+' tokens':''}</small></div>
         {call.childId&&<small className="sl-agent" title={call.childId}>DSH 子智能体 · {call.agentName||'启动中'}{call.reused!==undefined&&call.agentName&&(call.reused?' · 续接':' · 首次')}</small>}
         <CallStats call={call}/>
+        {call.purge&&<small className="sl-purge">Purge · {call.purge.disabled?'本会话已关闭':call.purge.sections?call.purge.sections+' 段 · '+call.purge.chars.toLocaleString()+' 字符':'DSH 本次未提供提示段'}</small>}
         <Delivery delivery={call.delivery}/>
         <details className="sl-reason"><summary><Icon i="thought"/><span className="sl-space">模型返回的思考</span><Icon i="down"/></summary><pre>{call.reasoning||'本次模型没有向 DSH 返回可展示的思考内容。'}</pre></details>
         <strong><Icon i="data"/>本次上下文</strong>
@@ -94,8 +95,8 @@ export function Inspect({data,read,messageId,Pick,request}){
     </>}
   </div>
 }
-export function Portrait({name,id,photo,update}){
-  const ref=useRef(),[error,warn]=useState('');
+export function Portrait({name,id,photo,update,scope,started}){
+  const ref=useRef(),[error,warn]=useState(''),[local,setLocal]=useState(false);
   async function choose(e){
     const file=e.target.files[0];e.target.value='';
     if(!file)return;
@@ -106,11 +107,12 @@ export function Portrait({name,id,photo,update}){
       const surface=document.createElement('canvas'),size=Math.min(src.width,src.height);
       surface.width=surface.height=144;
       surface.getContext('2d').drawImage(src,(src.width-size)/2,(src.height-size)/2,size,size,0,0,144,144);
-      src.close();await update(id,surface.toDataURL('image/webp',.84));
+      src.close();await update(id,surface.toDataURL('image/webp',.84),!started&&!local);
     }catch{warn('请选择不超过 8 MiB 的 PNG、JPEG 或 WebP 图片。')}
   }
   return <><button className="sl-photo" aria-label="上传角色头像" title="上传角色头像" onClick={()=>ref.current.click()}>
     {photo?<img src={photo} alt=""/>:<Seal name={name} large/>}<Icon i="edit" size={14}/></button>
     <input ref={ref} type="file" hidden accept="image/png,image/jpeg,image/webp" onChange={choose}/>
-    {photo&&<Btn i="close" label="恢复默认头像" onClick={()=>update(id,'')}/>}{error&&<small role="alert">{error}</small>}</>
+    {!started&&<Btn i={local?'user':'save'} label={local?'头像仅用于本局':'头像存到角色卡'} onClick={()=>setLocal(!local)}>{local?'仅本局':'默认头像'}</Btn>}
+    {photo&&scope?.local&&<Btn i="close" label="恢复默认头像" onClick={()=>update(id,'')}/>}{!started&&scope?.inherited&&!scope.local&&<Btn i="trash" label="清除角色卡默认头像" onClick={()=>{if(window.confirm('清除这张卡的默认头像？'))update(id,'',true)}}/>}{error&&<small role="alert">{error}</small>}</>
 }
