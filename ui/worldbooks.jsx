@@ -177,7 +177,7 @@ export function Shelf({data,read,write,refresh,busy,catalog}){
     <small>世界书可供多个故事使用，每个角色也能同时用多本书。选好本局用书后，点选可接收提示的角色。未选角色时仅导演可见。</small>
     {data.progress?.map(m=><details className="sl-step" key={m.name}>
       <summary><Icon i={m.done?'check':'motion'} size={17}/><strong>{m.name}</strong><small>{m.done?'已完成':'进行中'}</small><Icon i="down" size={16}/></summary>
-      <p>根据本分支里的玩家动作自动记录。仅在识别有误时校正，校正会保留旧版本，不改对白和角色记忆。</p>
+      <p>{m.recovered?'从本分支的历史动作识别，未改写旧记录。':'根据本分支里的玩家动作自动记录。'}仅在识别有误时校正，校正会保留旧版本，不改对白和角色记忆。</p>
       <button className="sl-btn" disabled={disabled||dirty||!data.config.active} onClick={()=>write('setMilestone',{name:m.name,done:!m.done})}>{m.done?'改为未完成':'确认已发生'}</button>
     </details>)}
     {message&&<small role="status">{message}</small>}

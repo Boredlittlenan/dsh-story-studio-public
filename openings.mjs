@@ -274,40 +274,7 @@ export function phaseEntries(entries,done){
   return entries.filter(w=>(!w.until||!done.has(w.until))&&(!w.after||done.has(w.after)));
 }
 
-// Only player-authored, visible stage directions can close a milestone.
-// Literal phrases, never executable patterns from an imported file.
-export function accomplishments(entries,stage,player,done,lines=[]){
-  const found=new Set();
-  if(!stage)return found;
-  const context=lines.slice(-7).map(([,who,body])=>who==='scene'?'':Array.isArray(body)?
-    body.filter(p=>p.type==='dialogue'||p.type==='action').map(p=>p.text).join(' '):body).join('\n').normalize('NFKC');
-  const clauses=stage.normalize('NFKC').split(/[。！!；;\n]/u).filter(s=>s&&!/[:：?？“”"「」『』]|回忆|想起|曾经|上次|转述|复述|假定|假使|声称|如果|假如|要是|假设|想象|梦见|梦里|开玩笑|打算|准备|计划|明天|将来|只要|口头|谎称|万一|并未|没有|尚未|还没|并没|差点|假装|假扮|以为|决定要|听说|似乎|拒绝|不曾|未来|内心|心想|说过|骗[他她]/u.test(s));
-  for(const w of entries){
-    if(!w.enabled||!w.until||!w.evidence||done.has(w.until))continue;
-    if(clauses.some((s,index)=>w.evidence.some(raw=>{
-      const pair=Array.isArray(raw);
-      if(raw.recent&&!raw.recent.some(term=>context.includes(term.normalize('NFKC'))))return false;
-      const key=(pair?raw[1]:raw.action??raw).normalize('NFKC'),i=s.indexOf(key);
-      if(i<0)return false;
-      if(pair){
-        const first=raw[0].normalize('NFKC');
-        if(!clauses[index-1]?.includes(first)&&!s.slice(0,i).includes(first))return false;
-      }
-      const prefix=s.slice(0,i).split(/[,，]/).at(-1);
-      const tail=s.slice(i+key.length).split(/[,，]/)[0];
-      if(raw.recent&&!/^(?:了|后|之后)?[.…\s]*$/.test(tail))return false;
-      if(/没|别|不|未|无意|会|想|等|能|才肯|敢|必须|答应|要求|劝|试图|逼着|为了|希望|让|要|问|听|说|看见|看到|看着|帮|替|给|开始|正要|正在|尝试|准备|一旦/.test(prefix)||/的话|之前|以后再|才行|为止|没有|了没|的样子|就能|就会|的(?:人|话|事|建议|提议|请求)|吗|打算|还未/.test(tail))return false;
-      if(/旁观|围观|眼看|望着|盯着|瞧着|目睹|发现|看[到见]?着/.test(prefix))return false;
-      if(!w.subject)return true;
-      if(prefix.includes(w.subject)){
-        const rest=prefix.slice(prefix.lastIndexOf(w.subject)+w.subject.length);
-        return !/[他她你我]|别人|旁人|看|听|提起|描述/.test(rest);
-      }
-      return w.subject===player&&!/[他她你]|别人|有人/.test(prefix)&&(!prefix||prefix.includes('我')||/^(?:终于|已经|已|刚才|刚|自己|亲手|独自|亲自|直接|还是|只好|再次|被迫|悄悄|慢慢|总算|最终|就|才|也|默默|试着|地)+$/.test(prefix));
-    })))found.add(w.until);
-  }
-  return found;
-}
+export {accomplishments} from './milestones.mjs';
 export function helpForDirector(pack,lines,{done=new Set(),...opts}={}){
   return lore(phaseEntries([...(pack.opening?.world??pack.world?.entries??[]),...pack.supplements??[]],done),lines,opts);
 }

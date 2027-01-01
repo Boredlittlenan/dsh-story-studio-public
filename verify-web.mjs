@@ -176,6 +176,28 @@ try{
   await click(loc('.sl-reason summary').first());
   await screen('qa-calls');
   await click(btn('分支'));
+  // Verify actual placement. A visible, clickable tree can still be
+  // squeezed into the detail column while its toolbar fills an empty row.
+  const checkBranchLayout=async (panel,wide)=>{
+    const {head,tools,nav,details,overflow}=await panel.evaluate(el=>{
+      const box=selector=>el.querySelector(selector)?.getBoundingClientRect().toJSON();
+      return {head:box('.sl-path-head'),tools:box('.sl-tree-tools'),nav:box('.sl-branches,.sl-path-list'),
+        details:box('.sl-node-detail,.sl-path-preview'),overflow:el.scrollWidth-el.clientWidth};
+    });
+    assert.ok(overflow<=1);
+    assert.ok(Math.abs(nav.left-head.left)<=1);
+    if(tools){
+      assert.ok(Math.abs(tools.left-nav.left)<=1&&Math.abs(tools.width-nav.width)<=1);
+      assert.ok(nav.top>=tools.bottom&&nav.top-tools.bottom<24);
+    }
+    if(wide){
+      assert.ok(nav.width>head.width/2&&nav.right<details.left);
+      assert.ok(Math.abs((tools??nav).top-details.top)<=1);
+      assert.ok(Math.abs(details.right-head.right)<=1);
+    }else{
+      assert.ok(details.top>=nav.bottom&&Math.abs(nav.width-details.width)<=1);
+    }
+  };
   const paths=loc('.sl-branches [data-version]');
   await paths.nth(1).waitFor();
   assert.equal(await loc('.sl-script:visible .sl-emotion').count(),1);
@@ -247,15 +269,18 @@ try{
   if(!await loc('.sl-paths').first().isVisible())await click(btn('分支'));
   const smallPaths=loc('.sl-path-list');
   await smallPaths.locator('[data-current=true][data-version="6"]').waitFor();
+  await checkBranchLayout(loc('.sl-paths:visible'),false);
   await click(smallPaths.locator('[data-version="2"]'));
   await smallPaths.locator('[data-current=true][data-version="6"]').waitFor();
   await loc('.sl-path-preview').getByText(/从第 1 轮起不同/).waitFor();
+  await checkBranchLayout(loc('.sl-paths:visible'),false);
   await screen('qa-branch-preview');
   await click(btn('关闭分支预览'));
   await click(btn('显示故事树'));
   await current(6);
   await click(btn('从左到右'));
   await wait(300);
+  await checkBranchLayout(loc('.sl-paths:visible'),false);
   await screen('qa-tree-phone');
   await click(btn('从上到下'));
   assert.ok(await loc('.sl-page').first().evaluate(el=>el.scrollWidth<=el.clientWidth+1));
@@ -292,7 +317,19 @@ try{
   await full.locator('[data-version="6"]').waitFor();
   await click(full.getByRole('button',{name:'适应全图',exact:true}));
   await wait(350);
+  const fullPaths=full.locator('.sl-paths');
+  await checkBranchLayout(fullPaths,true);
   await full.screenshot({path:'output/playwright/qa-studio.png'});
+  await click(fullPaths.locator('.sl-tree-node[data-version]:not([data-current])').first());
+  await fullPaths.locator('.sl-path-preview').waitFor();
+  await checkBranchLayout(fullPaths,true);
+  await click(fullPaths.getByRole('button',{name:'显示分支列表'}));
+  await fullPaths.locator('.sl-path-list').waitFor();
+  await checkBranchLayout(fullPaths,true);
+  await click(fullPaths.getByRole('button',{name:'关闭分支预览'}));
+  await checkBranchLayout(fullPaths,true);
+  await click(fullPaths.getByRole('button',{name:'显示故事树'}));
+  console.log('Branch tree, list, preview and details align on desktop and phone OK');
   // Test the native top view itself. A visible docked panel or an automatic
   // scroll by locator.click() used to mask an unreachable bottom on phones.
   await click(txt('对话'));

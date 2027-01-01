@@ -26,7 +26,7 @@ Create branching stories in DeepSeek Harness with a director, a cast of AI chara
 
 **从 0.5.x 或更早版本换用本版**，请先[备份、导出资料并卸载旧插件](docs/install.md#从旧标识换到-story-studio)。新版使用独立目录，从新会话开始。
 
-1. 从[发行页](https://github.com/Boredlittlenan/dsh-story-studio-public/releases)下载 `dsh-story-studio-0.9.4.tgz` 和 `SHA256SUMS`，或[从源码打包](docs/development.md#构建)。按[桌面或 Web 安装说明](docs/install.md)或 [Docker 部署指南](docs/docker.md)安装。当前适配 **DSH 0.3.0-rc.5、0.4.0-rc.1、0.4.0-rc.2** 和 Node.js 24。
+1. 从[发行页](https://github.com/Boredlittlenan/dsh-story-studio-public/releases)下载已发布的安装包和 `SHA256SUMS`，或[从源码打包](docs/development.md#构建)。当前开发源码生成 `dsh-story-studio-0.9.5.tgz`，安装时以实际下载的文件名为准。按[桌面或 Web 安装说明](docs/install.md)或 [Docker 部署指南](docs/docker.md)安装。当前适配 **DSH 0.3.0-rc.5、0.4.0-rc.1、0.4.0-rc.2** 和 Node.js 24。
 2. 首页点「标准模式 → 故事模式」，选择工作区后即可开局。已有会话点输入框旁的书本，或输入 `/story`。选空白故事，或上传自己的资料。
 3. 选玩家身份。填写项目名并点击加号，DSH 会打开新项目。已有项目也能直接开启「在此会话启用故事」。
 4. 在「对话」里选择 DSH 已配置的模型，直接说第一句。给导演的单独提示用「导演，」开头。

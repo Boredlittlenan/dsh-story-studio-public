@@ -5,6 +5,7 @@ import {envelopes,receipt} from './mail.mjs';
 import {validateParts,eventType} from './script.mjs';
 import {schema,indexEvent,recall,effective,active,metadata,memoryLimit,sceneOnly} from './memory.mjs';
 import {exportSettings,prepareOpening,helpForDirector} from './openings.mjs';
+import {recoverPhases} from './milestones.mjs';
 import { Journal } from './journal.mjs';
 import {cardIdentity} from './catalog.mjs';
 import { DatabaseSync,backup } from "node:sqlite";
@@ -570,22 +571,34 @@ export class StoryStore {
     return extra;
   }
   activeWorld(id,cast){const pack=this.#pack(id,true,Infinity,cast);return [...pack.opening?.world??[],...pack.supplements??[]]}
+  phaseState(id,world=this.activeWorld(id),cut=Number.MAX_SAFE_INTEGER,replies){
+    const rows=this.#sql("SELECT n,slot,body FROM history WHERE save=? AND owner='@director' AND slot GLOB '@step.*' AND n<=? ORDER BY n,pos").all(id,cut);
+    const marks=new Map(rows.map(r=>[r.slot.slice(6),r]));
+    const witnesses=recoverPhases(q=>this.#sql(q),id,cut,world,marks,replies);
+    const recovered=new Set(witnesses.keys());
+    for(const [name,{n,body}] of marks){
+      if(body==='0')continue;
+      const seen=body.startsWith('[')?JSON.parse(body):[];
+      // Editing away a witnessed action changes only that person's access,
+      // not the player's permanent milestone or another observer's memory.
+      const changed=seen.length?this.#sql(`SELECT h.owner FROM history h JOIN memory_map m
+        ON m.branch=h.save AND m.actor=h.owner AND m.key=h.key JOIN memory_changes c ON c.id=m.change_id
+        WHERE h.save=? AND h.n=? AND h.kind='action' AND h.key GLOB 'heard-*'
+          AND m.at_n<=? AND c.body IS NOT h.body`).all(id,n,cut):[];
+      witnesses.set(name,seen.filter(actor=>!changed.some(r=>r.owner===actor)));
+    }
+    return {done:new Set(witnesses.keys()),witnesses,recovered};
+  }
   milestones(id,cut=Infinity){
-    const marks=Number.isFinite(cut)?
-      this.#sql("SELECT slot,body FROM history WHERE save=? AND owner='@director' AND slot GLOB '@step.*' AND n<=? ORDER BY n").all(id,cut):
-      this.#sql("SELECT e.slot,e.body FROM heads h JOIN events e ON e.save=h.origin AND e.key=h.key WHERE h.save=? AND h.owner='@director' AND h.slot GLOB '@step.*'").all(id);
-    const done=new Set();
-    for(const {slot,body} of marks)if(body!=='0')done.add(slot.slice(6));else done.delete(slot.slice(6));
-    return done;
+    if(!Number.isFinite(cut))return this.phaseState(id).done;
+    const pack=this.#pack(id,true,cut);
+    return this.phaseState(id,[...pack.opening?.world??[],...pack.supplements??[]],cut).done;
   }
-  witnesses(id){
-    const rows=this.#sql("SELECT e.slot,e.body FROM heads h JOIN events e ON e.save=h.origin AND e.key=h.key WHERE h.save=? AND h.owner='@director' AND h.slot GLOB '@step.*'").all(id);
-    return new Map(rows.map(r=>[r.slot.slice(6),r.body.startsWith('[')?JSON.parse(r.body):[]]));
-  }
+  witnesses(id){return this.phaseState(id).witnesses}
   progress(id,world=this.activeWorld(id)){
     const names=new Set(world.filter(w=>w.enabled&&(w.until||w.after)).map(w=>w.until||w.after));
-    const done=this.milestones(id);
-    return [...names].map(name=>({name,done:done.has(name)}));
+    const {done,recovered}=this.phaseState(id,world);
+    return [...names].map(name=>({name,done:done.has(name),...recovered.has(name)?{recovered:true}:{}}));
   }
   setMilestone(c,name,done){
     return this.#transition(c,()=>{
@@ -1140,6 +1153,17 @@ export class StoryStore {
   lastFocus(id){
     return this.#sql("SELECT e.body FROM heads h JOIN events e ON e.save=h.origin AND e.key=h.key WHERE h.save=? AND h.owner='@director' AND h.slot='story-focus'").get(id)?.body;
   }
+  lastBlocking(id,checkLegacy=false){
+    // Read only the selected scene. A different path or a cancelled generation
+    // must never supply a departure, even if it has the same turn number.
+    const row=this.#sql(`SELECT e.n,a.body FROM heads h JOIN events e ON e.save=h.origin AND e.key=h.key
+      LEFT JOIN events a ON a.save=e.save AND a.n=e.n AND a.owner='@director' AND a.slot='story-away'
+      WHERE h.save=? AND h.owner='@director' AND h.slot='onstage'`).get(id);
+    if(row?.body)return {away:JSON.parse(row.body)};
+    if(!row||!checkLegacy)return {};
+    const input=this.#sql("SELECT body FROM history WHERE save=? AND n=? AND owner='@director' AND kind='input' AND body LIKE '（%'").get(id,row.n-1);
+    return {legacy:input?.body};
+  }
   lastCast(id){
     const row=this.#sql("SELECT e.body FROM heads h JOIN events e ON e.save=h.origin AND e.key=h.key WHERE h.save=? AND h.owner='@director' AND h.slot='onstage'").get(id);
     return row?JSON.parse(row.body):[];
@@ -1167,7 +1191,7 @@ export class StoryStore {
     return this.#sql(`SELECT e.body FROM heads h JOIN events e ON e.save=h.origin AND e.key=h.key
       WHERE h.save=? AND h.owner=? AND h.slot='@role'`).get(id,actor)?.body??'';
   }
-  directorContext(c,cut=c.tip){
+  directorContext(c,cut=c.tip,done){
     this.#guard(c);
     const {actors,fields}=this.#snapshotAt(c.branch,cut);
     // Long private conversations and read receipts must not push the last
@@ -1175,7 +1199,9 @@ export class StoryStore {
     const recent=this.#sql("SELECT n FROM history WHERE save=? AND owner='@director' AND n<=? AND kind IN ('scene','input','reply') ORDER BY n DESC LIMIT 15")
       .all(c.branch,cut).map(r=>r.n);
     const lines=this.transcript(c,0,cut,recent).map(({n,kind,body,actor,parts})=>[n,actor?actors.find(r=>r.id===actor)?.name:kind,parts?parts.filter(p=>p.type!=="thought").map(({type,text})=>({type,text})):body.slice(-1000)]);
-    return {actors:actors.map(x=>x.name),lines,directorNotes:helpForDirector(this.#pack(c.branch,true,cut,actors),lines,{done:this.milestones(c.branch,cut)}),privateWorld:fields.filter(f=>f.owner==='@director'&&f.kind==='world').slice(-12).map(f=>f.body.slice(0,500)),world:fields.filter(f=>f.owner==="@world").slice(-16).map(f=>(f.n>0&&f.slot?.startsWith("manual.world.")?f.slot.slice(13)+" · ":"")+f.body.slice(0,500))};
+    const pack=this.#pack(c.branch,true,cut,actors);
+    done??=this.phaseState(c.branch,[...pack.opening?.world??[],...pack.supplements??[]],cut).done;
+    return {actors:actors.map(x=>x.name),lines,directorNotes:helpForDirector(pack,lines,{done}),privateWorld:fields.filter(f=>f.owner==='@director'&&f.kind==='world').slice(-12).map(f=>f.body.slice(0,500)),world:fields.filter(f=>f.owner==="@world").slice(-16).map(f=>(f.n>0&&f.slot?.startsWith("manual.world.")?f.slot.slice(13)+" · ":"")+f.body.slice(0,500))};
   }
   cancel(c){return this.switchTo(c,c.branch)}
   async reply(c,{actor,replace,hearers,options={},generate}){

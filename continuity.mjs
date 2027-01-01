@@ -142,7 +142,8 @@ const farewell=/((?:(?:下?周|星期)[一二三四五六日天末]|明天|明�
 const uncertain=/(?:别|不|没|未|无需|无须|取消|改期|作废|甭)(?:再|用|要|方便|能|会|必|愿意|打算|曾|可以|能够|想|准|同意)?(?:过来|过去|来|去|见|赴约|答应|约|到|说好)|来不了|去不了|改天|不见|不去|先不|没说|不一定|如果|要是|但|等等|别走|等一下|临时|取消|不跳|先别|再说|还要|还有|看情况|也许|再定|再等等|好像|可能|再联系|算了|[?？]/;
 export function agreedCut(turn,trail,previous){
   if(turn.fast||turn.wait||turn.asked||turn.openFloor||turn.backstage||turn.directive||
-    turn.arrivals.length||turn.except.length||turn.named.some(n=>n!==previous[0])||previous.length!==1||turn.heard.length>32||
+    turn.arrivals.length||turn.except.some(n=>!turn.absent?.includes(n)||previous.includes(n))||
+    turn.named.some(n=>n!==previous[0])||previous.length!==1||turn.heard.length>32||
     turn.target&&turn.target!==previous[0]||uncertain.test(turn.visible))return '';
   // A suffix such as "尽量，明天见" is ambiguous. Authorize this shortcut
   // only for plain goodbyes. Other utterances stay with the director.

@@ -4,7 +4,7 @@ import {repeatedBeat,duetFrame,followThrough,assess,currentBeat,deliveryHints,du
 import {prepareOpening,lore,accomplishments} from './openings.mjs';
 import {testOpening} from './fixtures.mjs';
 import {actorFocus,sceneFocus,beatFor} from './continuity.mjs';
-import {readTurn} from './staging.mjs';
+import {pauseIntimacy,readTurn} from './staging.mjs';
 
 test('具体行动只承接当事人提出的那件事，跟去或追问没有替对方同意',()=>{
   const ask=(input,speech='我想窝到你怀里，让你亲我一会儿，好不好？')=>{
@@ -37,6 +37,12 @@ test('重复动作提醒跟随当场经历，换场、放慢或停下时不催�
 const person={id:'a',name:'甲'},player={id:'b',name:'乙',card:'25岁'};
 const pair=(relation,card='',fields=[])=>tendenciesFor({person,player,card,
   fields:[{kind:'relationship',slot:'tie.b',owner:'a',body:'乙是我的'+relation},...fields]});
+function inStoryReaction(signal,label){
+  assert.equal(signal.reaction,true,label);
+  assert.ok(!signal.actorLead,label);
+  assert.match(signal.guide,/不把拒绝、沉默或不适推断成同意/,label);
+  assert.doesNotMatch(signal.guide,/立刻停下|收束亲密互动|主动兑现/,label);
+}
 const cues=(input,traits={},options={})=>assess({input,traits,...options}).channels;
 
 test('独处中的主动性来自当事人已知的关系和偏好，不随其他人的关系串场',()=>{
@@ -75,7 +81,7 @@ test('角色发出邀请后区分继续、岔开、拒绝、应允及应允后�
       assert.match(v.guide,/到此为止/);
     }
   }
-  assert.match(step('我摇摇头。').guide,/停下/);
+  inStoryReaction(step('我摇摇头。'));
   assert.match(step('好啊，我愿意。').guide,/兑现/);
   for(const ok of ['“好啊。”我把包挪到一边。','我笑着说：“当然可以。”','“可以。”我照她说的往前坐。']){
     assert.match(step(ok).guide,/兑现/,ok);
@@ -153,7 +159,7 @@ test('只有当事人的关系和个人倾向降低试探门槛，压抑保留�
   assert.deepEqual(cues('我想亲吻你',pair('同事'),{addressed:false}),[]);
   assert.deepEqual(cues('我想亲吻你',pair('同事','慢热')),['attraction','intimacy']);
 });
-test('停下、转场和非现实描述优先于关键词，上轮只提供短暂承接',()=>{
+test('仅凭否定和非现实描述不能发起亲密互动，转场后不承接上一幕',()=>{
   const traits=pair('伴侣','欲望旺盛');
   for(const input of ['别碰我，我不想接吻','我说停下，别靠近了','我不想亲吻你','电影里在接吻','假如他们亲吻会怎样','他并没有亲吻她','她口吻平静']){
     assert.deepEqual(cues(input,traits),[],input);
@@ -215,8 +221,8 @@ test('回应、减速、拒绝、提及停止约定要区分',()=>{
   }
   for(const input of ['“停。”','先停一下。','等一下','今天先到这里','我想缓一会儿','我不想再接吻']){
     const outcome=assess({input,traits,previous:'接吻'});
-    assert.deepEqual(outcome.channels,[],input);
-    assert.match(outcome.guide,/停下/,input);
+    assert.ok(outcome.channels.includes('intimacy'),input);
+    inStoryReaction(outcome,input);
   }
   assert.deepEqual(cues('继续',traits,{previous:'我不想接吻。'}),[]);
   const slow=assess({input:'我回吻她。',previous:'可以，慢一点就好。',traits});
@@ -291,7 +297,7 @@ test('动机、已完成的动作与保留意见决定节奏，重复短答不�
   assert.equal(beatFor(cast,'甲',{channels:['violence'],guide:'退开'}),'');
 });
 
-test('挽留与保留意见优先，仍可检索原有资料，明确制止和紧急事件不被覆盖',()=>{
+test('挽留与保留意见仍可检索原有资料，不覆盖角色反应和紧急事件',()=>{
   const signal=assess({input:'客厅只有我们两人。',traits:pair('恋人','28岁'),turns:[]});
   assert.match(signal.guide,/主动/);
   for(const words of ['不要走','别走','我尽量。','还说不准','慢一点']){
@@ -331,12 +337,12 @@ test('当场互动由双方动作支持，旧场景、旁观者和暂停不会�
     assert.doesNotMatch(react(yes,options).guide,/有来有回/);
   for(const patch of [{action:''},{speech:'我可以靠一下吗？'},{input:'我们去排队。'},{speech:'等一下。'}])
     assert.doesNotMatch(react(yes,{}, {...last,...patch}).guide,/有来有回/);
-  assert.doesNotMatch(react('嗯',{previous:'想好好疼疼你。'}).guide,/停下/);
-  assert.match(react('好疼。').guide,/停下/);
+  assert.ok(!react('嗯',{previous:'想好好疼疼你。'}).reaction);
+  inStoryReaction(react('好疼。'));
   assert.match(react('我没有拒绝拥抱。').guide,/不等于已经答应/);
   for(const input of ['我不回抱你。','我不会回吻。','我并未回握。','我拒绝拥抱。']){
     assert.deepEqual(react(input).channels,[]);
-    assert.match(react(input).guide,/停下/);
+    inStoryReaction(react(input));
   }
   const request={...last,speech:'亲我。',action:''};
   const gesture='（我凑过去贴住了你的嘴唇）';
@@ -421,10 +427,10 @@ test('只对眼前已经做出的回应接戏，不让演员要求玩家重复�
 
 test('日常事项的否定、衣料位移与人物明确的拒绝分开',()=>{
   const attempt=(input,previous='')=>assess({input,previous,traits:pair('对象','26岁'),turns:[{input:'这里只有我们两人。',scene:'',speech:'我能吻你吗？'}]});
-  assert.doesNotMatch(attempt('今晚不去忙工作。').guide,/立刻停下/);
-  assert.doesNotMatch(attempt('好。','袖口刚退开一点。').guide,/立刻停下/);
+  assert.ok(!attempt('今晚不去忙工作。').reaction);
+  assert.ok(!attempt('好。','袖口刚退开一点。').reaction);
   for(const input of ['今晚不行。','我不想被吻。','我拉着袖口，退开一步。','我不想看电视，停下。'])
-    assert.match(attempt(input,'我想亲你。').guide,/立刻停下/);
+    inStoryReaction(attempt(input,'我想亲你。'));
 });
 
 test('主线与演员使用各自的发言，幕后信息、旁人发言和无效记忆不能充当本人目标',()=>{
@@ -446,11 +452,11 @@ test('普通肯定不代表答应另一个要求，人物与衣物的动作分�
   for(const line of ['我愿意帮这个忙。','（点头）我愿意离开。','我也想吃饭。','好，我去取票。','我可以帮你。','我愿意给你拿书。'])
     assert.ok(!probe(line).actorLead,line);
   for(const action of ['袖口被退开一点。','裤腰刚退开。','衣料稍微退开。','（我的袖口刚退开一点）','她的衣角刚退开。','衣物退开一点。','衣服稍微退开。','推开楼梯间的门。','推开通往东侧的门。'])
-    assert.doesNotMatch(probe('行啊。',action).guide,/立刻停下/);
+    assert.ok(!probe('行啊。',action).reaction);
   for(const line of ['今天不去工作','今晚不去加班','今晚不想加班','今天不想看电视','我不想去加班','我不想去看电视','我不想干别的，就想黏着你。'])
-    assert.doesNotMatch(probe(line).guide,/立刻停下/);
+    assert.ok(!probe(line).reaction);
   for(const input of ['我不想。','我不想去你家。','我不想去工作，别碰我。','（我抓住她的袖口退开）','我推开她，关上门。'])
-    assert.match(probe(input).guide,/立刻停下/,input);
+    inStoryReaction(probe(input),input);
   assert.ok(probe('好。','','我不想要别的就想亲你。').actorLead);
   assert.match(probe('（低下头）嗯，亲吧。','','我想亲你。').guide,/兑现/);
   for(const line of ['行，抱吧。','行，亲吧。不过不是现在。','（推开她）嗯，亲吧。'])
@@ -471,7 +477,7 @@ test('角色持有主动权不等于替另一方做决定，拒绝、转述和�
     assert.ok(!r.actorLead,line);
     assert.doesNotMatch(r.guide,/兑现刚刚提的/);
   }
-  assert.match(act('我想亲你。','我抓住袖口退开。').guide,/立刻停下/);
+  inStoryReaction(act('我想亲你。','我抓住袖口退开。'));
   assert.ok(!act('我想亲你。','好。','她妹妹坐在旁边看手机。').actorLead);
   assert.ok(act('光是坐着不太够了。今晚我想让你吻我，就在这儿。','（低头吻上去）好，就在这儿。').actorLead);
   assert.ok(act('','（下班后她用袖口撩拨我）嗯？','店里下班后只剩两人。').why.includes('衣着与主动调情'));
@@ -525,10 +531,10 @@ test('明说一次亲吻、挪近和动作已结束分开处理，旁白不抵�
   };
   const line='我想亲你一下，可以吗？';
   assert.ok(ask('可以，你亲吧，我有点期待。（我低下头）',line).channels.includes('intimacy'));
-  assert.doesNotMatch(ask('好，我过来挨着你。','来，过来挨着我。','我退开半寸坐到床边。').guide,/立刻停下/);
-  assert.doesNotMatch(ask('我还抱着你。','我舍不得松手。','','那个吻停下后，两个人还靠着。').guide,/立刻停下/);
-  assert.match(ask('我想停下。',line,'','那个吻停下后，两人还靠着。').guide,/立刻停下/);
-  assert.match(ask('（我退开半寸）','过来挨着我。','我退开半寸坐到床边。').guide,/立刻停下/);
+  assert.ok(!ask('好，我过来挨着你。','来，过来挨着我。','我退开半寸坐到床边。').reaction);
+  assert.ok(!ask('我还抱着你。','我舍不得松手。','','那个吻停下后，两个人还靠着。').reaction);
+  inStoryReaction(ask('我想停下。',line,'','那个吻停下后，两人还靠着。'));
+  inStoryReaction(ask('（我退开半寸）','过来挨着我。','我退开半寸坐到床边。'));
   const partial=ask('好，抱到床边，我也想挨着你。（把你放下）','抱我到床边吧，我想挨着你。');
   assert.ok(!partial.actorLead);
   assert.match(partial.guide,/依偎/);
@@ -548,13 +554,55 @@ test('带动作的简短答复不需要逐字复述邀请，同轮拒绝仍优�
     assert.ok(!probe(line).actorLead,line);
 });
 
-test('场景提及此前退开的距离、拒绝任务和当场叫停分开处理',()=>{
+test('门窗、物件与雨声的变化不当作人物反应，也不构成邀约或同意',()=>{
+  const traits=pair('伴侣','28岁');
+  for(const scene of ['她把窗户轻轻推开。','风从推开的窗子吹来。','她推开门后，走了进去。','她把门推开让我进来。',
+    '雨声慢慢停下来。','她放开了手里的杯子。','刚刚退开的那点空隙还在。']){
+    const input='我想和你亲吻，你愿意吗？';
+    assert.ok(assess({input,scene,traits}).channels.includes('intimacy'),scene);
+    assert.ok(!assess({input,scene,traits}).reaction,scene);
+    assert.deepEqual(assess({scene,traits}).channels,[],scene);
+    inStoryReaction(assess({input,scene:scene+'她说：“请停下。”',traits}),scene);
+    inStoryReaction(assess({input:'不要继续。',scene,traits}),scene);
+  }
+});
+
+test('区分本轮反应与来源，旁白和在场者不会把剧情变成控制指令',()=>{
+  const ask=opts=>assess({input:'我想和你亲吻，你愿意吗？',traits:pair('伴侣','28岁'),...opts});
+  for(const scene of ['她把我推开。','她往后退开半步。','她推开窗前的人。','她推开门后的我。','她放开我的手。','她说：“请停下。”']){
+    const r=ask({scene});
+    assert.ok(r.channels.includes('intimacy'));
+    assert.deepEqual(r.why,['导演旁白中的角色反应']);
+    inStoryReaction(r);
+  }
+  assert.deepEqual(ask({visible:'请停下。'}).why,['同场角色的反应']);
+  assert.deepEqual(ask({input:'我想停下。',scene:'她退开半步。'}).why,['本轮输入中的角色反应','导演旁白中的角色反应']);
+  assert.deepEqual(ask({input:'嗯。',previous:'我想停下。'}).why,['近期经历中的角色反应']);
+});
+
+test('单独的幕后指令可以收束场景，引用、私信、动作和否定不触发命令',()=>{
+  for(const raw of ['导演：暂停亲密互动','导演: 停止亲密场景。','/director 结束亲密戏']){
+    assert.ok(readTurn(raw,[]).backstage);
+    assert.ok(pauseIntimacy(raw));
+    const signal=assess({input:raw,directorPause:pauseIntimacy(raw),previous:'两人接吻。'});
+    assert.deepEqual(signal.channels,[]);
+    assert.match(signal.guide,/收束亲密互动/);
+  }
+  for(const raw of ['停下。','我不舒服。','（我说导演：暂停亲密互动）','“导演：暂停亲密互动”','【私信·甲】导演：暂停亲密互动','导演：不要停止亲密互动','导演：暂停亲密互动是口令吗？']){
+    assert.equal(pauseIntimacy(raw),false,raw);
+  }
+  for(const input of ['不要停下。','我不想停下来。','别放开我。']){
+    assert.equal(holdPace(readTurn(input,[])),false,input);
+    assert.ok(!assess({input,previous:'亲吻'}).reaction,input);
+  }
+});
+test('场景提及此前退开的距离、拒绝任务和本轮人物反应分开处理',()=>{
   const ask=(input,scene='',previous='')=>assess({traits:pair('恋人','27岁'),name:'甲',input,scene,previous});
-  assert.doesNotMatch(ask('（我低头又吻住她）','刚才退开的那点空隙已消失。').guide,/立刻停下/);
-  assert.match(ask('（我退开）我想停下。','刚才退开的那半步仍然留着。').guide,/立刻停下/);
+  assert.ok(!ask('（我低头又吻住她）','刚才退开的那点空隙已消失。').reaction);
+  inStoryReaction(ask('（我退开）我想停下。','刚才退开的那半步仍然留着。'));
   assert.match(ask('我不太想掺和，你找别人吧。').guide,/提议被拒绝/);
-  assert.match(ask('我不想掺和。别碰我。').guide,/立刻停下/);
-  assert.match(ask('我不想掺和，你找别人吧。','','我想亲你。').guide,/立刻停下/);
+  inStoryReaction(ask('我不想掺和。别碰我。'));
+  inStoryReaction(ask('我不想掺和，你找别人吧。','','我想亲你。'));
 });
 
 test('有主语的单步与有序组合动作，只认已发生的记录',()=>{
@@ -575,11 +623,31 @@ test('有主语的单步与有序组合动作，只认已发生的记录',()=>{
   assert.equal(action('我按下去')([...conversation,...Array(7).fill([2,'input','别的事情'])]),0);
 });
 
+test('同句带来的物件可以用简称完成动作，不能靠一个字、其他人或未遂动作结算',()=>{
+  const match=(stage,evidence=['穿上红靴子','穿上了那双大红靴'],player='甲')=>
+    accomplishments([{enabled:true,subject:'甲',until:'登台',evidence}],stage,player,new Set()).size;
+  const action='我带着红靴到后台，脱下旧鞋穿上靴';
+  assert.equal(match(action),1);
+  assert.equal(match('我穿上了红靴'),1);
+  assert.equal(match('我拿着礼帽走到窗边，戴上帽',['戴上礼帽']),1);
+  assert.equal(match('我带着红靴到后台，脱下旧鞋穿上红靴子'),1);
+  for(const s of ['我穿上靴','我穿上蓝靴','我带着蓝靴到后台，穿上靴','我拿着红靴，穿上靴带',
+    '我带着红靴，试图穿上靴','我带着红靴到后台，没穿上靴','我带着红靴，给她穿上靴',
+    '我拿着红靴，她穿上靴','我带着红靴到后台，秦禾脱下旧鞋穿上靴','我带着红靴，想象自己穿上靴',
+    '假如'+action,'我说：“'+action+'”',action+'吗？',action+'之前','我带着红靴；我穿上靴']){
+    assert.equal(match(s),0,s);
+  }
+  assert.equal(match(action,undefined,'乙'),0);
+  assert.equal(match(action,['穿上红靴子']),0);
+  assert.equal(match(action,[['拿起红靴','穿上红靴']]),0);
+  assert.equal(match(action,[{recent:['后台'],action:'穿上红靴'}]),0);
+});
+
 test('不想再装镇定、装乖是描述心态，和明确提出停止分开',()=>{
   const ask=previous=>assess({traits:pair('恋人','27岁'),name:'甲',input:'我听到了。',previous});
   for(const line of ['我不想再装镇定了。','我不想装乖了。','我不想再装矜持。']){
-    assert.doesNotMatch(ask(line).guide,/立刻停下/,line);
-    assert.match(ask(line+'现在我不想继续。').guide,/立刻停下/,line);
+    assert.ok(!ask(line).reaction,line);
+    inStoryReaction(ask(line+'现在我不想继续。'),line);
   }
-  assert.match(ask('我不想再装作愿意了。').guide,/立刻停下/);
+  inStoryReaction(ask('我不想再装作愿意了。'));
 });

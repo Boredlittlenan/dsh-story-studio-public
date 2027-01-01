@@ -58,6 +58,7 @@
   "locale/zh.json",
   "mail.mjs",
   "memory.mjs",
+  "milestones.mjs",
   "native-stream.mjs",
   "native.mjs",
   "offstage.mjs",

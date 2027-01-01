@@ -29,7 +29,7 @@ function Delivery({delivery}){
     {delivery.mail&&<div className="sl-row"><Icon i="phone"/>私信 · {delivery.outcome||'独立通讯'}</div>}
     {cues.map((s,i)=><div key={i}>
       <div className="sl-row"><strong>{s.name||'场景'}</strong>
-      {s.channels.length?s.channels.map(k=><span key={k} className="sl-signal" data-kind={k}>{triggers[k]}</span>):<span className="sl-signal">暂停推进</span>}</div>
+      {s.channels.length?s.channels.map(k=><span key={k} className="sl-signal" data-kind={k}>{triggers[k]}</span>):<span className="sl-signal">{s.reaction?'剧情反应':'暂停推进'}</span>}</div>
       <small>{s.why.join(' · ')}</small>
     </div>)}
     <details>

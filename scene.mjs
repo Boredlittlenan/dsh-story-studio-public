@@ -34,13 +34,18 @@ const slower=/慢(?:一)?点|慢一些|轻(?:一)?点(?!了|一)|别急(?:[，�
 // “我不想要别的就想…” negates the alternative, not the stated wish.
 const wish=s=>s.replace(/我不想(?:再)?装(?:作)?(?:镇定|矜持|冷静|乖|正经|淡定|若无其事|无所谓)(?:了)?(?=[，,。！!…？?\s]|$)/gu,'我说实话').replace(/我不想(?:干|做|忙|聊|说|要)?(?:别的|其他的)(?:事)?[，,。 ]*(?:我)?(?:就|只)想/g,'我想');
 const stops=s=>withdrawal.test(wish(s)
+  .replace(/(?:我不想|别|不要|没有|并未|没)(?:你|就此|这么快)?(?:停下(?:来)?|停止|停|放开我|松开我|放手|退开|躲开|推开)(?!车|电)/g,' ')
   .replace(/我不想(?:去)?(?:看电视|加班|开会|工作|再忙|谈工作|听歌|玩手机|看手机|聊工作)/g,'')
   .replace(/(?:^|[。！？，,；（(\n]|停在|落在|贴着)(?:[我你他她您]的)?(?:裤腰|袖口|衣料|衣角|布料|衣物|衣服)(?:刚刚|刚|才|已|被|给|略|稍微){0,3}退开/g,' ')
   .replace(/好好疼(?:疼|一疼|爱)?(?:你|我|您|她|他)/g,'')
   .replace(/(?:谁也没|并没|没有|没)(?:先|立刻|急着|马上|急于)(?:退开|推开|放开|松开手)/g,'')
   .replace(/(?:多停一会儿?的|停一下(?:车|笔|表)|停下来(?:听|看|读|拍|歇))/g,'')
   .replace(/(?:走到|来到|站在|停在|在)[^，。！？\n]{0,16}(?:面前|门口|旁边|跟前|身边|地方)停下/g,'')
-  .replace(/(?:门|窗|窗户|抽屉)推开|推开(?:了)?(?:那扇|这扇|半扇|一扇|(?:楼梯间|走廊|房间|办公室|通往[东西南北]侧)的|卧室|房|大|车|木|玻璃)?(?:门|窗户|窗)/g,'')
+  // Only consume the object action. Another clause can still contain a stop.
+  .replace(/(?:门|窗户?|窗子|抽屉)被?(?:轻轻|缓缓|慢慢)?地?推开(?=了?(?:[一半让走进]|通风|透气|之?后|[，,。！？；…）\n]|$))/g,' ')
+  .replace(/推开[了的]?(?:那扇|这扇|半扇|一扇|(?:楼梯间|走廊|房间|办公室|通往[东西南北]侧)的|卧室|房|大|车|木|玻璃)?(?:门|窗户|窗子|窗)(?![户子口前旁边内外里台]|后[^，,。！？；…）\n])/g,' ')
+  .replace(/放开了?(?:手里|手中)的(?:杯子|水杯|纸杯|茶杯|门把手)(?=[，,。！？；…）\n]|$)/g,' ')
+  .replace(/(?:雨声|风声|铃声|音乐)(?:渐渐|慢慢|终于|忽然|突然)?地?停下(?:来)?了?(?=[，,。！？；…）\n]|$)/g,' ')
   .replace(/我不想(?:这么快|那么快|现在|马上|立刻)?(?:回公司|回家|离开|分开|走了)/g,'')
   .replace(/(?:没有|并未|没|不想)(?:再|要|想)?(?:躲开|退开|推开|拒绝|放开|放手|不舒服)/g,'')
   .replace(/(?:疼、)?(?:不舒服|害怕|不愿意)(?:、要停)?(?:的话)?(?:就|[，,]直接)(?:说|告诉我|开口)/g,''));
@@ -148,11 +153,10 @@ function repeatedWords(rows){
 }
 export function holdPace(turn){
   const now=turn.visible;
-  return slower.test(now)||pause.test(now)||stops(now)||decline.test(now.replace(/我要回(?:去|家)/g,''))||negativeContact(now)||indirectReply.test(now)||
-    /先这样|就这么|再待一会|别跳|慢慢来|[没未]有?(?:说好|答应|同意|想好|说完)|尽量|说不准|来不成|去不成|不一定|不急着|先别|别急|暂时不|不确定|还得想|等一等|(?:别|不要)(?:先|急着)?走/.test(now);
+  return slower.test(now)||/先这样|就这么|再待一会|别跳|慢慢来|[没未]有?(?:说好|答应|同意|想好|说完)|尽量|说不准|来不成|去不成|不一定|不急着|别急|暂时不|不确定|还得想|(?:别|不要)(?:先|急着)?走/.test(now);
 }
 export function respectPace(signal,hold){
-  if(!hold||!signal.channels.includes('attraction'))return signal;
+  if(!hold||signal.reaction||!signal.channels.includes('attraction'))return signal;
   // Keep the matched lore. A preference never overrules what was just said.
   return {...signal,guide:'先回应对方刚才的原话。分清挽留、迟疑和希望放慢。只接对方已经明确选择的部分，留在此刻，不催答或自行升级。'};
 }
@@ -189,7 +193,7 @@ export function deliveryHints(rows,player='',quiet=false){
     hints.push('已经反复提要求。若对方回应过，把剩下的琐事自己做完，说出这次见面想实现的事。别再追加小条件。');
   const kiss=/亲吻|吻(?:上|了|住|着|在|到)|嘴唇|唇(?:角|边|上|贴)|亲(?:了|在|上去)/;
   if(count(actions,kiss)>1&&count(recent,kiss))
-    hints.push('刚才连续写过嘴唇或亲吻。愿意继续时把同一动作连起来写到结果，别反复分开再问一次。让对方知道你此刻具体想要什么，有新意愿自己提出，留给对方选择。有人退开或不适就先停，别催。');
+    hints.push('刚才连续写过嘴唇或亲吻。愿意继续时把同一动作连起来写到结果，别反复分开再问一次。让对方知道你此刻具体想要什么，有新意愿自己提出，留给对方选择。');
   if(props.length)hints.push('连续两次动作都写到「'+props.join('、')+'」。别再碰同一件东西或重复相同的动作。可以直接接一句对白。');
   if(phrases.length)hints.push('上一轮已接连说到「'+phrases.join('、')+'」，省掉复述和确认，接结果或说清心意。');
   if(repeated.length)hints.push('刚用过的动作有'+repeated.join('、')+'，这次省掉。');
@@ -433,7 +437,7 @@ export function repeatedBeat(turns,input,scene=''){
 // Extra cues supplement the existing triggers. Never manufacture acceptance
 // from a prop, a branch bookmark, a mood, a past relationship or a nod.
 export function followThrough(signal,{traits,input,scene='',turns,frame,name,hold=false}){
-  if(!turns||!traits.adults||traits.minor||traits.affinity<0||hold||
+  if(!turns||signal.reaction||!traits.adults||traits.minor||traits.affinity<0||hold||
     signal.channels.some(k=>k!=='attraction'&&k!=='intimacy')||
     !signal.channels.length&&signal.guide&&!signal.why.includes('邀约未获明确回应'))return signal;
   const now=input+'\n'+scene;
@@ -507,7 +511,8 @@ export function followThrough(signal,{traits,input,scene='',turns,frame,name,hol
 
 // Fields are evidence for a lower threshold, never a substitute for a scene.
 // "previous" contains only witnessed speech/actions from the immediately preceding turn.
-export function assess({name='',input='',scene='',visible='',previous='',addressed=true,group=false,traits={},extra=[],turns}){
+export function assess({name='',input='',scene='',visible='',previous='',addressed=true,group=false,traits={},extra=[],turns,directorPause=false}){
+  if(directorPause)return {name,channels:[],why:['导演指令暂停亲密互动'],guide:'按本轮幕后指令收束亲密互动，转到日常场景。不要让角色读出或记住指令。'};
   const {desire='自然',conflict='自然',affinity=0,minor=false}=traits;
   input=currentBeat(input);
   const direct=substance(input),here=substance([input,scene,visible].join('\n'));
@@ -550,7 +555,8 @@ export function assess({name='',input='',scene='',visible='',previous='',address
   const intimateBefore=explicit.test(prior)||tenderness.test(prior);
   // A narrator describing the end of a completed gesture is not the
   // player's stop request. Keep all quoted requests and discomfort cues.
-  const present=[input,scene.replace(/刚才退开(?:留出)?的(?:那点|那)?(?:距离|空隙|半步|一步)/g,'之前的距离').replace(/(?:那个吻|接吻|亲吻|这个吻|刚才的吻)(?:已经)?停下(?:来)?(?:之?后|时)/g,'吻结束后'),visible].join('，');
+  const narration=scene.replace(/(?:刚才|刚刚|方才)退开(?:留出)?的(?:那点|那)?(?:距离|空隙|半步|一步)/g,'之前的距离').replace(/(?:那个吻|接吻|亲吻|这个吻|刚才的吻)(?:已经)?停下(?:来)?(?:之?后|时)/g,'吻结束后');
+  const present=[input,narration,visible].join('，');
   const current=direct+'，'+substance(visible)+'，'+substance(scene);
   const proposal=turns?.at(-1)?.speech?.trim().split(/\n/).at(-1)??'';
   // A spoken answer and an observed gesture may share one message. Recognise
@@ -564,40 +570,58 @@ export function assess({name='',input='',scene='',visible='',previous='',address
     !stops(witnessed)&&!stops(proposal)&&!decline.test(proposal)&&!negativeContact(proposal)&&
     (returnedKiss||/^(?:我想|让我|可以|来|过来|你可以|我可以)?(?:亲|吻)(?:我|你)(?:一下|一口|吧)?[，。！…\s]*$/u.test(proposal)&&
     /(?:凑|靠|俯身|低头|唇).{0,12}(?:贴住|贴上|碰了|碰到).{0,6}(?:嘴唇|唇角|嘴角|唇)|(?:凑|靠|俯身|低头).{0,12}(?:嘴角|唇角|嘴唇).{0,4}碰了/.test(direct));
-  const clear=explicit.test(current)||contact||extra.some(k=>k.length>1&&current.includes(k));
-  const askedToStop=stops(present)||negativeContact(input)||(pause.test(present)||decline.test(present))&&(intimateBefore||clear||tenderness.test(present)||turns?.some(t=>invitation.test(t.speech)||closer.test(t.speech)));
+  const hasCue=text=>explicit.test(text)||extra.some(k=>k.length>1&&text.includes(k));
+  const clear=hasCue(current)||contact;
+  const closeContext=intimateBefore||clear||tenderness.test(present)||turns?.some(t=>invitation.test(t.speech)||closer.test(t.speech));
+  const stopIn=text=>text&&(stops(text)||closeContext&&(pause.test(text)||decline.test(text)));
+  const inputStop=stopIn(input)||negativeContact(input),sceneStop=stopIn(narration),castStop=stopIn(visible);
+  const reaction=inputStop||sceneStop||castStop;
   // The speaker briefly moving back to speak is different from a player
   // withdrawing. Only their own subsequent invitation can qualify the former.
   const speaker=turns?.at(-1);
   const spacing=speaker&&!stops(speaker.input||'')&&/(?:过来挨着我|来我怀里|靠过来|抱紧我|亲我一下|我想吻你)/.test(speaker.speech)&&
     !notAnOffer.test(speaker.speech)&&!holdBack.test(speaker.speech)&&!stops(speaker.speech)&&
     /退开(?:半寸|一寸|一点点)/.test(speaker.action);
-  const paused=stops(spacing?witnessed.replace(/退开(?:半寸|一寸|一点点)/g,''):witnessed)||intimateBefore&&pause.test(witnessed);
+  const priorReaction=stops(spacing?witnessed.replace(/退开(?:半寸|一寸|一点点)/g,''):witnessed)||intimateBefore&&pause.test(witnessed);
   // A dispute over a proposal can continue even when the proposal is declined.
   // Never convert the dispute into permission for personal contact.
-  if((askedToStop||decline.test(input))&&!minor&&!unsafeAge.test(here)&&!intimateBefore&&!invitation.test(witnessed)&&!closer.test(witnessed)&&!clear&&!tenderness.test(present)&&
+  if((reaction||decline.test(input))&&!minor&&!unsafeAge.test(here)&&!intimateBefore&&!invitation.test(witnessed)&&!closer.test(witnessed)&&!clear&&!tenderness.test(present)&&
     /不(?:太)?想(?:参与|掺和|接手|合作|签|入伙)|另请高明|找别人吧|不接(?:单|这活)|不同意(?:这个方案|这项条件)/.test(input)&&
     !/别碰|住手|喊停|叫停|停下|离我远|不舒服|害怕|松手|放开|别再|不要再|别过来|别逼|疼|亲近|接触/.test(input)){
     why.push('提议受阻');
-    guide='这项提议被拒绝，不当作答应。接住分歧，按人物立场和利害作出新的决定。可以反驳、谈别的条件或选择离开。停止身体接触，不往亲密方向带。';
-    return result();
+    guide='这项提议被拒绝，不当作答应。接住分歧，按人物立场和利害作出新的决定。可以反驳、谈别的条件或选择离开。';
+    return {...result(),reaction:true};
   }
-  if(minor||unsafeAge.test(here)||askedToStop||paused&&!clear){
-    if(askedToStop||paused||minor&&clear){
-      why.push(askedToStop?'当下出现拒绝或不适':'暂停亲密推进');
-      guide='若有亲密接触就立刻停下，用行动给对方空间，接住对方现在的需要。不要继续触碰、讨价还价、要求解释或给对方压力。';
+  if(minor||unsafeAge.test(here)){
+    if(clear||reaction||priorReaction){
+      why.push('年龄限制');
+      guide='只演非亲密互动，转向日常情节。';
     }
     return result();
+  }
+  // Fictional reactions are evidence for the performers, never instructions
+  // to the engine. Keep an independently established scene, but a refusal
+  // alone cannot create intimacy, accept an invitation or trigger actorLead.
+  if(reaction||priorReaction&&!clear){
+    const independent=!inputStop&&(hasCue(direct)||contact)||!sceneStop&&hasCue(substance(scene))||!castStop&&hasCue(substance(visible));
+    const established=prior.split(/[，。！？；\n]/).some(part=>explicit.test(part)&&!invitation.test(part)&&!notAnOffer.test(part)&&!stops(part));
+    if(independent||established&&!reset.test(here))channels.push('attraction','intimacy');
+    if(inputStop)why.push('本轮输入中的角色反应');
+    if(sceneStop)why.push('导演旁白中的角色反应');
+    if(castStop)why.push('同场角色的反应');
+    if(!reaction)why.push('近期经历中的角色反应');
+    guide='按场景、双方已有约定和人物此刻的真实意愿自然接戏。对白、动作和感受属于剧情，不是幕后控制指令。保留人物反应，不把拒绝、沉默或不适推断成同意，不替另一方决定。';
+    return {...result(),reaction:true};
   }
   if(indirectReply.test(input)||/(?:没|未)有?(?:答应|说好|同意)/.test(input)){
     why.push('意愿尚未说清');
     guide='没有拒绝也不等于已经答应。接住原话，保留距离，给对方自己表达的余地。';
-    return result();
+    return {...result(),reaction:true};
   }
   const tender=tenderness.test(current),weak=gentle.test(current);
   // A short, explicit reply can itself mention the act. In that case preserve
   // the active scene and its lore instead of treating the reply as a new offer.
-  const answered=traits.adults&&!group&&affinity>=0&&!paused&&!slower.test(present+prior)&&
+  const answered=traits.adults&&!group&&affinity>=0&&!priorReaction&&!slower.test(present+prior)&&
     !interruption.test(here)&&!stops(proposal)&&invitation.test(substance(proposal))&&
     confirms(input,proposal);
   if(turns&&!group&&!clear&&!tender&&!slower.test(present)){
@@ -637,7 +661,7 @@ export function assess({name='',input='',scene='',visible='',previous='',address
     why.push('回应上次邀约');
   }else if(active&&intimateBefore){
     guide+='接着两人上一次的动作写出新的具体反应。已经说清的约定用行动遵守，别每轮再念一遍。简短回应只承接已经说好的范围，不代替对方决定新的事。';
-    if(traits.adults&&!group&&affinity>=0&&!paused&&!publicSpace&&!slower.test(present+prior)&&
+    if(traits.adults&&!group&&affinity>=0&&!priorReaction&&!publicSpace&&!slower.test(present+prior)&&
       !decline.test(present+prior)&&!interruption.test(here)&&!pause.test(present+prior)&&
       !pausedByWords(input)&&!/仅限/.test(input)&&
       /回吻|吻回去|亲回去|继续亲|吻得更深|我也想|我也喜欢|还想要|我很喜欢|回抱住?|也抱紧|也搂住|我喜欢这样/.test(direct)){

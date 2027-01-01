@@ -1085,6 +1085,61 @@ test('主动邀请和表演习惯来自当前分支本人可见的记录，接�
   assert.match(erased.sceneGuide,/主动把日常/);
 });
 
+test('演员的反应依据随重生成、回退和本人记忆改动重新计算',async t=>{
+  const {instance,api}=fixture(t);
+  const data=testOpening();
+  data.characters[0].card='28岁。';
+  data.characters[1].card='26岁。';
+  data.relationships.push({from:'秦禾',to:'方理',relation:'伴侣'});
+  const mode='book:'+instance.db.installOpening(data).id;
+  await api('configure',{mode,active:true,player:'role-1',thoughts:false});
+  const rev=async()=>(await api('panel')).rev;
+  const play=async(n,text,scene,words)=>{
+    await run(instance,n,{text,answers:[JSON.stringify({...plan,scene,cast:['秦禾']}),'对白｜'+words]});
+    const {calls}=await api('inspect',{messageId:'a'+n});
+    return calls.map(c=>c.delivery.signals[0]);
+  };
+  const first=await play(1,'秦禾，我想亲吻你，你愿意吗？','她退开一步。','请停下。');
+  assert.ok(first[0].channels.includes('intimacy'));
+  assert.ok(first[1].channels.includes('intimacy'));
+  assert.equal(first[1].reaction,true);
+  assert.deepEqual(first[1].why,['导演旁白中的角色反应']);
+  const saved=await api('panel');
+  const retry=await api('retry',{rev:saved.rev,messageId:'a1'});
+  const again=await play(2,retry.prompt,'她把窗户轻轻推开。','我听见下雨了。');
+  assert.ok(again[1].channels.includes('intimacy'));
+  await api('choosePath',{branch:saved.branch,rev:await rev()});
+  const next=n=>play(n,'我听见了。','窗外还在下雨。','我们喝茶吧。');
+  assert.deepEqual((await next(3))[1].why,['近期经历中的角色反应']);
+  await api('rollback',{rev:await rev(),messageId:'a3'});
+  const actor='role-0';
+  const hit=(await api('search',{actor,rev:await rev(),query:'请停下'})).rows.find(r=>r.body.includes('请停下'));
+  assert.ok(hit);
+  await api('editMemory',{actor,rev:await rev(),key:hit.key,text:'窗外还在下雨。'});
+  const after=(await next(4))[1];
+  assert.ok(!after.why.includes('近期经历中的角色反应'));
+  assert.ok(!after.channels.includes('intimacy'));
+  const line='导演：暂停亲密互动';
+  const quoted=await play(5,'“'+line+'”','她往旁边退了半步。','我听见了。');
+  assert.ok(quoted.every(s=>!s.guide.includes('按本轮幕后指令')));
+  const role=await play(6,'我不舒服，别碰我。','她退开了一步。','等一下。');
+  for(const s of role){
+    assert.equal(s.reaction,true);
+    assert.ok(!s.actorLead);
+    assert.doesNotMatch(s.guide,/立刻停下|收束亲密互动/);
+  }
+  const control=await play(7,line,'钟响了一声。','该出发了。');
+  for(const s of control){
+    assert.deepEqual(s.channels,[]);
+    assert.deepEqual(s.why,['导演指令暂停亲密互动']);
+    assert.match(s.guide,/按本轮幕后指令/);
+  }
+  const actorRequest=JSON.parse((await api('inspect')).calls[1].context.split('\n').at(-1));
+  assert.ok(!actorRequest.heard&&!actorRequest.playerAction);
+  assert.match(actorRequest.sceneGuide,/收束亲密互动/);
+  assert.ok((await next(8)).every(s=>!s.guide.includes('按本轮幕后指令')));
+});
+
 test('仅独立续写指令当作幕后输入，承接场景但不伪造玩家对白、同意或记忆',async t=>{
   const {api,instance,enable}=fixture(t);
   await enable();
@@ -1238,6 +1293,144 @@ test('换地点和明确接待动作解除上轮独处，职业不唯一、回�
   assert.deepEqual(onStage('另一名检票员站在门口。',plan.cast,labels),[]);
   const ambiguous=roleLabels(plan.cast.map(n=>[n,'职业：检票员']));
   assert.deepEqual(onStage(room,plan.cast,ambiguous),[]);
+});
+test('普通的数量、条件、单独做事和引文不建立独处，明确私聊仍会保留',()=>{
+  const read=text=>readTurn(text,plan.cast,['方理']);
+  for(const text of ['（方理数了数，票箱里只有三张存根）','（只有方理知道开场时间）',
+    '（方理只剩下半张票）','（方理单独核对班次）','（方理说“只跟我聊”）',
+    '（如果我跟着方理离开）','（我跟着方理的指示走到柜台）','（我阻止方理离开）']){
+    const t=read(text);
+    assert.equal(t.focus,'',text);
+    assert.deepEqual(t.except,[],text);
+  }
+  for(const text of ['（现在只剩我和方理两个人）','（这里只有方理和我）','（只跟方理聊）',
+    '（我和方理单独说话）','（我跟着方理上楼）','（方理带着我离开了大厅）','（只有我们俩）']){
+    const t=read(text);
+    assert.equal(t.focus,'方理',text);
+    assert.deepEqual(selectCast(plan,t,'玩家'),['方理'],text);
+  }
+});
+test('动作按人和发生顺序判断，换楼层、再靠近与同路同行分别处理',()=>{
+  const read=text=>readTurn(text,plan.cast,['方理'],{solo:'方理',room:['方理']});
+  for(const text of ['（方理上了楼。秦禾收好票根下楼，穿过长廊，朝这边看了看，笑着凑过去问候）',
+    '（方理上了楼，秦禾乘电梯下楼，在大厅听见音乐，忍不住凑过去听）',
+    '（方理回了房间，秦禾刚走下楼梯，随后来到我身边）','（方理转身走出大厅。秦禾从门外走了进来）',
+    '（方理走出去了，秦禾从值班室走出来）',
+    '（秦禾下楼来到我跟前，方理上楼了）','（方理走开了。秦禾走进来又离开，随后折回来）']){
+    const t=read(text);
+    assert.equal(t.focus,'',text);
+    assert.deepEqual(t.except,['方理'],text);
+    assert.deepEqual(t.arrivals,['秦禾'],text);
+    assert.deepEqual(selectCast({...plan,cast:['方理']},t,'玩家'),['秦禾'],text);
+  }
+  for(const text of ['（方理上楼前又坐下）','（方理没上楼）','（方理还没走出大厅）',
+    '（方理打算回房间）','（如果方理上楼，秦禾就会走过来）','（我回忆秦禾凑过来）',
+    '（我读到“秦禾走进来，方理上楼”）','（秦禾下楼买票）','（秦禾下楼，我凑过去翻书）',
+    '（方理和我一起上楼）','（我跟着方理下楼）','（方理上楼，我也跟了上去）',
+    '（我上了楼，方理跟着我上楼）','（如果方理上楼，秦禾走过来）','（秦禾进来前，我收好车票）']){
+    const t=read(text);
+    assert.equal(t.focus,'方理',text);
+    assert.deepEqual(t.arrivals,[],text);
+    assert.deepEqual(t.except,[],text);
+  }
+  const back=read('（方理上了楼，又走回来）');
+  assert.deepEqual(back.except,[]);
+  assert.deepEqual(selectCast(plan,back,'玩家'),['方理']);
+  const phone=read('（我在电话里听见秦禾喊我）');
+  assert.deepEqual(phone.arrivals,[]);
+  assert.deepEqual(phone.except,['秦禾']);
+  assert.equal(phone.focus,'方理');
+});
+test('离场后名单本身不构成返回，明确转场、点名或新一轮的实际折返才重新进场',async t=>{
+  const {instance,api,enable}=fixture(t);
+  await enable();
+  const read=text=>readTurn(text,plan.cast,['方理'],{away:['秦禾']});
+  for(const text of ['（来到剧院）','（明天）','秦禾，你看这张。','（只跟秦禾说）','（秦禾从门口进来）'])
+    assert.deepEqual(read(text).away,[],text);
+  for(const text of ['秦禾回来了吗？','继续','（方理提到秦禾会回来）','（秦禾打来电话）'])
+    assert.deepEqual(read(text).away,['秦禾'],text);
+  await run(instance,1,{text:'（秦禾离开了）',answers:[JSON.stringify({...plan,scene:'秦禾走回来。雨停了。'}),'对白｜好。']});
+  const stage=async (n,scene)=>run(instance,n,{text:'继续',answers:[JSON.stringify({...plan,scene}),'对白｜好。','对白｜好。']});
+  const quiet=await stage(2,'方理提到“秦禾走回来”。');
+  assert.deepEqual(quiet.sent.slice(1).map(s=>payload(s).name),['方理']);
+  const back=await stage(3,'秦禾推门走了进来。');
+  assert.deepEqual(back.sent.slice(1).map(s=>payload(s).name),plan.cast);
+  assert.deepEqual(instance.db.lastPresent((await api('panel')).branch),['role-0','role-1']);
+});
+test('演员交接优先于旧名单，离场、重新入场和独处按分支恢复，旁听不代为发言',async t=>{
+  const {instance,api,enable}=fixture(t),{db}=instance;
+  await enable();
+  const speak=(n,text,stage,commit=true)=>run(instance,n,{text,commit,answers:[
+    JSON.stringify({...plan,...stage}),'对白｜收到。','对白｜听到了。']});
+  const voices=r=>r.sent.slice(1).map(x=>payload(x).name);
+  await speak(1,'（只对方理说）密码是松树。');
+  const first=await api('panel');
+  const cross='（方理回了房间。秦禾下楼，穿过雨廊，走到我面前）取票号是紫铜。';
+  const stale={cast:['方理'],present:['方理'],scene:'方理坐下来问我。灯亮了。'};
+  const draft=await speak(2,cross,stale,false);
+  assert.deepEqual(voices(draft),['秦禾']);
+  assert.equal((await api('panel')).tip,first.tip);
+  assert.equal(db.lastFocus(first.branch),'方理');
+  assert.deepEqual(db.lastBlocking(first.branch,true).away,[]);
+  const second=await speak(3,cross,stale);
+  assert.deepEqual(voices(second),['秦禾']);
+  assert.doesNotMatch(second.visible,/方理/);
+  assert.doesNotMatch(JSON.stringify(second.sent[1]),/松树/);
+  const before=await api('panel');
+  assert.deepEqual(db.lastPresent(before.branch),['role-0']);
+  assert.deepEqual(db.lastBlocking(before.branch).away,['role-1']);
+  assert.equal(db.recall(before.branch,'role-1','紫铜').length,0);
+  const retry=await api('retry',{messageId:'a3',rev:before.rev});
+  assert.deepEqual(voices(await speak(4,retry.prompt,stale)),['秦禾']);
+  const replay=await api('panel');
+  assert.notEqual(replay.branch,before.branch);
+  await api('rollback',{rev:replay.rev,messageId:'a4'});
+  const restored=await api('panel');
+  assert.equal(db.lastFocus(restored.branch),'方理');
+  assert.deepEqual(db.lastBlocking(restored.branch).away,[]);
+  await api('choosePath',{rev:restored.rev,branch:before.branch});
+  const chosen=await api('panel'),actor='role-0',key=db.recall(chosen.branch,actor,'紫铜')[0].key;
+  await api('editMemory',{rev:chosen.rev,actor,key,text:'取票号是锡纸。'});
+  const next=await speak(5,'继续',{present:plan.cast});
+  assert.deepEqual(voices(next),['秦禾']);
+  assert.deepEqual(payload(next.sent[0]).blocking.offstage,['方理']);
+  assert.doesNotMatch(JSON.stringify(next.sent[1]),/紫铜|松树/);
+  const watch=await speak(6,'（方理走回来，站在一旁静静听）末班车改道。');
+  assert.deepEqual(voices(watch),['秦禾']);
+  const end=await api('panel');
+  assert.deepEqual(db.lastPresent(end.branch),['role-0','role-1']);
+  assert.equal(db.recall(end.branch,'role-1','末班车改道').length,1);
+  assert.equal(db.recall(end.branch,'role-1','紫铜').length,0);
+  assert.deepEqual(voices(await speak(7,'两位好。')),plan.cast);
+});
+test('旧版独处与最后一轮的明确换人冲突，继续只纠正下一场，不补发上一场的内容',async t=>{
+  const {instance,api,enable}=fixture(t),{db}=instance;
+  await enable();
+  const record=db.recordRound.bind(db);
+  // Emulate a pre-upgrade scene in this isolated fixture.
+  db.recordRound=(c,round,save)=>{
+    round[0].events[0].body='（方理上了楼。秦禾下楼，随后走到我身边）';
+    round[1].events=round[1].events.filter(e=>e.slot!=='story-away');
+    return record(c,round,save);
+  };
+  await run(instance,1,{text:'（我跟着方理离开）',answers:[JSON.stringify(plan),'对白｜象牙色的信封。']});
+  db.recordRound=record;
+  const previous=await api('panel');
+  assert.equal(db.lastFocus(previous.branch),'方理');
+  assert.deepEqual(db.lastPresent(previous.branch),['role-1']);
+  const next=await run(instance,2,{text:'继续',answers:[JSON.stringify({...plan,cast:['方理'],present:['方理']}),'对白｜早上好。']});
+  assert.equal(next.sent.length,2);
+  const director=payload(next.sent[0]);
+  assert.deepEqual(director.blocking.arrivals,['秦禾']);
+  assert.deepEqual(director.blocking.offstage,['方理']);
+  assert.equal(director.blocking.aloneWith,undefined);
+  assert.equal(payload(next.sent[1]).name,'秦禾');
+  assert.doesNotMatch(JSON.stringify(next.sent[1]),/象牙色/);
+  const end=await api('panel');
+  assert.equal(db.lastFocus(end.branch),'-');
+  assert.equal(db.recall(end.branch,'role-0','象牙色').length,0);
+  assert.equal(db.recall(end.branch,'role-1','象牙色').length,1);
+  assert.deepEqual(db.lastPresent(end.branch),['role-0']);
 });
 test('旁观和双人进场允许接话，只有环境时允许零演员，点名排除优先',async t=>{
   const names=plan.cast;
@@ -1571,6 +1764,125 @@ function chapterBook(){
   ]}];
   return seed;
 }
+async function costumeScene(t){
+  const {instance,api}=fixture(t),seed=testOpening();
+  seed.characters.push({name:'齐筝',card:'剧团成员'});
+  seed.books=[{format:'dsh-story/worldbook-v1',title:'后台',actors:['秦禾','方理'],world:[
+    {title:'开场',text:'提醒领舞试穿。',constant:true,performers:['*'],until:'换好戏服',subject:'齐筝',
+      evidence:['穿上红靴子','穿上了那双大红靴']},
+    {title:'接下来',text:'准备开幕。',constant:true,performers:['*'],after:'换好戏服'}
+  ]}];
+  const db=instance.db,mode='book:'+db.installOpening(seed).id;
+  await api('configure',{mode,active:true,thoughts:false,player:'role-2'});
+  const text='（我带着红靴到后台，脱下布鞋穿上靴）';
+  const play=async(n,opts={})=>(await run(instance,n,opts)).sent.map(r=>JSON.parse(r.messages[0].content[0].text.split('\n').at(-1)));
+  // Emulate a pre-fix save at the writer boundary. Leave the stored
+  // public input, scene, personal memories and branch path intact.
+  const legacy=async(n,{omitPlayer=true,fact='齐筝把那双“登台”红靴穿上了。',scene=plan.scene,reply='好。'}={})=>{
+    const write=db.recordRound;
+    db.recordRound=function(c,round,save){
+      if(omitPlayer)delete round[0].player;
+      round[0].events=round[0].events.filter(e=>!e.slot?.startsWith('@step.'));
+      return write.call(this,c,round,save);
+    };
+    try{
+      const changes=fact?[{kind:'world',slot:'登台',quote:'穿上靴',text:fact}]:[];
+      await play(n,{text,answers:[JSON.stringify({...plan,scene,changes}),'对白｜'+reply,'对白｜嗯。']});
+    }finally{db.recordRound=write}
+  };
+  return {api,instance,db,play,legacy,text};
+}
+test('简称在当轮切换阶段，取消和重生成仍从所选分支判断',async t=>{
+  const {api,play,text}=await costumeScene(t);
+  const check=([d,a])=>{
+    assert.equal(d.unfinished,undefined);assert.equal(a.objective,undefined);
+    assert.match(d.directorNotes.join(),/准备开幕/);assert.match(a.performanceNotes.join(),/准备开幕/);
+    assert.doesNotMatch(JSON.stringify([d.directorNotes,a.performanceNotes]),/提醒领舞/);
+  };
+  check(await play(1,{text,commit:false}));
+  assert.equal((await api('panel')).progress[0].done,false);
+  check(await play(2,{text}));
+  const end=await api('panel');
+  assert.deepEqual(end.progress,[{name:'换好戏服',done:true}]);
+  await api('retry',{messageId:'a2',rev:end.rev});
+  check(await play(3,{text}));
+  const current=await api('panel');
+  assert.notEqual(current.branch,end.branch);
+  await api('rollback',{rev:current.rev,messageId:'a3',after:false});
+  const [d,a]=await play(4,{text:'（我打算穿上红靴子）'});
+  assert.ok(d.unfinished&&a.objective);
+});
+test('旧分支从同轮动作和主体佐证恢复，进度校正、回退和个人记忆编辑不串线',async t=>{
+  const {api,instance,db,play,legacy}=await costumeScene(t);
+  await legacy(1);
+  const end=await api('panel'),p=()=>api('panel');
+  assert.deepEqual(end.progress,[{name:'换好戏服',done:true,recovered:true}]);
+  const c=instance.cursor(session.id,end.config);
+  assert.match(db.directorContext(c,0).directorNotes.join(),/提醒领舞/);
+  assert.match(db.directorContext(c).directorNotes.join(),/准备开幕/);
+  assert.equal(db.journal.db.prepare("SELECT count(*) n FROM history WHERE save=? AND slot GLOB '@step.*'").get(c.branch).n,0);
+  const [d,a]=await play(2,{commit:false});
+  assert.equal(d.unfinished,undefined);assert.equal(a.objective,undefined);
+  assert.deepEqual(d.completed.steps,['换好戏服']);
+  assert.equal(a.completed,undefined);
+  assert.match(a.performanceNotes.join(),/准备开幕/);
+  const actor='role-0',key=db.recall(c.branch,actor,'红靴').find(x=>x.kind==='action').key;
+  await api('editMemory',{rev:end.rev,actor,key,text:'我只看见了门口的挂钟。'});
+  const [d2,a2,b2]=await play(3,{commit:false});
+  assert.match(d2.directorNotes.join(),/准备开幕/);
+  assert.doesNotMatch(JSON.stringify(a2.performanceNotes??[]),/准备开幕|提醒领舞/);
+  assert.match(b2.performanceNotes.join(),/准备开幕/);
+  const undo=await api('setMilestone',{name:'换好戏服',done:false,rev:(await p()).rev});
+  assert.equal(undo.progress[0].done,false);
+  assert.ok((await play(4,{commit:false}))[1].objective);
+  await api('choosePath',{branch:end.branch,rev:(await p()).rev});
+  assert.equal((await p()).progress[0].recovered,true);
+  await api('rollback',{rev:(await p()).rev,messageId:'a1',after:false});
+  assert.equal((await p()).progress[0].done,false);
+});
+test('新动作完成后删除一个人的目击记忆，不回退全局进度或其他人的见闻',async t=>{
+  const {api,db,play,text}=await costumeScene(t);
+  await play(1,{text});
+  const {branch,rev}=await api('panel'),actor='role-0';
+  const key=db.recall(branch,actor,'红靴').find(r=>r.kind==='action').key;
+  await api('deleteMemory',{actor,key,rev});
+  const [d,a,b]=await play(2);
+  assert.match(d.directorNotes.join(),/准备开幕/);
+  assert.doesNotMatch(JSON.stringify(a.performanceNotes??[]),/准备开幕|提醒领舞/);
+  assert.match(b.performanceNotes.join(),/准备开幕/);
+});
+test('隐蔽动作只召回当事人自己说过的相关话，删掉对白后不借进度恢复',async t=>{
+  const {api,db,legacy,play}=await costumeScene(t);
+  const reply='靴是你自己穿的。',text='秦禾，方理，刚才说穿什么？';
+  await legacy(1,{scene:'门外没人看见。',reply});
+  const [d,a,b]=await play(2,{text,commit:false});
+  assert.ok(d.completed);
+  assert.equal(a.earlierReply.text,reply);
+  assert.equal(b.earlierReply,undefined);
+  assert.doesNotMatch(JSON.stringify(a.performanceNotes??[]),/提醒领舞|准备开幕/);
+  const {branch,rev}=await api('panel'),actor='role-0';
+  const key=db.recall(branch,actor,'靴').find(x=>x.body===reply).key;
+  await api('deleteMemory',{actor,key,rev});
+  const [director,next]=await play(3,{text,commit:false});
+  assert.ok(director.completed);
+  assert.equal(next.earlierReply,undefined);
+  assert.equal(next.objective,undefined);
+});
+test('旧记录不借用当前身份，不采信错人、未遂或孤立旁白，隐蔽动作不解锁演员提示',async t=>{
+  const {api,legacy,play}=await costumeScene(t);
+  for(const [i,fact] of ['','方理把红靴穿上了。','齐筝没有穿上红靴。','齐筝说“我穿上红靴”。'].entries()){
+    await legacy(i+1,{fact});
+    assert.equal((await api('panel')).progress[0].done,false);
+  }
+  await legacy(5,{omitPlayer:false,fact:'',scene:'演员们都在门外，没人看见。'});
+  assert.equal((await api('panel')).progress[0].done,true);
+  const [d,a,b]=await play(6);
+  assert.match(d.directorNotes.join(),/准备开幕/);
+  for(const actor of [a,b]){
+    assert.equal(actor.objective,undefined);
+    assert.doesNotMatch(JSON.stringify(actor.performanceNotes??[]),/提醒领舞|准备开幕/);
+  }
+});
 test('开局与附带的角色书原子导入，写入失败不残留书目且可以重试',t=>{
   const {instance}=fixture(t),db=instance.db,sql=db.journal.db;
   const before=[db.library(),db.worldbooks()];

@@ -42,7 +42,7 @@ function Diagram({layout,locked,chosen,select,horizontal,detail,toggle,expand}){
     viewport.current.scrollLeft=drag.current[0]-e.clientX;
     viewport.current.scrollTop=drag.current[1]-e.clientY;
   }
-  return <>
+  return <div className="sl-path-tree">
     <div className="sl-tree-tools">
       <div role="group" aria-label="生长方向">
         <Btn i="vertical" label="从上到下" aria-pressed={!horizontal} onClick={()=>toggle(false)}/>
@@ -82,7 +82,7 @@ function Diagram({layout,locked,chosen,select,horizontal,detail,toggle,expand}){
         </div>
       </div>
     </div>
-  </>;
+  </div>;
 }
 
 export function Paths({id,data,read,refresh,branch}){

@@ -107,7 +107,7 @@ for(const entry of [lock,lock.packages['']]){
   assert.equal(entry.version,manifest.version);
 }
 for(const doc of ['README.md','docs/install.md','docs/docker.md']){
-  const examples=readFileSync(join(root,doc),'utf8').match(/dsh-story-studio-[0-9.]+[.]tgz/g);
+  const examples=readFileSync(join(root,doc),'utf8').match(/dsh-story-studio-[0-9.]+(?:-[a-zA-Z0-9.-]+)?[.]tgz/g);
   assert.deepEqual(new Set(examples),new Set([pkg.filename]),doc);
 }
 const instructions=readFileSync(join(root,'docs/authoring.md'),'utf8').replaceAll('\r\n','\n');

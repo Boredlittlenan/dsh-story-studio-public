@@ -1,11 +1,12 @@
 import {actorFocus,sceneFocus,identity,directionFor,beatFor,stageCues,nextScene,agreedCut} from './continuity.mjs';
 import {repeatedBeat,duetFrame,followThrough,assess,currentBeat,deliveryHints,duetTurns,holdPace,recordingGuide,respectPace,sceneRhythm,tendenciesFor} from './scene.mjs';
-import {readTurn,selectCast,isFeedback,introductions,roleLabels,onStage,presentAt} from './staging.mjs';
+import {readTurn,selectCast,isFeedback,introductions,roleLabels,onStage,presentAt,pauseIntimacy,recoverBlocking,admitReturns} from './staging.mjs';
 import {splitMail,resolveMail,receiveLetters,exchange as correspond,dispatchGuide} from './mail.mjs';
 import {relevantCommitments,outstandingAfter,witnessedPromise} from './commitments.mjs';
 import {cutaway,sidePlan,ownThread} from './offstage.mjs';
 import {withPurge} from './actor-runtime.mjs';
 import {lore,accomplishments,phaseEntries} from './openings.mjs';
+import {phaseWitnesses} from './milestones.mjs';
 import {randomUUID} from 'node:crypto';
 import {parsePlan} from './director.mjs';
 import {addressChange,describeAddress,applicableForms} from './address.mjs';
@@ -25,7 +26,7 @@ const directorRules=[
   '玩家写下的 visible 是已发生的外显事件。先用流畅的旁白补全现场，把人物、行动先后与可见反应写出来，再交给角色顺着接。不要照抄括号或漏掉来人。spoken 才是玩家台词。instructions 是幕后要求，不能当台词。不可替玩家决定后续、内心或反应。',
   'scene 只写当前在场者都能目睹的部分。优先交代转场后的地点、到场者、刚落实的行动结果或与人物有关的外部变化。别用路人走过、又响一声或挪动道具反复拖延。此前没写过的选择留给本人，避免提前写他转身、看人、收起东西或开口。即将出场的人怎么回应、如何行动都由本人演。privateWorld、候选事件、范例与其他人秘密一律不可当成当事人的共同经历。',
   '从角色本人的动机推进一件具体的事，给玩家下一次回应的机会。相遇场合只是契机。别让临时事务接管主线。若同一话题已空转，就让提出它的人收尾，说清找玩家的目的或改变做法。确认了出发和目的地、没有新的阻碍时，直接写抵达或办成的时刻。已经说完再见，不要让人接着嘱咐。不能擅自跳过玩家应做的决定。卡上描述的能力、权限、习惯和例子不代表已有约定或正在办的事。',
-  'sceneGuide 是基于本局证据的表演参考，不是已发生事件。先承接玩家选择，再决定谁在场。欲望与好感不等于双方同意。对峙、受伤和叫停优先，不能借暴力进入亲密情节。',
+  'sceneGuide 是基于本局证据的表演参考，不是已发生事件。先承接玩家选择，再决定谁在场。区分戏内反应和幕后调度，不从角色台词推断玩家发了控制指令。欲望与好感不等于双方同意，不能借暴力进入亲密情节。',
   '如果 direction 为 true，输入是幕后指令，不把指令当台词。仅让当事人知道该知道的内容。以最近出场顺序 previousCast 为参考，根据实际场景重新选人。',
   'changes 最多 8 条。只整理玩家明确补充或亲历剧情已经确立的变化。玩家明确交代两人已建立的双向关系时，分别给两人写一条 relationship。暗恋、邀请只代表一方，不能据此确立关系。玩笑、假设、误认、随口昵称、待定情节都不是确认。不要重复现有事实。没有变化就留空数组。',
   '证据 quote 逐字摘自本轮输入时必须省略 sourceN。profile 仅收长期特征，不能把本轮选物品、亲吻或现场动作写成永久设定。亲历的动作对白已自动入记忆，无需复述。也可以依据上一幕里角色实际说过或做过的内容，此时必须另填 sourceN 为 lines 中的发言序号，quote 至少四字，owner 必须亲眼见到或听到。此来源不能创建公共事实。绝不从内心独白或他人秘密提取。',
@@ -43,7 +44,7 @@ const actorRules=[
   'facts 的序号是亲历顺序。区分谁在说、谁穿戴、谁持有、谁做过和只是打算做的事。participants 只用于分辨身份。没有交接就别互换物品，不能根据楼层、家具或比喻擅改场所用途。玩家明确纠正就采用，不要虚构新背景掩盖矛盾。',
   '行事有自己想得到的东西。初遇有兴趣就主动给出值得再见面的具体理由、时间或去处，没兴趣也能拒绝。已经答应的事就兑现，到场了就说正事，提出要办的事能自己做就当场办。不要把递接、带路、走几步拆成许多轮。亲密和冲突同样有起因、行动和后果，别每轮回到同一句试探。',
   '按当前关系的进度说话。角色卡里的习惯和范例是参考，不要照抄。初遇时即使有好感，也给对方留下拒绝或转移话题的空间。不把一次应允扩大为长期约定。已有亲密关系照常表现。',
-  'sceneGuide 和 performanceNotes 仅约束当前角色的表演方式，按当下已经进入的场景和关系自然展开，不当作经历或对方已经同意。尊重玩家界限与随时叫停，成人亲密情节只适用于自愿参与的成年人。始终遵守本次分行格式。',
+  'sceneGuide 和 performanceNotes 仅约束当前角色的表演方式，按当下已经进入的场景和关系自然展开，不当作经历或对方已经同意。分清戏内反应与幕后指令，尊重玩家界限和角色自主选择，成人亲密情节只适用于自愿参与的成年人。始终遵守本次分行格式。',
   '让性格体现在取舍和语气里。避免每轮重复口头禅、索取表态或给选择题。紧急时先做自己最能做的一件事，只对最需要回应的人说话，不轮流点名、不复述旁人的处置。别人已做出反应就接着推进。',
   '像面对面聊天，接住一句里最在意的地方。由局面决定长短，事情有进展就连贯演完，日常也可以只说一句、打趣、话说一半或只做一件事。少用书面排比、分号和解释性尾句。不必每次叫名字、反问或让对方选。亲密与冲突按现场节奏展开。',
   'exchange 是当场接话提示。跟对方说话，别把互动讲解给玩家。说过就算，不再把意思拆成两遍。更别借倒水、收拾、报天气打断正在谈的事。可以用一句话作决定，或做一件看得见结果的事。',
@@ -235,11 +236,12 @@ export async function* perform(runtime,source,{db,c,config,input,prepare,voiceDi
     yield {type:'finish',reason:{kind:'stop'}};
     return;
   }
-  const story=db.directorContext(c);
   const {actors,fields}=db.snapshot(c.branch);
   const player=actors.find(a=>a.id===config.player)?.name||'玩家';
   const byId=new Map(actors.map(a=>[a.id,a.name]));
-  const volumes=db.activeWorld(c.branch);
+  const volumes=db.activeWorld(c.branch,actors);
+  const pastReplies=new Map();
+  const {done,witnesses,recovered}=db.phaseState(c.branch,volumes,c.tip,pastReplies);
   const contacts=db.contacts(c.branch,config.player);
   const outgoing=resolveMail(draft,actors,config,contacts);
   const enabled=config.channel!=='关闭';
@@ -259,7 +261,6 @@ export async function* perform(runtime,source,{db,c,config,input,prepare,voiceDi
     }
   };
   if(!text&&outgoing){
-    const done=db.milestones(c.branch),witnesses=db.witnesses(c.branch);
     const entries=phaseEntries(volumes,done);
     const events=await writeMail([],id=>entries.filter(w=>!w.after||witnesses.get(w.after)?.includes(id)));
     source.signal?.throwIfAborted();
@@ -269,29 +270,35 @@ export async function* perform(runtime,source,{db,c,config,input,prepare,voiceDi
     yield {type:'finish',reason:{kind:'stop'}};
     return;
   }
+  const story=db.directorContext(c,c.tip,done);
   const cards=new Map(actors.map(a=>[a.id,db.roleCard(c.branch,a.id)]));
   const playerRole=actors.find(a=>a.id===config.player);
   const playerInfo=playerRole&&{...playerRole,card:cards.get(playerRole.id)};
   const previous=db.lastCast(c.branch).filter(id=>byId.has(id));
-  const room=db.lastPresent(c.branch).filter(id=>byId.has(id)&&id!==config.player).map(id=>byId.get(id));
+  const actorNames=actors.filter(a=>a.id!==config.player).map(a=>a.name);
+  const previousNames=previous.map(k=>byId.get(k));
+  const presentNames=ids=>ids.filter(id=>byId.has(id)&&id!==config.player).map(id=>byId.get(id));
   const priorFocus=db.lastFocus(c.branch);
   const lastFocus=actors.some(a=>a.name===priorFocus)?priorFocus:'';
   const labels=roleLabels(actors.map(a=>[a.name,cards.get(a.id)]));
-  const interpret=extra=>readTurn(text,[...actors.filter(a=>a.id!==config.player).map(a=>a.name),...extra],
-    previous.map(k=>byId.get(k)),{solo:lastFocus&&lastFocus!=='-'?lastFocus:'',labels},story.lines);
+  const last={solo:lastFocus,labels,room:presentNames(db.lastPresent(c.branch))};
+  const blocking=db.lastBlocking(c.branch,!!lastFocus);
+  if(blocking.away)last.away=presentNames(blocking.away);
+  else if(blocking.legacy)Object.assign(last,recoverBlocking(blocking.legacy,actorNames,previousNames,last));
+  const room=[...last.room.filter(n=>!last.away?.includes(n)),...last.missed??[]];
+  const interpret=extra=>readTurn(text,[...actorNames,...extra],previousNames,{...last,room},story.lines);
   let turn=interpret([]);
   const retired=new Set(db.roleNames(c.branch).map(a=>a.name).filter(n=>!story.actors.includes(n)));
   const declared=introductions(turn.stage).filter(a=>a.name!==player&&!story.actors.includes(a.name)&&!retired.has(a.name));
   if(declared.length)turn=interpret(declared.map(a=>a.name));
   const {advance,openFloor,direct:direction}=turn;
-  const done=db.milestones(c.branch);
   const reached=accomplishments(volumes,direction?'':turn.stage,player,done,story.lines);
   const entries=phaseEntries(volumes,new Set([...done,...reached]));
   // Phase-specific traits and trigger words have the same visibility as
   // the note itself. New witnesses are added only after staging the scene.
-  const witnesses=done.size?db.witnesses(c.branch):new Map();
   const actorEntries=id=>entries.filter(w=>!w.after||witnesses.get(w.after)?.includes(id));
-  const hold=holdPace(turn);
+  const directorPause=turn.backstage&&pauseIntimacy(input.text);
+  const hold=directorPause||holdPace(turn);
   const spoken=turn.heard,publicText=turn.visible;
   const prompt=turn.directive||publicText||'承接当前场面，玩家没有开口。';
   const lastScene=story.lines.findLast(([,type])=>type==='scene')?.[0]??0;
@@ -303,7 +310,9 @@ export async function* perform(runtime,source,{db,c,config,input,prepare,voiceDi
   const heard=id=>records(id).filter(r=>r.n>=c.tip-8&&r.slot!=='@scene');
   const references=t=>actors.filter(a=>a.id!==config.player&&t.includes(a.name)).map(a=>a.id);
   const named=references(currentBeat(direction?prompt:publicText));
-  const candidates=named.length?named:previous.filter(id=>id!==config.player);
+  const relevant=actors.filter(a=>turn.arrivals.includes(a.name)||a.name===turn.target).map(a=>a.id);
+  const candidates=[...new Set([...relevant,...named.length?named:previous])].filter(id=>
+    id!==config.player&&!turn.except.includes(byId.get(id))&&(!turn.focus||turn.focus===byId.get(id)));
   const frames=new Map();
   const assessFor=(id,name,{input,scene,visible,group,addressed,updates=[],partner=playerInfo})=>{
     const card=cards.get(id)??'';
@@ -313,7 +322,7 @@ export async function* perform(runtime,source,{db,c,config,input,prepare,voiceDi
     const prior=lastScene&&previous.includes(id)?heard(id).filter(e=>e.n>=lastScene-1).map(x=>x.body).join('\n'):'';
     const turns=partner&&partner.id===config.player&&(!direction||advance)&&!group?
       duetTurns(story.lines,records(id),name):undefined;
-    const base=respectPace(assess({name,input,scene,visible,previous:prior,group,addressed,traits,extra,turns}),hold);
+    const base=respectPace(assess({name,input,scene,visible,previous:prior,group,addressed,traits,extra,turns,directorPause}),hold);
     if(!turns||!addressed||hold||direction||turn.fast)return base;
     if(!frames.has(id))frames.set(id,duetFrame(db.recentPerformance(c,id,true),c.tip,name));
     const signal=followThrough(base,{name,input,scene,turns,frame:frames.get(id),traits});
@@ -322,14 +331,14 @@ export async function* perform(runtime,source,{db,c,config,input,prepare,voiceDi
   };
   const signals=candidates.length?candidates.slice(0,8).map(id=>assessFor(id,byId.get(id),{
     input:direction?prompt:publicText,group:candidates.length>1,addressed:!!named.length||candidates.length===1
-  })):[respectPace(assess({input:direction?prompt:publicText}),hold)];
+  })):[respectPace(assess({input:direction?prompt:publicText,directorPause}),hold)];
   const trace=[];
   const guides=signals.filter(s=>s.guide).map(s=>[s.name||'当前场景',s.guide]);
   const pins=db.storyPins(c.branch);
   const sides=config.offstage!==false&&!turn.backstage&&!direction&&actors.some(a=>a.id!==config.player);
   const behind=sides?sidePlan(db,c,actors,config.player):null;
   const trail=db.storyTrail(c,pins,story.lines,byId);
-  const cut=hold?'':agreedCut(turn,trail,previous.map(id=>byId.get(id)));
+  const cut=hold?'':agreedCut(turn,trail,previousNames);
   const cutActor=cut&&byId.get(previous[0]);
   if(cutActor){
     turn.fast=true;
@@ -337,7 +346,7 @@ export async function* perform(runtime,source,{db,c,config,input,prepare,voiceDi
     turn.brief.pace='两人已相互告别，约定时间是「'+cut+'」。现在转场到该时段，按前文更具体的时间地点开场。这次镜头只跟随「'+cutActor+'」，不要插入新人物。场景写清约定时段、地点与发起人此时的处境。玩家尚未出现在这场，别写来人、脚步或玩家的反应。告别、交接已结束，不要留在原地。';
   }
   if(hold){
-    turn.brief.pace='先按原话核对哪些事还未决定、哪些需要放慢或停下。留在当下，不替人答应，不跳到结果。';
+    turn.brief.pace=directorPause?signals[0].guide:'按原话把握人物节奏。留在当下，不替人答应，不跳到结果。';
     delete turn.brief.replyScope;
   }
   const departure=hold||cut?'':nextScene(trail,turn);
@@ -352,10 +361,11 @@ export async function* perform(runtime,source,{db,c,config,input,prepare,voiceDi
     ...openFloor&&candidates.length>1?{exchange:'同场的两人有事要处理，就安排他们按发起、回应的顺序自己接着谈。先解决最近一件没办完的事。谈妥就推进到执行或核验的时刻。不靠无关意外岔开话题。没有新消息时也可让当事人按自己的打算做出选择。尊重私语范围，不代替玩家。'}:{},
     ...guides.length?{sceneGuide:guides}:{},
     input:direction?prompt:publicText,
-    direction,previousCast:previous.map(id=>byId.get(id)),
+    direction,previousCast:previousNames,
     current:fields.filter(x=>['relationship','profile','address'].includes(x.kind)).map(x=>[byId.get(x.owner),x.kind,
       x.kind==='address'?byId.get(JSON.parse(x.body).target)+' · '+describeAddress(JSON.parse(x.body)):x.body.slice(0,240)])};
   director.directorNotes=lore(entries,[...trail.lines,[direction?prompt:publicText]],{cast:candidates.map(id=>byId.get(id)),signals,trace});
+  if(recovered.size)director.completed={steps:[...recovered].slice(-8),guide:'这些阶段在此前已经完成。承接后果，不重复安排首次事件。进度不等于所有人知情，也不代表当前状态一直未变。'};
   const proactive=enabled&&config.proactive!==false&&!outgoing&&!letters.pending.length&&!input.lens&&!turn.backstage;
   if(proactive)director.communications=dispatchGuide(db,c,config.channel||'手机',byId,player,contacts);
   if(entries.some(w=>w.until&&director.directorNotes.includes(w.title+' · '+w.text)))
@@ -401,12 +411,12 @@ export async function* perform(runtime,source,{db,c,config,input,prepare,voiceDi
   for(const name of known)labels.delete(name);
   plan.cast=[...new Set(plan.cast.map(n=>known.has(n)?n:labels.get(n)||n))];
   if(additions.length&&additions.length<=2&&additions.every(a=>a.name&&a.name.length<=40)){
-    const revised=interpret(additions.map(a=>a.name));
-    turn={...turn,focus:revised.focus,except:revised.except,target:revised.target,arrivals:revised.arrivals,personal:revised.personal,exchange:revised.exchange,silent:revised.silent};
+    turn=interpret(additions.map(a=>a.name));
   }
   // A scene can introduce a speaker whom the director forgot to cast.
   // An explicit private conversation, departure or scheduled cut wins.
   if(!cutActor&&!turn.focus&&!turn.exchange.length&&typeof plan.scene==='string'){
+    admitReturns(turn,plan.scene);
     const present=onStage(plan.scene,[...known].filter(n=>n&&n!==player&&!turn.except.includes(n)),labels);
     const participates=n=>plan.scene.split(/[。，,；！]/u).some(line=>
       line.includes(n)&&/(?:招呼|接待|叫住|喊我|问我|说话|开口|递给|端来|迎接|拦住)/.test(line.slice(line.indexOf(n)+n.length)));
@@ -427,7 +437,7 @@ export async function* perform(runtime,source,{db,c,config,input,prepare,voiceDi
   if(typeof plan.scene==='string'){
     const lines=plan.scene.split(/(?<=[。！？])/u);
     const only=cutActor||turn.focus;
-    const banned=[...turn.except,...only?[...story.actors,...additions.map(a=>a.name)].filter(n=>n!==only&&n!==player):[]].filter(n=>!turn.stage.includes(n)||!turn.except.includes(n));
+    const banned=[...turn.except,...only?[...story.actors,...additions.map(a=>a.name)].filter(n=>n!==only&&n!==player):[]].filter(n=>turn.away.includes(n)||!turn.stage.includes(n)||!turn.except.includes(n));
     const badTime=!turn.fast&&!/次日|第二天|翌日|隔天/.test(turn.stage);
     const safe=lines.filter(s=>!banned.some(n=>s.includes(n))&&!(badTime&&/次日|第二天|翌日|转眼.*天亮/.test(s))).join('').trim();
     if(safe!==plan.scene.trim())plan.scene=safe||'片刻安静。';
@@ -451,20 +461,7 @@ export async function* perform(runtime,source,{db,c,config,input,prepare,voiceDi
   for(const r of [...fields,...edits])if(r.kind==='address')effectiveAddresses.set(r.owner+'|'+r.slot,r);
   const req=randomUUID();
   const hearers=direction?[]:onsite;
-  // A director correction changes the stage, not anyone's knowledge.
-  // Only witnesses to an on-screen event get its subsequent acting notes.
-  const view=turn.stage+'；'+scene;
-  // Being outside a door does not prevent someone from seeing the player
-  // who has just walked out to meet them. Only credit an explicit observer.
-  const observers=/没看|不知情|看不见|看不到|没发现|未见|看不清|背对|避开|瞒着|无人|没人|离场|闭眼|闭着眼/.test(view)?[]:
-    !/独自|隔着|门外|门后|偷偷|反锁|反扣/.test(view)?hearers:
-    hearers.filter(id=>{
-      const name=byId.get(id);
-      return !!name&&view.split(/[，,。；;\n]/).some(line=>
-        !/隔着|尚未|别|没|未|不|假如|想象|如果|准备|打算|计划|假装|会不会|[?？]/.test(line)&&
-        ['走到','来到','站到','站在','走到了','来到了','停在'].some(move=>
-          line.includes(move+name+'面前')||line.includes(move+name+'的面前')));
-    });
+  const observers=phaseWitnesses(turn.stage,scene,hearers,byId);
   for(const step of reached)witnesses.set(step,observers);
   // A later appearance can reveal the result to new witnesses. A narrated
   // appearance never opens a phase on its own, even if the model jumps ahead.
@@ -494,6 +491,7 @@ export async function* perform(runtime,source,{db,c,config,input,prepare,voiceDi
       ])]},
     {source:'director',closed,events:[event('@director','scene',scene),
       ...turn.focus||lastFocus&&lastFocus!=='-'?[event('@director','plan',turn.focus||'-','story-focus')]:[],
+      ...!cutActor&&(turn.focus||turn.away.length)?[event('@director','plan',JSON.stringify(turn.away.map(n=>names.get(n)).filter(Boolean)),'story-away')]:[],
       event('@director','plan',JSON.stringify(ids),'onstage'),event('@director','plan',JSON.stringify(onsite),'present'),
       ...onsite.map(id=>event(id,'observation',scene,'@scene')),...letters.events]}
   ];
@@ -570,6 +568,10 @@ export async function* perform(runtime,source,{db,c,config,input,prepare,voiceDi
         firstPerson:'只把自己亲历的事当作事实。其他人在回答玩家的问题时，第二人称通常指玩家。',
         delivery:'以上判断只用于理解现场。用人物平时的语气回答当前问题，不念规则、不分析代词和视角，不逐条声明哪些话不能说。'
       }}:{}};
+    const prior=pastReplies.get(id);
+    if(prior&&[promptTerms,...heard(id).map(r=>r.body)].some(s=>s.includes(prior.object)||s.includes(prior.verb[0]))){
+      actor.earlierReply={n:prior.at,text:prior.text,guide:'这是你此前说过的话。按当前情况接续，不要把已经发生过的事重新当作第一次。'};
+    }
     if(pursuing)actor.objective='表演提示中的阶段目标还没有完成。让动机体现在选择和行动里。已经被否决的方案，别重复询问。允许角色不甘心、藏住打算、改变策略、谈条件或发生争执，带出一件新的具体后果。不能凭空捏造把柄或既成事实，不把拒绝写成同意。明确叫停的接触仍需停止。';
     if(!fresh&&!cut&&!hold&&!direction&&facts.includes('约定待核对')){
       // A recall match alone is not a cue to act. Check this participant's
